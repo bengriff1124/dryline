@@ -17,7 +17,7 @@ function subject(){ // what the lens should swing to
   let b=null;for(const s of storms){if(!s||s.g<.3)continue;const t=s.tor,D=Math.hypot((t||s).x-P0.x,(t||s).z-P0.z),v=D-(t&&t.d>.35?2600:s.st==='rot'?900:0)-(s.k===G.target?250:0);if(!b||v<b.v)b={v,s,D}}return b&&b.s}
 function subjPoint(s,o){const t=s.tor;if(t&&t.d>.35)return o.set(mix(t.x,s.x,.5),hgt(t.x,t.z)+CLOUD*.5,mix(t.z,s.z,.5));const D=Math.hypot(s.x-P0.x,s.z-P0.z);return s.st==='rot'&&D<1300?o.set(s.x,300,s.z):o.set(s.x+120*s.g,620,s.z-90*s.g)}
 function subjFill(s){const t=s.tor,D=Math.hypot(s.x-P0.x,s.z-P0.z);return t&&t.d>.35?[CLOUD,D]:s.st==='rot'&&D<1300?[640,D]:[1300,D]}
-function openCam(){if(G.mode!=='drive'||P0.air>0)return;G.mode='cam';K.camAt=performance.now();K.ox=K.oy=0;K.sub=subject();inp.boost=inp.drift=inp.l=inp.r=0;inp.ana=0;padDot(0);
+function openCam(){if(G.mode!=='drive'||P0.air>0||Media.rec)return;if(Media.photo>0){pop('Still sending the last one');return}G.mode='cam';K.camAt=performance.now();K.ox=K.oy=0;K.sub=subject();inp.boost=inp.drift=inp.l=inp.r=0;inp.ana=0;padDot(0);
   if(K.sub){const[h,D]=subjFill(K.sub),a=2*Math.atan(h/2/D),want=a/.6;K.zoom=fovZoom(cl(2*Math.atan(Math.tan(Math.min(want,2.4)/2)/(K.fr.h/H))*57.3,8,108))}else K.zoom=.2;$('zoom').value=K.zoom*100;K.zoom=cl(K.zoom);
   $('cam').classList.add('on');$('hud').classList.remove('on');rig.visible=false;Snd.tick2()}
 function closeCam(){G.mode='drive';$('cam').classList.remove('on');$('hud').classList.add('on');rig.visible=true}
@@ -35,7 +35,7 @@ function setCam(dt){
   else if(G.mode==='crew'){const a=-.62+(calm?0:Math.sin(K.t*.3)*.3),rr=pt?10.5:8.6;cam.fov=pt?70:42;cam.position.set(k.x+Math.sin(a)*rr,k.y+2.3,k.z+Math.cos(a)*rr);const L=Math.atan2(k.x-cam.position.x+(pt?0:3.1),-(k.z-cam.position.z));cam.rotation.set(pt?-.3:-.2,-L,0,'YXZ')}
   else{ // chase view: low and close behind the rig, wider as it speeds up
     const sp=Math.abs(k.sp),v=cl(sp/85),air=k.air>0,big=crew().id==='skillet'||crew().id==='kingfisher';
-    const ta=air?K.yaw+dt*.8:k.yaw+cl(Math.atan2(k.slip||0,Math.max(sp,8)),-.5,.5)*.45;K.yaw+=angd(K.yaw,ta)*(1-Math.exp(-dt*(air?3:5.2)));
+    const ta=air?K.yaw+dt*.8:k.yaw+cl(Math.atan2(k.slip||0,Math.max(sp,8)),-.5,.5)*.45;K.yaw+=angd(K.yaw,ta+Media.pan)*(1-Math.exp(-dt*(air?3:5.2)));
     const bx=Math.sin(K.yaw),bz=-Math.cos(K.yaw),d=(pt?9.5:8.5)+(big?1:0)-v*.7+(k.boosting?.9:0)+(air?16:0),h=(pt?3.3:2.5)+(big?.65:0)-v*.25;
     K.d=mix(K.d||d,d,1-Math.exp(-dt*3.2));const X=k.x-bx*K.d,Z=k.z-bz*K.d,Y=Math.max((air?k.y*.6+hgt(X,Z)*.4:k.y)+h,hgt(X,Z)+1.3);
     K.y=mix(K.y,Y,1-Math.exp(-dt*9));if(Math.abs(K.y-Y)>6)K.y=Y;
@@ -52,36 +52,21 @@ function setCam(dt){
 
 // ===== Photos =====
 function project(x,y,z){_v.set(x,y,z).project(cam);if(_v.z>1)return null;const f=K.fr;return[((_v.x+1)/2*W-f.cx)/(f.w/2),((1-_v.y)/2*H-f.cy)/(f.h/2)]}
-function evalShot(){
-  let b=null;const q3=(A,B,lo)=>{if(!A||!B)return null;const fill=Math.abs(A[1]-B[1])/2,x=(A[0]+B[0])/2,y=(A[1]+B[1])/2;if(Math.abs(x)>1||Math.abs(y)>1.25)return null;const fit=fill<lo?fill/lo:fill<1.15?1:Math.max(.5,1-(fill-1.15)*.7),cen=cl(1-Math.max(0,Math.abs(x)-.36)*1.1-Math.max(0,Math.abs(y)-.3)*.9);return{q:cl(fit*cen),fill,full:Math.abs(A[1])<1.03&&Math.abs(B[1])<1.06&&Math.abs(A[0])<1&&Math.abs(B[0])<1.1}};
-  const add=o=>{if(o&&(!b||o.pts>b.pts))b=o};
-  for(const s of storms){if(!s||s.g<.35)continue;const t=s.tor,D=Math.hypot((t||s).x-P0.x,(t||s).z-P0.z),px=1+1.5*cl((1000-D)/760);
-    if(t&&t.d>.35){const r=q3(project(t.x,hgt(t.x,t.z)+CLOUD*(1-t.d),t.z),project(s.x,CLOUD,s.z),.62);if(r&&D<3400)add(Object.assign(r,{k:'tor',s,D,n:t.d<1?'Funnel cloud':t.o.n,pts:(t.d<1?300:400)*(.15+.85*r.q)*px*(r.full?1.15:1)}))}
-    else if(s.st==='rot'&&D<1700){const r=q3(project(s.x,10,s.z),project(s.x,620,s.z),.6);if(r)add(Object.assign(r,{k:'wall',s,D,n:'Wall cloud',pts:250*(.15+.85*r.q)*Math.min(px,1.8)}))}
-    if(D>650){const r=q3(project(s.x,0,s.z),project(s.x+300*s.g,1250*s.g+60,s.z-220*s.g),.58);if(r)add(Object.assign(r,{k:'wide',s,D,n:'Storm structure',pts:215*(.15+.85*r.q)*(.6+.5*s.g)}))}}
-  const tags=[],o={k:'none',n:'No storm in the frame',pts:15,q:0,D:0};b=b||((P0.hail||0)>.15?{k:'hail',n:'Hail core',pts:210,q:.7,D:0}:o);b.tags=tags;
-  if(b.k==='none'){return b}
-  for(const l of bolts){if(l.t<=0)continue;const p=project(l.x,120,l.z);if(p&&Math.abs(p[0])<1&&Math.abs(p[1])<1.6){b.bolt=1;b.pts+=300;tags.push('Lightning +300');break}}
-  let mk=null;for(const m of marks){const D=Math.hypot(m.x-P0.x,m.z-P0.z);if(D>520||D<12)continue;const p=project(m.x,hgt(m.x,m.z)+m.h*.5,m.z);if(p&&Math.abs(p[0])<.92&&Math.abs(p[1])<.95&&(!mk||D<mk.D))mk={D,m}}
-  if(mk&&b.k!=='hail'){b.mark=mk.m.t;b.pts+=180;tags.push(mk.m.t[0].toUpperCase()+mk.m.t.slice(1)+' +180')}
-  if((P0.hail||0)>.15&&b.k!=='hail'){b.hail=1;b.pts+=200;tags.push('In the hail +200')}
-  return b}
-const starN=p=>p<170?1:p<310?2:p<500?3:p<830?4:5;
 function snap(){
-  if(G.mode!=='cam')return;const e=evalShot();render();const f=K.fr,c=$('ph'),x=c.getContext('2d'),v=R.domElement,sx=v.width/W,sy=v.height/H;x.drawImage(v,f.x*sx,f.y*sy,f.w*sx,f.h*sy,0,0,c.width,c.height);
+  if(G.mode!=='cam')return;const e=readFrame(K.fr);render();const f=K.fr,c=$('ph'),x=c.getContext('2d'),v=R.domElement,sx=v.width/W,sy=v.height/H;x.drawImage(v,f.x*sx,f.y*sy,f.w*sx,f.h*sy,0,0,c.width,c.height);
   Snd.shut();$('fl').className='';void $('fl').offsetWidth;if(!calm)$('fl').className='on';
-  let n=starN(e.pts),pts=e.pts*crew().lens,line,tags=[e.n,...e.tags];
-  if(e.k==='none'){n=0;pts=0;line=lineOf('none');G.streak=0;Snd.bad();tags=['No storm']}
-  else{let again=0;if(e.s){const key=e.k,h=e.s.shots[key]||(e.s.shots[key]={n:0,D:1e9});let m=h.n;if(e.D<h.D*.72)m=Math.max(0,m-1);pts*=[1,.7,.45,.3][Math.min(m,3)];again=m>1;h.n++;h.D=Math.min(h.D,e.D);
-      const t=e.s.tor;if(e.k==='tor'&&t&&t.first>0&&t.down){t.first=0;pts*=1.5;tags.push('First on scene x1.5')}}
-    if(crew().lens>1)tags.push('Long lens +25%');
-    if(n>=3){G.streak=G.streakT>0?G.streak+1:1;G.streakT=70;if(G.streak>1){const m=1+.25*Math.min(G.streak-1,4);pts*=m;tags.push('Streak x'+m)}}else G.streak=0;
-    const a=G.ask&&G.ask.k,ok=a==='tor'?e.k==='tor'&&e.full&&e.s.tor.d>=1:a==='wide'?e.k==='wide'&&e.q>.5:a==='bolt'?e.bolt:a==='mark'?e.k==='tor'&&e.mark:a==='close'?e.k==='tor'&&e.D<402:a==='hail'?(P0.hail||0)>.15:a==='wall'?e.k==='wall'||e.k==='tor'&&e.s.tor.d<1:false;
-    if(ok){pts+=G.ask.b;tags.push('Dot’s request +'+G.ask.b);newAsk()}
-    line=again?lineOf('again'):lineOf('s'+n);Snd.win(n);P0.b=Math.min(1,P0.b+.35)}
-  pts=Math.round(pts/5)*5;hype(pts);if(n){const cp=document.createElement('canvas');cp.width=480;cp.height=300;cp.getContext('2d').drawImage(c,0,0,480,300);G.shots.push({c:cp,n,pts,t:e.n})}
-  $('phS').innerHTML=stars(n);$('phH').textContent='+'+pts.toLocaleString('en-US')+' hype';$('phT').innerHTML=tags.map(t=>`<li class="sign">${t}</li>`).join('');$('phF').innerHTML=DOT;$('phL').textContent=line;
-  $('air').classList.add('on');G.mode='air';K.air=performance.now()}
+  if(!e.main){G.streak=0;Media.photo=2;Snd.bad();return deliver({title:'',n:0,pts:0,tags:[{t:'No storm',p:0,c:'dull'}],line:lineOf('none')})}
+  Media.photo=Media.PHOTO_WAIT;const r=worth(e,'photo'),pts=finishScore(e,r,'photo');
+  const cp=document.createElement('canvas');cp.width=480;cp.height=300;cp.getContext('2d').drawImage(c,0,0,480,300);
+  deliver({title:e.tors.length>1?'Double tornado':e.main.n,n:r.n,pts,tags:r.tags,still:cp,line:lineOf(e.tors.length>1&&Media.count.two<3?'twin':r.like>.85?'copy':r.like<.24&&r.n>2&&Media.log.length>2?'fresh':'s'+r.n)})}
+// put a photo or clip on the air: the print, its stars and chips, and Dot's reaction
+function deliver(o){
+  hype(o.pts);Snd.win(o.n);if(o.n)P0.b=Math.min(1,P0.b+.1+o.n*.06);
+  if(o.n){const s={c:o.still,n:o.n,pts:o.pts,t:o.title};if(o.clip){s.c=document.createElement('canvas');s.c.width=288;s.c.height=180;s.f=o.clip;const old=G.shots.filter(q=>q.f);if(old.length>3){old[0].c.getContext('2d').drawImage(old[0].f[old[0].f.length>>1],0,0);old[0].f=null;old[0].wasClip=1}}G.shots.push(s)}
+  K.clip=o.clip||null;$('air').classList.toggle('clip',!!o.clip);if(o.clip)playClip($('ph'),o.clip);
+  $('phS').innerHTML=stars(o.n);$('phH').textContent='+'+o.pts.toLocaleString('en-US')+' hype';$('phT').innerHTML=chips(o.tags)||'<li class="dull">Nothing in the frame</li>';$('phF').innerHTML=DOT;$('phL').textContent=o.line;
+  $('air').classList.add('on');G.mode='air';K.air=performance.now();K.airFor=o.clip?6200:o.tags.length>4?4800:3800}
+const playClip=(c,f)=>c.getContext('2d').drawImage(f[Math.floor(performance.now()/150)%f.length],0,0,c.width,c.height);
 function endAir(now){if(G.mode!=='air'||now!==true&&performance.now()-K.air<450)return;$('air').classList.remove('on');G.mode='cam';closeCam();msg.t=0}
 
 // ===== Frame =====
@@ -95,7 +80,7 @@ function render(){
   for(let i=0;i<3;i++){const t=storms[i]&&storms[i].tor,w=U.uTw.value[i];if(t&&t.str>.01)w.set(t.x,t.z,t.str*.6,(t.o.f[0]+9)*2.2+55);else w.z=0}
   const F=U.uSun.value,look=cl(-(F.x*Math.sin(-cam.rotation.y)*-1+F.z*-Math.cos(cam.rotation.y))*.5+.5),u=U.uSkyUp.value,c=U.uSunC.value,d=U.uDust.value;
   {const g=.16+.3*look*look,m=(d.r+d.g+d.b)*.13+.03,f=(d,u,c)=>(d*.6+m)*(u*1.1+c*g);U.uDustL.value.setRGB(f(d.r,u.r,c.r),f(d.g,u.g,c.g),f(d.b,u.b,c.b))}
-  weather();drawStorms();if(G.on)drawRoute();else chev.count=0;poseRig();Post.render()}
+  weather();drawStorms();if(G.on)drawRoute();else chev.count=0;poseRig();Post.render();grabClip()}
 let hudT=0,rT=0,qT=0,pT=0;
 const NAV={s:'M24 44V10M11 22 24 8l13 14',l:'M36 44V25q0-9-9-9H11M21 4 9 16l12 12',r:'M12 44V25q0-9 9-9h16M27 4l12 12-12 12',u:'M37 44V19q0-11-12-11T13 19v17M2 26l11 12 11-12'};
 const H0={}; // what the HUD shows now, so that the page is touched only when something changes
@@ -137,17 +122,19 @@ function step(dt){ // dt is real time
   U.uFl.value.w*=Math.exp(-(G.on?d:dt)*5);
   if(G.on&&d>0){
     G.t+=d;G.streakT-=d;for(let n=Math.max(1,Math.ceil(d/.022)),i=0;i<n;i++)stepCar(d/n);if(P0.tow){P0.tow=0;toRoad()}
-    for(const s of[...storms])if(s)stepStorm(s,d,P0.x,P0.z);stepTraffic(d);stepParts(d);
+    for(const s of[...storms])if(s)stepStorm(s,d,P0.x,P0.z);stepTraffic(d);stepParts(d);stepClip(d);
     if(Math.hypot(P0.x-built.x,P0.z-built.z)>150)populate(P0.x,P0.z);spinners(d);
     pT-=d;if(pT<0){pT=.25;plan()}stepMsg(G.mode==='drive'?dt:d);
     if(G.len-G.t<60&&!G.late){G.late=1;say(lineOf('late'),'warn')}
-    if(G.t>=G.len&&G.mode==='drive'&&P0.air<=0)finish()
+    if(G.t>=G.len&&G.mode==='drive'&&P0.air<=0&&!Media.rec)finish()
   }else if(!G.on){spinners(dt);stepParts(dt);K.zap=(K.zap??2)-dt;if(K.zap<0){K.zap=rnd(3,7);const s=storms[0];if(s)strike(s.x+rnd(120,620),s.z-rnd(60,420),true)}}
   let core=0;if(G.on)core=P0.core||0;K.rain=mix(K.rain||0,cl(core*1.15),1-Math.exp(-dt*3));
   setCam(dt);
   if(G.mode==='drive')hud(dt);
-  if(G.mode==='cam'){drawRing();qT-=dt;if(qT<0){qT=.09;const e=evalShot(),n=starN(e.pts);$('q').style.setProperty('--q',e.k==='none'?.04:cl(e.pts/900).toFixed(3));camReadout(e);$('qT').textContent=e.k==='none'?'No storm':['Weak','Weak','Okay','Good','Great','Wow'][n];$('subj').textContent=e.n+(e.D?', '+mi(e.D):'');$('hint').textContent=e.k==='none'?'Drag to find the storm':e.fill<.5?'Zoom in a little':e.fill>1.3?'Zoom out a little':e.q<.8?'Center it':'Hold it there'}}
-  if(G.mode==='air'&&performance.now()-K.air>3600)endAir()
+  if(G.mode==='cam'){drawRing();qT-=dt;if(qT<0){qT=.09;const e=readFrame(K.fr),m=e.main,like=m?likeness(e,'photo'):0,v=m?m.base*(1-.9*Math.pow(like,1.5))+e.items.reduce((q,i)=>q+i.p*[1,.5,.22,.08][Math.min(Media.count[i.key]||0,3)],0):0,n=!m?0:v<140?1:v<340?2:v<680?3:v<1200?4:5;
+    $('q').style.setProperty('--q',m?cl(.04+v/1500).toFixed(3):.04);camReadout(m||{k:'none',D:0});$('qT').textContent=['No storm','Weak','Okay','Good','Great','Wow'][n];$('subj').textContent=m?(e.tors.length>1?'Double tornado':m.n)+(m.D?', '+mi(m.D):''):'No storm in the frame';
+    $('hint').textContent=!m?'Drag to find the storm':like>.8?'You already sent this one':m.fill<.5?'Zoom in a little':m.fill>1.3?'Zoom out a little':m.q<.8?'Center it':e.items.some(i=>!Media.count[i.key])?'Something new in the frame':'Hold it there'}}
+  if(G.mode==='air'&&performance.now()-K.air>(K.airFor||3600))endAir()
   if(G.mode==='radar'){rT-=dt;if(rT<0){rT=.12;drawRadar($('big'),crew().id==='kingfisher'?4600:3500,true);cells()}}
   let roar=0,sir=0;if(G.on)for(const s of storms){const t=s&&s.tor;if(!t||t.str<.1)continue;const D=Math.hypot(t.x-P0.x,t.z-P0.z);roar=Math.max(roar,Math.pow(cl(1-D/1100),2)*t.str);sir=Math.max(sir,cl(1-D/1900)*t.str)}
   Snd.tick({sp:P0.sp,boost:P0.boosting,roar,rain:K.rain,siren:sir,menu:!G.on||G.mode==='pause'||G.mode==='end'});
@@ -188,9 +175,9 @@ function drawMap(){
   x.textAlign='center';x.textBaseline='middle';x.font='900 15px Overpass,Arial,sans-serif';DAYS.forEach((D,i)=>{const o=at[i],on=open_(i),a=X(o[0]),b=Y(o[1]);x.beginPath();x.roundRect?x.roundRect(a-18,b-12,36,24,5):x.rect(a-18,b-12,36,24);x.fillStyle=on?D.col:'#cfd2cc';x.fill();x.lineWidth=2;x.strokeStyle='#14191b';x.stroke();x.fillStyle='#14191b';x.fillText(D.n+'/5',a,b+1.5)});
   g=x.createRadialGradient(w/2,h/2,h*.4,w/2,h/2,w*.75);g.addColorStop(0,'#0000');g.addColorStop(1,'#1a120a59');x.fillStyle=g;x.fillRect(0,0,w,h)}
 function begin(day){
-  Snd.init();G.runs=(G.runs||0)+1;place(day);setRig();Object.assign(G,{on:true,mode:'drive',t:0,hype:0,streak:0,streakT:0,ask:null,askN:0,shots:[],target:0,userTarget:false,late:0});msg={t:0,q:[]};
+  Snd.init();G.runs=(G.runs||0)+1;place(day);setRig();Object.assign(G,{on:true,mode:'drive',t:0,hype:0,streak:0,streakT:0,ask:null,askN:0,shots:[],target:0,userTarget:false,late:0});msg={t:0,q:[]};Media.reset();$('rec').classList.remove('on');
   const n=DAYS[day].storms;const a=newStorm(0,P0.x+rnd(1050,1250),P0.z-rnd(420,620),'rot',0);a.dur=17;if(n>1){newStorm(1,P0.x+rnd(1700,2200),P0.z+rnd(900,1300),'build')}if(n>2)newStorm(2,P0.x-rnd(200,900),P0.z-rnd(1700,2100),'rot');
-  K.yaw=P0.yaw;K.fov=74;K.rain=0;newAsk();$('pop').className='';say(lineOf('start'),'talk',3.2);if(!SAVE.tips){SAVE.tips=1;msg.q.push({txt:'The rig drives itself down the road. Slide your left thumb to turn.',cls:'talk',d:4.6},{txt:'Follow the yellow arrows. When the camera button pulses, tap it.',cls:'talk',d:4.6},{txt:'Tap the radar any time to pick a different storm.',cls:'talk',d:4})}P0.vx=Math.sin(P0.yaw)*12;P0.vz=-Math.cos(P0.yaw)*12;show('');$('air').classList.remove('on');$('cam').classList.remove('on');$('hud').classList.add('on');rig.visible=true;P0.road=null;plan();save()}
+  K.yaw=P0.yaw;K.fov=74;K.rain=0;newAsk();$('pop').className='';say(lineOf('start'),'talk',3.2);if(!SAVE.tips2){SAVE.tips2=1;const kb=matchMedia('(hover:hover) and (pointer:fine)').matches,tip=(txt,d=4.6)=>msg.q.push({txt,cls:'talk',d});tip(kb?'The rig follows the road by itself. Use the arrow keys to turn.':'The rig follows the road by itself. Slide your left thumb to turn.');tip(kb?'Follow the yellow arrows. Press C for a photo, V to roll video.':'Follow the yellow arrows. Tap the camera for a photo, or Video to roll a clip.');tip('Two of the same picture is worth nothing to me. Show me something new.')}P0.vx=Math.sin(P0.yaw)*12;P0.vz=-Math.cos(P0.yaw)*12;show('');$('air').classList.remove('on');$('cam').classList.remove('on');$('hud').classList.add('on');rig.visible=true;P0.road=null;plan();save()}
 function finish(){
   G.mode='end';const g=DAYS[G.day].goal,n=g.filter(v=>G.hype>=v).length,b=SAVE.best[G.day],r0=rankOf(SAVE.hype);SAVE.hype+=G.hype;if(!b||G.hype>b.h)SAVE.best[G.day]={h:G.hype,s:Math.max(n,b?b.s:0)};save();const r1=rankOf(SAVE.hype);
   $('hud').classList.remove('on');$('endH').textContent=r1!==r0?'New rank: '+r1:['Tough day out there','Dot liked that','Dot loved that','Dot can’t stop talking about it'][n];$('endN').textContent=G.hype.toLocaleString('en-US');$('endS').innerHTML=stars(n,3);$('endF').innerHTML=DOT;
@@ -199,7 +186,7 @@ function finish(){
   const nx=G.day+1<DAYS.length&&open_(G.day+1);$('bAgain').textContent=nx&&n?'Next day':'Chase again';G.next=nx&&n?G.day+1:G.day;show('end');Snd.win(n+2)}
 let cellKey='';
 function cells(){const l=storms.filter(Boolean).map(s=>({s,D:Math.hypot(s.x-P0.x,s.z-P0.z)})).sort((a,b)=>a.D-b.D),k=l.map(o=>o.s.id+stText(o.s)+mi(o.D)).join()+G.target;if(k===cellKey)return;cellKey=k;$('cells').innerHTML=l.map(({s,D})=>`<button class="sign" data-k="${s.k}" aria-pressed="${G.target===s.k}"><em>${s.id[0]}</em><span>${s.id}: ${stText(s)}</span><span>${mi(D)}</span></button>`).join('')}
-function openRadar(){if(G.mode!=='drive')return;G.mode='radar';cellKey='';show('radar');cells();rT=0;Snd.tick2()}
+function openRadar(){if(G.mode!=='drive'||Media.rec)return;G.mode='radar';cellKey='';show('radar');cells();rT=0;Snd.tick2()}
 function closeRadar(){if(G.mode!=='radar')return;G.mode='drive';show('');plan()}
 function park(on){if(on){if(G.mode!=='drive')return;G.mode='pause';$('bSnd').textContent='Sound: '+(G.snd?'on':'off');$('bMus').textContent='Music: '+(G.mus?'on':'off');show('pause')}else if(G.mode==='pause'){G.mode='drive';show('');Snd.init()}}
 
@@ -230,7 +217,7 @@ if(!noGL){
   cv.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;if(pts.size===1){const s=cam.fov/57.3/H;K.ox=cl(K.ox-(e.clientX-p[0])*s,-3.1,3.1);K.oy=cl(K.oy+(e.clientY-p[1])*s,-.8,.8)}p[0]=e.clientX;p[1]=e.clientY;if(pts.size===2){const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)setZoom(K.zoom+(d-pd)*.0032);pd=d}});
   for(const n of['pointerup','pointercancel'])cv.addEventListener(n,e=>{pts.delete(e.pointerId);pd=0});const setZoom=z=>{K.zoom=cl(z);$('zoom').value=K.zoom*100};$('zoom').addEventListener('input',e=>{K.zoom=e.target.value/100});cv.addEventListener('wheel',e=>{e.preventDefault();setZoom(K.zoom-e.deltaY*.0007)},{passive:false});
   const KEY={ArrowLeft:'l',a:'l',ArrowRight:'r',d:'r',' ':'drift',ArrowDown:'drift',s:'drift',Shift:'boost',ArrowUp:'boost',w:'boost'};
-  addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key,m=G.mode;if(m==='drive'){if(KEY[k]){inp[KEY[k]]=1;e.preventDefault()}else if(e.repeat)return;else if(k==='c')openCam();else if(k==='r')openRadar();else if(k==='p'||k==='Escape')park(true)}
+  addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key,m=G.mode;if(m==='drive'){if(KEY[k]){inp[KEY[k]]=1;e.preventDefault()}else if(e.repeat)return;else if(k==='c')openCam();else if(k==='v')rollClip();else if(k==='r')openRadar();else if(k==='p'||k==='Escape')park(true)}
     else if(m==='cam'){const s=cam.fov/57.3*.05;if(k==='ArrowLeft')K.ox-=s;else if(k==='ArrowRight')K.ox+=s;else if(k==='ArrowUp')K.oy+=s;else if(k==='ArrowDown')K.oy-=s;else if(k==='+'||k==='=')setZoom(K.zoom+.05);else if(k==='-')setZoom(K.zoom-.05);else if((k===' '||k==='c')&&!e.repeat){e.preventDefault();snap()}else if(k==='Escape')closeCam()}
     else if(m==='air'&&!e.repeat)endAir();else if(m==='radar'&&(k==='r'||k==='Escape'))closeRadar();else if(m==='pause'&&(k==='p'||k==='Escape'))park(false);else if(m==='crew'){if(k==='ArrowLeft')turn(-1);if(k==='ArrowRight')turn(1)}});
   addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(KEY[k])inp[KEY[k]]=0});
@@ -245,7 +232,7 @@ if(!noGL){
   const frame=t=>{if(!window.dryStop){const dt=Math.min(.05,(t-last)/1000||.016),raw=t-last;last=t;step(dt);if(G.mode!=='pause')render();
       // drop the resolution a notch if the phone is struggling
       if(raw>24&&raw<200)slowF++;else if(raw<20)slowF=Math.max(0,slowF-1);if(slowF>45&&(Q.tier>0||K.dpr>1.05)){slowF=-60;if(K.dpr>1.3)K.dpr*=.82;else if(Q.tier>0)setTier(Q.tier-1);else K.dpr*=.88;resize()}}requestAnimationFrame(frame)};
-  window.dryline={G,P0,K,U,storms,inp,step,render,begin,openCam,snap,endAir,evalShot,finish,title,goCrew,goDays,route,touch,openRadar,closeRadar,cars,turn,resize,setTier,Q,Post,Env,scene,cam,R,strike,place,populate,poster,setRig,roadAt,rx,rz,hgt,cross,SLOT,LOOK,T,marks:()=>marks,get rig(){return rig}};
+  window.dryline={G,P0,K,U,storms,inp,step,render,begin,openCam,snap,endAir,readFrame,rollClip,Media,finish,title,goCrew,goDays,route,touch,openRadar,closeRadar,cars,turn,resize,setTier,Q,Post,Env,scene,cam,R,strike,place,populate,poster,setRig,roadAt,rx,rz,hgt,cross,SLOT,LOOK,T,marks:()=>marks,get rig(){return rig}};
   requestAnimationFrame(frame);
 }
 </script>

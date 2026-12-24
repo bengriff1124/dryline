@@ -31,7 +31,8 @@ function rainbowIn(f){if(U.uNight.value>.5)return false;const S0=U.uSun.value,ax
   return hit>2}
 
 // everything worth knowing about the current view
-function readFrame(f=K.fr){
+const eyeAt=()=>Media.eye||P0;
+function readFrame(f=K.fr,P0=eyeAt()){ // P0 here is whoever holds the camera: the rig, or a drone (Media.eye)
   let main=null;const tors=[],pick1=o=>{if(!main||o.base>main.base)main=o};
   for(const s of storms){if(!s||s.g<.35)continue;const t=s.tor,o=t||s,D=Math.hypot(o.x-P0.x,o.z-P0.z),px=1+1.5*cl((1000-D)/760);
     if(t&&t.d>.35&&D<3600){const r=fit(spot(f,t.x,hgt(t.x,t.z)+CLOUD*(1-t.d),t.z),spot(f,s.x,CLOUD,s.z),.62);
@@ -55,6 +56,7 @@ function readFrame(f=K.fr){
   let mk=null;for(const m of marks){const D=Math.hypot(m.x-P0.x,m.z-P0.z);if(D>560||D<12)continue;if(seen(spot(f,m.x,hgt(m.x,m.z)+m.h*.5,m.z),.94)&&(!mk||D<mk.D))mk={D,m}}
   if(mk&&main.k!=='hail'){const n=mk.m.t;add('mark:'+n,n[0].toUpperCase()+n.slice(1),240)}
   if(hail&&main.k!=='hail')add('hail','From inside the hail',280);
+  Mods.run('frame',{main,tors,items,add,f}); // may add(key, text, points)
   if(main.s){const b=Math.atan2((t||main.s).x-P0.x,-((t||main.s).z-P0.z)),sun=Math.atan2(U.uSun.value.x,-U.uSun.value.z),a=Math.abs(angd(b,sun));main.sector=Math.round(b/(Math.PI/4))&7;main.light=a<.9?'back':a>2.1?'front':'side';if(main.light==='back'&&U.uNight.value<.6)add('back','Against the sun',220)}
   return{main,tors,items,mark:mk&&mk.m.t,bolt:items.some(i=>i.key==='bolt'||i.key==='torbolt'),hail}}
 

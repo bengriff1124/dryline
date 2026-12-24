@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""tools/field_test.py [seed] : checks the field gear without drawing: wind, drone flights by a simple autopilot, pods, balloon, hail, shop, saves.
+Build first (tools/build.sh). Prints one line per check and exits with 1 if any fails."""
+import sys,os,threading,http.server,functools
+from playwright.sync_api import sync_playwright
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));SEED=int(sys.argv[1]) if len(sys.argv)>1 else 5;bad=[]
+class H(http.server.SimpleHTTPRequestHandler):
+    def log_message(s,*k): pass
+srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=ROOT+'/dist'));threading.Thread(target=srv.serve_forever,daemon=True).start()
+def say(ok,name,info=''):
+    print(('ok   ' if ok else 'FAIL ')+name,info)
+    if not ok: bad.append(name)
+SETUP='''()=>{const d=dryline,F=d.Field;window.T_={
+  // a quiet chase with one tornado of the given type, dist metres ahead, that stands for `life` seconds
+  scene(type,dist,life=300,still=1){d.begin(0);const P=d.P0,s=d.storms[0];for(let k=1;k<3;k++)d.storms[k]=null;s.cy=0;s.g=1;d.touch(s,type,life);s.t=20;s.x=P.x+Math.sin(P.yaw)*dist;s.z=P.z-Math.cos(P.yaw)*dist;if(still)s.v=.001;s.tor.x=s.x;s.tor.z=s.z;s.tor.d=s.tor.str=1;s.tor.down=true;d.G.target=0;P.vx=P.vz=P.sp=0;d.cars.length=0;return s},
+  run(sec,f){for(let i=0;i<sec/.04;i++){if(f&&f(i*.04)===false)return i*.04;d.step(.04)}return sec}}}'''
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
+    c=b.new_context(viewport={'width':300,'height':500},device_scale_factor=.4,has_touch=True);pg=c.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)[:400]+(e.stack or '')[:300]))
+    pg.route('**/three.min.js',lambda r:r.fulfill(path=ROOT+'/tools/three.min.js',content_type='application/javascript'));pg.route('**fonts.g*/**',lambda r:r.abort())
+    pg.add_init_script("window.dryStop=true;{let a=%d;Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}"%SEED)
+    def load(): pg.goto(f'http://127.0.0.1:{srv.server_port}/index.html');pg.wait_for_function('window.dryline&&dryline.Field');pg.evaluate('dryline.setTier(0)');pg.evaluate(SETUP)
+    load();E=pg.evaluate
+    # ----- wind
+    w=E('''()=>{const d=dryline,F=d.Field,out=[];for(let ty=0;ty<5;ty++){const s=T_.scene(ty,900),t=s.tor,R=F.coreAt(t),sp=[];let ccw=1,inn=1,up=0,nan=0;
+      for(const q of[.3,1,1.5,3,6]){let m=0;for(let a=0;a<6.28;a+=.5){const x=t.x+Math.cos(a)*R*q,z=t.z+Math.sin(a)*R*q,w=F.wind(x,d.hgt(x,z)+8,z);if(!(w.x+w.y+w.z<1e9))nan++;const vt=w.x*Math.sin(a)-w.z*Math.cos(a),vr=-(w.x*Math.cos(a)+w.z*Math.sin(a));m+=Math.hypot(w.x,w.z)/13;if(q>=1&&q<=3){if(vt<=0)ccw=0;if(vr<=0)inn=0}}sp.push(+m.toFixed(1))}
+      for(let a=0;a<6.28;a+=.5)up+=F.wind(t.x+Math.cos(a)*R*.7,d.hgt(t.x,t.z)+60,t.z+Math.sin(a)*R*.7).y/13;const o=[];for(const D of[100,200,400])o.push(Math.round(Math.hypot(F.wind(t.x+D,d.hgt(t.x+D,t.z)+30,t.z).x,F.wind(t.x+D,d.hgt(t.x+D,t.z)+30,t.z).z)));
+      out.push({ty,R:Math.round(R),sp,ccw,inn,up:Math.round(up),nan,o,drop:Math.round(F.drop(t,0)),far:+Math.hypot(...Object.values(F.wind(t.x+6000,20,t.z)).slice(0,3)).toFixed(2)})}return out}''')
+    for r in w: say(r['ccw'] and r['inn'] and r['up']>12 and not r['nan'] and r['far']<.5 and r['sp'][1]>r['sp'][0] and r['sp'][1]>r['sp'][3]>r['sp'][4] and 15<r['drop']<100,'wind, type %d'%r['ty'],f"core {r['R']} m, speed at .3 1 1.5 3 6 core radii {r['sp']} m/s, at 100 200 400 m {r['o']}, updraft {r['up']}, pressure -{r['drop']} mb")
+    ms=E('''()=>{const F=dryline.Field;T_.scene(1,300);const P=dryline.P0,t0=performance.now(),o={x:0,y:0,z:0};for(let i=0;i<20000;i++)F.wind(P.x+i%600,40,P.z+i%300,o);return (performance.now()-t0)/20000*1000}''');say(ms<12,'wind cost',f'{ms:.2f} microseconds a call')
+    # ----- drone
+    r=E('''()=>{const d=dryline;const s=T_.scene(1,2300);d.Drone.launch('sparrow');T_.run(5);const D=d.Drone.d,x=D.x,z=D.z,y=D.y;T_.run(10);return{st:D.st,drift:Math.hypot(D.x-x,D.z-z),dy:Math.abs(D.y-y),agl:D.agl,wind:D.wn,mode:d.G.mode,tilt:Math.max(Math.abs(D.pitch),Math.abs(D.roll)),park:d.P0.park}}''')
+    say(r['drift']<6 and r['dy']<3 and r['mode']=='fly' and r['park']==1,'hands off: it hovers and stays level',r)
+    r=E('''()=>{const d=dryline;T_.scene(1,2300);d.Drone.launch('sparrow');T_.run(3);d.Drone.held.w=1;T_.run(8);d.Drone.held.w=0;const a=d.Drone.d.away;d.Drone.home();const t=T_.run(60,()=>d.Drone.on);return{away:Math.round(a),backIn:t,on:d.Drone.on,mode:d.G.mode,cd:d.Field.F.cd.sparrow}}''')
+    say(r['away']>120 and not r['on'] and r['mode']=='drive','out and home by itself',r)
+    r=E('''()=>{const d=dryline;T_.scene(1,2300);d.Drone.launch('sparrow');T_.run(3);d.Drone.held.d=1;T_.run(9);d.Drone.held.d=0;let homeAt=null;const t=T_.run(160,s=>{if(!d.Drone.on)return false;if(homeAt===null&&d.Drone.d.st==='home')homeAt=+d.Drone.d.bat.toFixed(2)});return{homeAt,t,on:d.Drone.on,lost:Object.keys(d.Drone.lost)}}''')
+    say(r['homeAt'] is not None and not r['on'] and not r['lost'],'low battery brings it home',r)
+    # an autopilot that flies at the tornado but keeps a chosen distance from the core, and circles it
+    ORB='''([id,ty,mult,sec])=>{const d=dryline,F=d.Field;const s=T_.scene(ty,420);d.Drone.launch(id);T_.run(3);let mn=1e9,mw=0,st='',inside=0;const t=T_.run(sec,()=>{const D=d.Drone.d;if(!D||D.st!=='fly'){st=D?D.st:'gone';return !D?false:undefined}const g=Math.hypot(D.x-s.tor.x,D.z-s.tor.z)-F.coreAt(s.tor,D.agl);mn=Math.min(mn,g);mw=Math.max(mw,D.wn);const want=F.coreAt(s.tor,D.agl)*mult;d.Drone.ctl.f=0;const H=d.Drone.held;H.w=g>want+6?1:0;H.s=g<want-2?1:0;H.a=1;H[' ']=D.agl<60?1:0});const D=d.Drone.d;const o={st:D?D.st:'gone',closest:Math.round(mn),maxWind:Math.round(mw),t:Math.round(t),stress:D?+D.stress.toFixed(2):null,lost:Object.keys(d.Drone.lost),rides:F.F.n.ride||0};if(D)d.Drone.stop();for(const k in d.Drone.held)d.Drone.held[k]=0;return o}'''
+    r=E(ORB,['sparrow',1,5,32]);say(r['st']=='fly','Sparrow circles a cone tornado at a safe distance',r)
+    r=E(ORB,['sparrow',1,-3,40]);say(r['rides']==1 or r['lost'],'Sparrow flown straight in is swallowed',r)
+    E('()=>{dryline.Career.on=true;dryline.Field.data().own={hen:1,sparrow:1};dryline.Field.data().dand=2}')
+    r=E(ORB,['hen',1,1.3,35]);say(r['st']=='fly','Thunderhen holds beside a cone tornado',r)
+    r=E(ORB,['hen',4,-3,45]);say(r['rides']==1 or r['lost'],'even a Thunderhen loses to a wedge',r)
+    r=E(ORB,['dand',1,-3,40]);say(r['rides']==1 and not r['lost'],'a Dandelion goes up the funnel and is not coming back',r);say(E('dryline.Field.data().dand')==1,'one Dandelion used')
+    r=E('''()=>{const d=dryline;T_.scene(1,2300);d.P0.sp=0;d.Drone.launch('sparrow');T_.run(3);const D=d.Drone.d;d.Drone.force({x:D.x+240,z:D.z+30,bat:.0001});T_.run(.2);const l=d.Drone.lost.sparrow;if(!l)return{away:0,off:99,found:0};const off=d.roadAt(l.x-5,l.z,0).d;const away=d.Drone.away('sparrow');d.P0.x=l.x;d.P0.z=l.z;T_.run(.2);return{away,off:Math.round(off),found:!d.Drone.lost.sparrow,hype:d.G.hype}}''')
+    say(r['away'] and abs(r['off'])<9 and r['found'],'a downed drone can be picked up from the road',r)
+    r=E('''()=>{const d=dryline,F=d.Field;T_.scene(1,2300);F.data().book=1;d.Drone.launch('sparrow');T_.run(3);d.Drone.force({heliAt:1e9});d.Drone.held[' ']=1;T_.run(18);d.Drone.held[' ']=0;const slip=Object.keys(d.Drone.d.slip),agl=d.Drone.d.agl;d.Drone.home();T_.run(60,()=>d.Drone.on);const c1=F.F.n.clean||0;T_.run(9);d.Drone.launch('sparrow');T_.run(3);d.Drone.force({heliAt:9});d.Drone.held.w=1;T_.run(5);d.Drone.held.w=0;let sawHeli=0;T_.run(24,()=>{const D=d.Drone.d;if(D.heli)sawHeli=1;d.Drone.held.x=D.heli&&D.agl>24?1:0});d.Drone.held.x=0;const s2=d.Drone.d.slips,why=Object.keys(d.Drone.d.slip);d.Drone.home();T_.run(60,()=>d.Drone.on);F.data().book=0;return{slip,agl:Math.round(agl*3.28),c1,sawHeli,s2,why,clean:F.F.n.clean,sales:F.F.sales}}''')
+    say(r['slip']==['alt'] and r['c1']==0 and r['sawHeli'] and r['s2']==0 and r['clean']==1,'by the book: over 400 feet is a slip, a clean flight with a helicopter pays',r)
+    r=E('''()=>{const d=dryline;const s=T_.scene(1,2300);d.Drone.launch('sparrow');T_.run(4);s.x=d.P0.x+30;s.z=d.P0.z;s.tor.x=s.x-10;s.tor.z=s.z;T_.run(6);return{mode:d.G.mode,on:d.Drone.on,lost:Object.keys(d.Drone.lost)}}''');say(r['mode']=='drive' and not r['on'],'rig tossed while flying: back to driving',r)
+    r=E('''()=>{const d=dryline;T_.scene(1,2300);d.Drone.launch('sparrow');T_.run(3);d.G.t=d.G.len-1;T_.run(3);const a={mode:d.G.mode,on:d.Drone.on};d.Career.on=false;d.title();T_.run(.2);return a}''');say(r['mode']=='end' and not r['on'],'the show can end during a flight',r)
+    # ----- pods: put them where the arrow points, and well off it
+    P='''([side,n])=>{const d=dryline,F=d.Field;d.Career.on=true;F.data().own={pods:1};const o={hit:0,near:0,miss:0};for(let i=0;i<n;i++){const s=T_.scene([0,1,2,3,4][i%5],700,100,0);s.v=7+i%5;const a=i*1.1,t=s.tor;T_.run(3);const L=s.v*(20+i%3*6);d.P0.x=t.x+s.vx*L-s.vz*side;d.P0.z=t.z+s.vz*L+s.vx*side;d.P0.vx=d.P0.vz=0;const B=JSON.stringify(F.F.n);F.use('pods');d.P0.x+=s.vz*900;d.P0.z-=s.vx*900;T_.run(75,()=>F.F.pods.length>0);if(F.F.n.pod)o.hit++;else if(F.F.n.podn)o.near++;else o.miss++}d.Career.on=false;return o}'''
+    r=E(P,[0,25]);say(r['hit']+r['near']>=18,'pods on the storm’s track',r);r2=E(P,[170,15]);say(r2['hit']+r2['near']<=5,'pods 170 m off the track',r2)
+    # ----- balloon, hail, survey, roof camera
+    r=E('''()=>{const d=dryline,F=d.Field;d.Career.on=true;F.data().own={balloon:1,hail:1,survey:1,owl:1};let ok=0,n=0,wrong=[];for(let i=0;i<8;i++){d.begin(0);const s=d.storms[0];d.storms[1]=d.storms[2]=null;s.st='rot';s.t=0;s.dur=26+i;s.left=2;s.x=d.P0.x+900;s.z=d.P0.z;d.P0.vx=d.P0.vz=d.P0.sp=0;F.use('balloon');T_.run(11.3);const f=F.F.fc;if(!f){wrong.push('none');continue}n++;const at=f.end-s.t;T_.run(at+.3);if(s.st==='tor')ok++;else wrong.push([at,s.st,s.t,s.dur])}return{ok,n,wrong,txt:F.forecast().txt}}''');say(r['ok']==8,'the balloon’s forecast comes true',r)
+    r=E('''()=>{const d=dryline,F=d.Field;d.begin(2);const P=d.P0,s=d.storms[0];d.storms[1]=d.storms[2]=null;P.vx=P.vz=P.sp=0;F.use('hail');const no=d.G.mode;s.g=1;s.v=0.001;s.x=P.x-430;s.z=P.z+330;T_.run(1);const L=[];for(let i=0;i<30;i++){F.F.cd.hail=0;const h0=d.G.hype;F.use('hail');if(d.G.mode!=='field')return{fail:d.G.mode,hail:P.hail};L.push(+document.querySelector('#fCard h2').textContent.split(' ')[0]);F.uncard();}return{no,L,rec:F.data().hail,hype:d.G.hype}}''');say(r.get('no')=='drive' and r.get('L') and max(r['L'])==r['rec'] and min(r['L'])>=.5 and max(r['L'])<=4.75,'hail kit',r)
+    r=E('''()=>{const d=dryline,F=d.Field;d.begin(0);const m=d.marks().filter(m=>m.t==='barn')[0],s=d.storms[0];d.storms[1]=d.storms[2]=null;s.g=1;d.touch(s,2,60);s.t=20;s.v=.001;s.x=m.x;s.z=m.z;s.tor.x=m.x;s.tor.z=m.z;s.tor.d=s.tor.str=1;s.tor.down=true;T_.run(2);const site=F.F.sites[0];s.tor=null;s.st='die';s.t=0;d.P0.x=m.x-40;d.P0.z=m.z;d.P0.vx=d.P0.vz=0;T_.run(.1);d.P0.sp=0;F.use('survey');const mode=d.G.mode;document.querySelector('[data-ef="'+site.ef+'"]').click();const h=document.querySelector('#fCard h2').textContent;document.getElementById('fDone').click();return{ef:site.ef,mode,h,after:d.G.mode,sales:F.F.sales}}''');say(r['mode']=='field' and r['h'].startswith('Right') and r['after']=='drive','barn survey',r)
+    # ----- shop and saves
+    r=E('''()=>{const d=dryline,F=d.Field;delete d.SAVE.career;delete d.SAVE.field;d.Career.on=true;const s=d.Career.s;d.goShop();const locked=!document.querySelector('#fieldShop [data-f]');s.hype=12000;s.cash=1000;d.goShop();const q=i=>document.querySelector('#fieldShop [data-f="'+i+'"]');q('pods').click();q('sparrow').click();const rest={cash:s.cash,own:{...F.data().own},henLocked:q('hen').disabled,podsOwned:q('pods').disabled};d.begin(0);const tray=F.tools().map(o=>o.id);d.Career.on=false;d.begin(0);return{locked,...rest,tray,single:F.tools().map(o=>o.id),keys:Object.keys(d.SAVE.career)}}''')
+    say(r['locked'] and r['cash']==100 and r['own']=={'pods':1,'sparrow':1} and r['henLocked'] and r['podsOwned'] and r['tray']==['sparrow','pods'] and r['single']==['sparrow'],'shop: locked, then bought; single chase lends a Sparrow',r)
+    load();r=E('()=>{const d=dryline;d.Career.on=true;return[d.Field.data().own,d.Career.s.cash]}');say(r==[{'pods':1,'sparrow':1},100],'kept after a reload',r)
+    pg.evaluate("localStorage.setItem('dryline.v1',JSON.stringify({hype:5000,best:{0:{h:3000,s:1}},crew:2,career:{v:1,cash:300,hype:9000,earned:900,show:4,gear:{cam:1},hires:0,fav:0,last:null,tier:1}}))");load()
+    r=E('()=>{const d=dryline;d.goHub();d.goShop();const n=document.querySelectorAll("#fieldShop [data-f]").length;d.begin(0);T_.run(2);const g=document.getElementById("bGear").hidden;return{n,g,own:d.Field.data().own,crew:d.G.crew}}');say(r['n']==9 and r['g'] and r['own']=={},'an old save opens, with nothing owned and no Gear button',r)
+    pg.evaluate("localStorage.setItem('dryline.v1',JSON.stringify({field:{own:null}}))");load();say(E('()=>{dryline.begin(0);T_.run(1);return!document.getElementById("bGear").hidden}'),'a damaged field save still works')
+    say(not errs,'no script errors',errs[:3]);b.close()
+print('\n%s'%('All checks passed' if not bad else 'FAILED: '+', '.join(bad)));sys.exit(bool(bad))

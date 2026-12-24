@@ -27,12 +27,12 @@ const wob=(t,s)=>Math.sin(t*2.1+s)*.45+Math.sin(t*5.3+s*2.3)*.3+Math.sin(t*13.1+
 function setCam(dt){
   _cp.copy(cam.position);_cq.copy(cam.quaternion);
   const k=P0,fx=Math.sin(k.yaw),fz=-Math.cos(k.yaw),pt=portrait();
-  if(G.mode==='cam'||G.mode==='air'){
+  if(Mods.any('cam',dt,pt)){}
+  else if(G.mode==='cam'||G.mode==='air'){
     const ex=k.x,ez=k.z,ey=k.y+2.7;cam.position.set(ex,ey,ez);cam.fov=zoomFov(K.zoom);let a=k.yaw,p=.05;
     if(K.sub&&storms[K.sub.k]===K.sub){subjPoint(K.sub,_v);a=Math.atan2(_v.x-ex,-(_v.z-ez));p=Math.atan2(_v.y-ey,Math.hypot(_v.x-ex,_v.z-ez))}
     const th=Math.tan(cam.fov/114.6);a+=K.ox;p=cl(p+K.oy,-.5,1.25)-Math.atan((H/2-K.fr.cy)/(H/2)*th);const sh=calm?0:.0012+cl(1-(k.near||999)/260)*.005;cam.rotation.set(p+wob(K.t,1)*sh,-a+wob(K.t*.9,5)*sh,wob(K.t*.7,3)*sh*.8,'YXZ')}
   else if(G.mode==='title'||G.mode==='days'){const t=calm?0:Math.sin(K.t*.18)*.05;const a=k.yaw+t,sx=Math.sin(a),sz=-Math.cos(a);cam.fov=pt?72:46;cam.position.set(k.x-sx*9-sz*3.2,k.y+1.7,k.z-sz*9+sx*3.2);cam.position.y=Math.max(cam.position.y,hgt(cam.position.x,cam.position.z)+.9);cam.rotation.set(pt?.03:.1,-(k.yaw-(pt?.30:.17)+t*.5),0,'YXZ')}
-  else if(Mods.any('cam',dt,pt)){}
   else if(G.mode==='garage')garageCam(dt,pt);
   else if(G.mode==='crew'){const a=-.62+(calm?0:Math.sin(K.t*.3)*.3),rr=pt?10.5:8.6;cam.fov=pt?70:42;cam.position.set(k.x+Math.sin(a)*rr,k.y+2.3,k.z+Math.cos(a)*rr);const L=Math.atan2(k.x-cam.position.x+(pt?0:3.1),-(k.z-cam.position.z));cam.rotation.set(pt?-.3:-.2,-L,0,'YXZ')}
   else{ // chase view: low and close behind the rig, wider as it speeds up

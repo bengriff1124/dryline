@@ -204,8 +204,11 @@ const Pack=(()=>{
   function drop(v){const i=list.indexOf(v);if(i>=0)list.splice(i,1);showCar(v,false)}
   const clear=()=>{while(list.length)drop(list[0]);graph.clear()};
   // traffic: how much a car should slow for a chaser in front of it, 1 is not at all
-    function hold(c){const v0=c.v0||c.v;let w=1;for(const v of list){const dx=v.x-c.x,dz=v.z-c.z;if(v.air>0||Math.abs(dx)+Math.abs(dz)>95)continue;const X=c.ax==='x',al=(X?dx:dz)*c.dir;if(al<=0||al>70)continue;const lat=X?(v.z-rz(c.k,v.x))*c.dir:-(v.x-rx(c.k,v.z))*c.dir;if(Math.abs(lat-c.lane)>2.4)continue;const s=(Math.sin(v.yaw)*Math.sin(c.yaw)+Math.cos(v.yaw)*Math.cos(c.yaw))*v.sp;if(s<v0)w=Math.min(w,Math.max(cl((al-c.m.userData.len-v.len-4)/34),cl(s/v0)*.96*(al>c.m.userData.len+v.len+3?1:.5)))}return w}
-  Mods.add({begin(){clear()},step(dt){frameN++;if(list.length)for(const c of cars)if(c.x){const w=hold(c);if(w<1||c.v0){c.v0??=c.v;c.v=c.v0*w}}
+  function hold(c){const v0=c.v0||c.v;let w=1;
+    for(const o of cars){if(o===c||o.ax!==c.ax||o.k!==c.k||o.dir!==c.dir||!o.x)continue;const al=(o.s-c.s)*c.dir,L=c.m.userData.len+o.m.userData.len;if(al>0&&al<60&&o.v<v0)w=Math.min(w,Math.max(cl((al-L-4)/34),cl(o.v/v0)*(al>L+3?1:.5)))}
+    for(const v of list){const dx=v.x-c.x,dz=v.z-c.z;if(v.air>0||Math.abs(dx)+Math.abs(dz)>95)continue;const X=c.ax==='x',al=(X?dx:dz)*c.dir;if(al<=0||al>70)continue;const lat=X?(v.z-rz(c.k,v.x))*c.dir:-(v.x-rx(c.k,v.z))*c.dir;if(Math.abs(lat-c.lane)>2.4)continue;const s=(Math.sin(v.yaw)*Math.sin(c.yaw)+Math.cos(v.yaw)*Math.cos(c.yaw))*v.sp;if(s<v0)w=Math.min(w,Math.max(cl((al-c.m.userData.len-v.len-4)/34),cl(s/v0)*.96*(al>c.m.userData.len+v.len+3?1:.5)))}
+    return w}
+  Mods.add({begin(){clear()},tick(){if(!G.on&&list.length)clear()},step(dt){frameN++;if(list.length)for(const c of cars)if(c.x){const w=hold(c);if(w<1||c.v0){c.v0??=c.v;c.v=c.v0*w}}
     for(let i=list.length-1;i>=0;i--)step1(list[i],dt)}});
   return{list,add,clear,stick,free,landOn,pose,others,
     hold}})();

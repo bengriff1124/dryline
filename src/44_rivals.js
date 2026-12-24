@@ -10,7 +10,7 @@ Mods.html(`<style>
 .pkr{display:grid;grid-template-columns:20px 12px minmax(0,1fr) auto;gap:8px;align-items:center;padding:5px 0 4px}.pkr+.pkr{border-top:1px solid #ffffff24}.pkr i{width:11px;height:11px;border-radius:50%;background:var(--k);box-shadow:0 0 0 1.500px #000}.pkr b{font-variant-numeric:tabular-nums}.pkr small{display:block;font-size:12.500px;font-weight:400;opacity:.85;line-height:1.15}.pkr.me{color:var(--yel)}
 .head{grid-template-areas:"r n p" "r s s" "d d d" "k k k"}
 #pkA{grid-column:1/-1;display:none;width:min(420px,100%);justify-self:start;margin-top:4px;padding:10px 12px;font-weight:700;font-size:15px;line-height:1.2;pointer-events:auto}#pkA.on{display:block}#pkA div{display:flex;gap:9px;margin-top:9px}#pkA button{flex:1;min-height:46px;font-size:15.500px;padding:6px 8px 3px}
-#hud.asking #pk,#hud.asking #pkL,body:has(#rec.on) #pk,body:has(#rec.on) #pkL{display:none}
+#pk kbd{right:-8px;top:-9px}#hud.asking #pk,#hud.asking #pkL,body:has(#rec.on) #pk,body:has(#rec.on) #pkL{display:none}
 @media (orientation:portrait){#hud:has(#pk.on) #pop{top:calc(252px + var(--st))}}
 @media (orientation:landscape){.head{grid-template-areas:"r n . s p" "r n . d d"}#pk{position:absolute;left:0;margin:0;top:calc(var(--r) + 17px);max-width:236px}#pkA{position:absolute;left:226px;top:0;width:250px}}
 @media (orientation:landscape) and (min-height:521px){#pk{top:calc(var(--r) + 22px);font-size:16px;max-width:300px;min-height:48px}#pkA{left:290px;width:330px}#pkL{font-size:16px;width:320px}.pkr small{font-size:14px}}
@@ -19,7 +19,7 @@ Mods.html(`<style>
 @media (orientation:landscape){#pkEnd{grid-column:2;grid-row:4;width:100%}#end .row{grid-row:5!important}#bCrew{grid-row:6!important}#reel{grid-row:1/7!important}}
 @media (orientation:landscape) and (max-height:520px){#pkEnd .g{grid-template-columns:1fr 1fr}#pkEnd{padding:8px 12px 6px;font-size:14.500px}#pkEnd p,#pkEnd h3{display:none}#pkEnd .pkr{border:0;padding:3px 0}#pkEnd .pkr small{display:none}#end.on{gap:7px 18px}#endSay .face{width:54px;height:54px}#endSay{grid-template-columns:54px 1fr;font-size:15.500px;padding:7px 14px 7px 8px}#end h2{font-size:23px!important}#end .tot{font-size:33px!important}#bCrew{min-height:44px}}
 </style>`);
-Mods.html(`<button id="pk" class="panel" aria-label="Standings. Tap to see everyone."><em id="pkN"></em><span id="pkT"></span></button><div id="pkL" class="panel" role="status"></div><div id="pkA" class="panel"><p id="pkQ"></p><div></div></div>`,'beforeend',document.querySelector('#hud .head'));
+Mods.html(`<button id="pk" class="panel" aria-label="Standings. Tap to see everyone."><em id="pkN"></em><span id="pkT"></span><kbd>T</kbd></button><div id="pkL" class="panel" role="status"></div><div id="pkA" class="panel"><p id="pkQ"></p><div></div></div>`,'beforeend',document.querySelector('#hud .head'));
 document.getElementById('endSay').insertAdjacentHTML('afterend','<div id="pkEnd" hidden></div>');
 
 const Rivals=(()=>{
@@ -35,6 +35,7 @@ const Rivals=(()=>{
       photo:['Did you get my good side? It is the one with the cooler.'],
       lead:['Hold on. Am I ahead of you? Somebody check that.'],
       toss:['Whoa. The chair is gone. I am fine. The chair is in Nebraska.'],
+      bump:['Easy there. The cooler is not insured.'],
       bet:'Friendly bet? First one to film the next tornado. Loser buys pie.',won:['Peach pie. Two scoops. I will wait.'],lost:['Pie is on me. I hope you like rhubarb.']}},
     {n:'Pip',i:'P',dot:'#35d0e0',skill:.36,aim:.42,v:{veh:'suv',col:'#18a7b5',col2:'#f3efe2',pat:9,kit:['rack',['dome',.1],'sock']},L:{
       hello:['Hi hi hi! Pip Delgado, live from an actual road this time!','I left the porch! The porch cam is so jealous!'],
@@ -46,6 +47,7 @@ const Rivals=(()=>{
       photo:['Wait, am I in your shot? Was I waving?'],
       lead:['I am ahead of you! I took a screenshot!'],
       toss:['I flew! I actually flew! Everything is fine! Again! No, not again!'],
+      bump:['We bumped! Are you okay? I am okay! Hi!'],
       bet:'Bet you I film the next tornado before you do! Loser buys tacos!',won:['Tacos! Tacos! Extra salsa, please!'],lost:['Fine. Tacos on me. You earned them.']}},
     {n:'Nadia',i:'N',dot:'#a583ff',skill:.6,aim:.75,v:{veh:'suv',col:'#5a35a8',col2:'#e9ecf2',pat:8,kit:['cage','bar',['whip','#ffe14a']],hail:true},L:{
       hello:['Volkova. I am here for the hail. The tornado is a bonus.','If it is not bouncing off the roof, I am not interested.'],
@@ -57,6 +59,7 @@ const Rivals=(()=>{
       photo:['You took my picture. Next time wait for the hail.'],
       lead:['I have passed you. Quietly. Except for the hail.'],
       toss:['That was not hail. That was the whole sky. I am fine.'],
+      bump:['One more dent. It is in good company.'],
       bet:'A bet. First to film the next tornado. The loser washes my car.',won:['The bucket is in the back. Mind the dents.'],lost:['You win. I will wash yours. I will leave the dents.']}},
     {n:'The Twins',i:'T',dot:'#ff8a2e',skill:.66,aim:.75,v:{veh:'pickup',col:'#e0641a',col2:'#1f5fb8',pat:12,kit:['bar',['whip','#e0641a',-1],['whip','#1f5fb8',1],'drum']},L:{
       hello:['“We are live.” “I was going to say that.” “Then say it.” “We are live.”','“Left here.” “Right here.” “Right, left here.”'],
@@ -68,6 +71,7 @@ const Rivals=(()=>{
       photo:['“We are in the picture!” “My side is.”'],
       lead:['“We passed them!” “I passed them.” “It is one truck.”'],
       toss:['“We are fine.” “I am fine.” “We are upside right.” “Barely.”'],
+      bump:['“They hit your side.” “Our side.” “Now it is our side.”'],
       bet:'“Bet you we film the next one first.” “Loser washes the truck.” “Both halves.”',won:['“We won!” “I won.” “Start with the blue half.”'],lost:['“We lost the bet.” “You lost it. I held the map.”']}},
     {n:'Mags',i:'M',dot:'#ff5fae',skill:.96,aim:1.1,v:{veh:'suv',col:'#17181b',col2:'#ff4fa0',pat:5,kit:['bar','dome','mast',['whip','#ff4fa0'],'guard'],dirt:.35,fast:1.06},L:{
       hello:['Mags Shaw. Try to keep up. Or do not. I will be parked either way.','Good evening. The pink dot on your radar is the place to be.'],
@@ -79,6 +83,7 @@ const Rivals=(()=>{
       photo:['You got me and the storm in one frame. That is a poster.'],
       lead:['That is me going by. Look at the board.'],
       toss:['I am fine. Check the paint. No, really. Check the paint.'],
+      bump:['Paint is not cheap. Neither am I.'],
       bet:'I do not bet often. First shot of the next tornado. Loser buys dinner.',won:['Steak. Medium. Thank you.'],lost:['Dinner is on me. You earned a dessert.']}}];
   const DOTL={crowd:['Half the county is parked there. Bring me the other side of it, honey.','I have four of that view already. Drive around and surprise me.'],
     beaten:[n=>`${n} got that one to me first. Bring me a better one.`,n=>`${n} is on air with it. I want your angle too.`]};
@@ -172,6 +177,8 @@ const Rivals=(()=>{
     key(k,e,m){if(k==='t'&&m==='drive'&&!e.repeat&&R.length){toggle();return true}},
     step(d){if(!R.length)return;T+=d;if((tickT+=d)<.2)return;const dt=tickT;tickT=0;for(const r of R)film(r,dt);events(dt);if(later&&T>later[1]&&G.mode==='drive'){talk(later[0],later[2]||'beat',{gap:9});later=null}},
     storm(k,s){if(k==='down'&&s.tor)s.tor.first=R.length?1e6:46;}, // the bonus waits for whoever is first
+    packBump(v,rel){if(v.rival&&rel>9)talk(v.rival,'bump',{gap:6})},
+    tick(){if(!G.on&&R.length)R=[]},
     packToss(v){if(v.rival)talk(v.rival,'toss',{gap:3,now:1})},
     deliver:mine,
     hud(dt){if(askT>0&&(askT-=dt)<=0){shut();const f=askF;askF=null;f&&f()}if(openT>0&&(openT-=dt)<=0)$('pkL').classList.remove('on');if((hudT-=dt)<0){hudT=.25;paint()}},

@@ -105,7 +105,7 @@ float sunShadow(vec3 wp){if(uShOn<.5)return 1.;vec4 s=uShM*vec4(wp,1.);vec3 p=s.
  float r=h1(gl_FragCoord.xy)*6.283,v=0.;for(int i=0;i<6;i++){float a=r+float(i)*2.4,q=sqrt((float(i)+.5)/6.)*2.2/2048.;v+=step(p.z-.0012,_ud(texture2D(uShT,p.xy+vec2(cos(a),sin(a))*q)));}return mix(1.,v/6.,ed);}
 float flash(vec3 p){vec3 q=p-uFl.xyz;return uFl.w*exp(-dot(q,q)*1.6e-7);}
 // headlights of the player's rig on a surface at wp
-vec3 beam(vec3 wp){vec2 v=wp.xz-uCar.xy;float f=dot(v,uCar.zw),s=abs(dot(v,vec2(-uCar.w,uCar.z)));return vec3(1.,.9,.72)*smoothstep(1.5,9.,f)*exp(-f*.024)*smoothstep(1.,.12,s/(2.+max(f,0.)*.36))*uBeam;}
+vec3 beam(vec3 wp){vec2 v=wp.xz-uCar.xy;float f=dot(v,uCar.zw),s=abs(dot(v,vec2(-uCar.w,uCar.z)));return vec3(1.,.9,.72)*smoothstep(1.5,9.,f)*exp(-max(f,0.)*.024)*smoothstep(1.,.12,s/(2.+max(f,0.)*.36))*uBeam;}
 // all light falling on a matte surface: albedo * lightAt(...)
 vec3 lightAt(vec3 wp,vec3 N,float sh){float st=stormShade(wp.xz);return uSunC*max(dot(N,uSun),0.)*sh*st*st+mix(uSkyDn,uSkyUp,N.y*.5+.5)*mix(.45,1.,st)+vec3(.8,.82,1.1)*flash(wp)*2.2+beam(wp);}
 `;

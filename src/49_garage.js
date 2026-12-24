@@ -15,7 +15,49 @@ let garFrom='crew',garTab=0;const GC={a:.62,want:.62,t:9,drag:null};
 const lookOf=id=>({...RigKit.stock(id),...((SAVE.looks||{})[id]||{})});
 function setLook(ch,quiet){const id=crew().id;SAVE.looks??={};SAVE.looks[id]={...(SAVE.looks[id]||{}),...ch};RigKit.dress();if(!quiet)save()}
 function goGarage(from='crew'){garFrom=from;poster(1);G.on=false;G.mode='garage';show('garage');$('hud').classList.remove('on');garageTab(0)}
-function garageTab(n){garTab=n;const g=GARAGE[n];GC.want=g.a;GC.t=0;$('gTabs').innerHTML=GARAGE.map((t,i)=>`<button role="tab" data-t="${i}" aria-selected="${i===n}">${t.n}</button>`).join('');$('gName').textContent=RIGNAME[crew().id];
+// Snapshots live inside SAVE, so local profiles, transfer codes and cloud copies agree.
+const designTab=GARAGE.length;
+function rigDesign(id,i){
+  const d=SAVE.designs?.[id]?.[i];
+  if(!d||typeof d!=='object'||Array.isArray(d))return null;
+  const out=RigKit.stock(id);
+  for(const tab of GARAGE)for(const r of tab.rows){
+    const v=d[r.k];
+    if(r.k==='plate'){
+      if(typeof v==='string')out.plate=v.toUpperCase().replace(/[^A-Z0-9 ]/g,'').slice(0,8);
+    }else if(r.sw?.includes(v)||(r.own&&typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v))||r.o?.some(([value])=>value===v))out[r.k]=v;
+  }
+  return out;
+}
+function showDesigns(message=''){
+  const id=crew().id;
+  $('gRows').innerHTML=[0,1,2].map(i=>{
+    const d=rigDesign(id,i);
+    return `<div class="gr"><h3>Design ${i+1} · ${d?d.plate||d.fin:'Empty'}</h3><div>
+      ${d?`<button class="ch" data-slot="${i}" data-design="load"><i style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${d.c};border:1px solid #fff"></i> Load</button>`:''}
+      <button class="ch" data-slot="${i}" data-design="save">${d?'Replace':'Save current'}</button>
+      ${d?`<button class="ch" data-slot="${i}" data-design="delete">Delete</button>`:''}
+    </div></div>`;
+  }).join('')+'<p id="designStatus" role="status" style="padding:6px 18px"></p>';
+  $('designStatus').textContent=message||'Saved with this player. Back up progress to move designs to another device.';
+}
+function changeDesign(action,i){
+  const id=crew().id,old=rigDesign(id,i),name=RIGNAME[id]+' design '+(i+1);
+  if(action==='load'&&old){
+    (SAVE.looks??={})[id]=old;
+    RigKit.dress();
+  }else if(action==='save'){
+    if(old&&!confirm('Replace '+name+' with the current design?'))return;
+    const designs=SAVE.designs??={};
+    (designs[id]??={})[i]=lookOf(id);
+  }else if(action==='delete'&&old){
+    if(!confirm('Delete '+name+'? The current rig will stay the same.'))return;
+    delete SAVE.designs[id][i];
+  }else return;
+  save();showDesigns(name+({save:' saved.',load:' loaded.',delete:' deleted.'})[action]);Snd.tick2();
+}
+function garageTab(n){garTab=n;const g=GARAGE[n]||GARAGE[0];GC.want=g.a;GC.t=0;$('gTabs').innerHTML=[0,designTab,...GARAGE.map((_,i)=>i).slice(1)].map(i=>`<button role="tab" data-t="${i}" aria-selected="${i===n}">${i===designTab?'Designs':GARAGE[i].n}</button>`).join('');$('gName').textContent=RIGNAME[crew().id];
+  if(n===designTab)return showDesigns();
   const L=lookOf(crew().id);$('gRows').innerHTML=g.rows.map(r=>{
     if(r.k==='wing'&&RigKit.AT[crew().id].wing===null)return'';
     if(r.k==='dent'&&!RigKit.looks[crew().id].dent)return'';
@@ -36,8 +78,8 @@ function initGarage(){
   tap('gDone',()=>{save();if(garFrom==='hub')goHub();else goCrew()});tap('gNext',()=>{turn(1);garageTab(garTab)});
   tap('gStock',()=>{if(SAVE.looks)delete SAVE.looks[crew().id];RigKit.dress();save();garageTab(garTab);Snd.tick2()});
   tap('gRand',()=>{const p=a=>a[Math.random()*a.length|0],L={},mild={size:1,ride:1,dirt:1};for(const t of GARAGE)for(const r of t.rows){if(r.k==='plate'||r.k==='dent'||r.k==='ink')continue;const o=r.sw||r.o.map(q=>q[0]);L[r.k]=mild[r.k]&&Math.random()<.5?o[0]:p(o)}if(L.pat===-1)L.pat=5;while(L.c2===L.c)L.c2=p(PAINTS);if(Math.random()<.5)L.glow='';if(L.fin==='chrome'&&Math.random()<.6)L.fin='metal';L.dirt=p([0,0,.45]);setLook(L);garageTab(garTab);GC.want+=1.2;Snd.tick2()});
-  $('gTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){garageTab(+b.dataset.t);const c=$('gTabs').children[garTab];$('gTabs').scrollLeft=c.offsetLeft-60;Snd.tick2()}});
-  $('gRows').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v,k=b.dataset.k;setLook({[k]:v===''||/^#|[a-z]/.test(v)?v:+v});for(const q of b.parentNode.children)q.setAttribute('aria-pressed',q===b);GC.t=0;Snd.tick2()});
+  $('gTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){garageTab(+b.dataset.t);const c=$('gTabs').querySelector('[aria-selected=true]');$('gTabs').scrollLeft=c.offsetLeft-60;Snd.tick2()}});
+  $('gRows').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.design)return changeDesign(b.dataset.design,+b.dataset.slot);const v=b.dataset.v,k=b.dataset.k;setLook({[k]:v===''||/^#|[a-z]/.test(v)?v:+v});for(const q of b.parentNode.children)q.setAttribute('aria-pressed',q===b);GC.t=0;Snd.tick2()});
   $('gRows').addEventListener('input',e=>{const t=e.target;if(t.dataset.own){setLook({[t.dataset.own]:t.value});for(const q of t.closest('div').children)q.setAttribute('aria-pressed',q===t.parentNode)}else if(t.id==='gPlate'){const v=t.value.toUpperCase().replace(/[^A-Z0-9 ]/g,'');if(v!==t.value)t.value=v;setLook({plate:v.trim()})}});
   const g=$('garage');g.addEventListener('pointerdown',e=>{if(e.target!==g)return;g.setPointerCapture(e.pointerId);GC.drag=[e.pointerId,e.clientX,e.clientY];if(document.activeElement)document.activeElement.blur()});
   g.addEventListener('pointermove',e=>{const d=GC.drag;if(!d||d[0]!==e.pointerId)return;GC.a-=(e.clientX-d[1])*.0075;GC.up=Math.min(.75,Math.max(.02,(GC.up??.17)+(e.clientY-d[2])*.004));GC.want=GC.a;d[1]=e.clientX;d[2]=e.clientY;GC.t=0});

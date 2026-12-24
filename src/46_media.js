@@ -28,7 +28,7 @@ function rainbowIn(f){if(U.uNight.value>.5)return false;const S0=U.uSun.value,ax
     // walk along the line of sight and see whether it passes through rain (same shape as the rain core in the storm shader)
     for(const s of storms){if(!s||s.g<.75)continue;for(let q=250;q<2600&&!lit;q+=70){const y=d.y/h*q;if(y>350)break;const gx=e.x+d.x/h*q-s.x-430+.42*(340-y),gz=e.z+d.z/h*q-s.z+330-.2*(340-y);if(gx*gx+gz*gz<122500)lit=true}}
     if(lit)hit++}
-  return hit>2}
+  return hit>7}
 
 // everything worth knowing about the current view
 const eyeAt=()=>Media.eye||P0;
@@ -97,7 +97,7 @@ function stepClip(dt){
   c.t+=dt;c.look-=dt;if(c.look<0){c.look=.1;c.n++;const e=readFrame(clipFrame()),q=e.main?cl(e.main.base/520):0;c.q+=(q-c.q)*.3;if(e.main&&e.main.k!=='hail'&&e.main.q>.18)c.good++;
     if(e.main){if(!c.best||e.main.base>c.best.main.base)c.best=e;for(const i of e.items)if(!c.items[i.key]||i.p>c.items[i.key].p)c.items[i.key]=i;c.max=Math.max(c.max,e.tors.length);c.sum=(c.sum||0)+e.main.base}
     $('recT').textContent='0:'+String(Math.floor(c.t)).padStart(2,'0');$('recS').textContent=e.main?(e.tors.length>1?'Two tornadoes':e.main.n)+(e.main.D?', '+mi(e.main.D):''):'Storm out of frame';$('recQ').style.width=Math.max(4,c.q*100)+'%'}
-  if(c.t>=Media.CLIP_MAX||P0.air>0&&c.t>1.5)cutClip()}
+  if(!(c.look>1e8)&&(c.t>=Media.CLIP_MAX||P0.air>0&&c.t>1.5))cutClip()}
 // called right after each frame is drawn, while the picture is still on the canvas
 function grabClip(){const c=Media.rec;if(!c||c.t<c.shoot)return;c.shoot=c.t+.2;const v=R.domElement,k=document.createElement('canvas');k.width=288;k.height=180;const w=Math.min(W,H*.78*1.6),h=w/1.6,x=(W-w)/2,y=cl((portrait()?H*.43:H*.47)-h/2,0,H-h),a=v.width/W,b=v.height/H;k.getContext('2d').drawImage(v,x*a,y*b,w*a,h*b,0,0,288,180);c.frames.push(k)}
 function cutClip(){

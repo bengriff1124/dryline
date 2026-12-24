@@ -85,5 +85,17 @@ python3 tools/osm/test_convert.py                      # the OpenStreetMap conve
 - `world()` materials do not show on an `InstancedMesh`; use separate meshes or a basic material.
 - Test: `tools/field_test.py [seed]`. Money: `tools/career.py` compares careers with and without field gear (keep it within 15%).
 
-## Ideas waiting for a decision
-Real OpenStreetMap extracts for the four days (someone has to press Export, see tools/osm/README.md), diagonal roads as real curves, moving trains, rival chasers on the road, crew hires with a voice, weather lessons, drones and probes.
+## The big merge (Dec 24)
+Built by separate agents, each in its own files. `TEAM.md` lists the hooks they share (`src/41_mods.js`).
+- Roads as data: `11_roads.js` (invented maps until `tools/osm/convert.py` makes real ones; steps in `tools/osm/README.md`). Real maps show an OpenStreetMap credit by themselves.
+- `43_learn*.js` lessons, field guide, forecast. Sources: `data/WEATHER_SOURCES.md`. Guide photos live under their own storage key, `dryline.guide`.
+- `44_pack.js`, `44_rivals.js` cars and rivals. `44_crewtalk.js`, `45_crew.js` crew. `47_field.js`, `47b_drone.js` gear and drones.
+- Messages: `say()` and `radio()` feed one queue in `40_game.js` (`stepMsg`): 3 danger, 2 storm news and tips, 1 crew and rivals. Lines expire, the clock stops while the strip is hidden, and a crew question holds the slot.
+- Phones: `49_touch.js` (second-finger taps, cruise, swap sides, vibration, tips, interruptions), `49_pace.js` (60 fps cap, quality ladder both ways, context restore), `49_zlayout.js` (final word on how features share the screen; loads last).
+- `data_land.js` is fetched after the first frames. Only a missing `data_rigs.js` stops the game.
+- The show clock waits for the first Go (at most 25 s). A show that ends early pays its share (`work` in `paycheck`).
+- Page edits: the owner sometimes changes the published page directly. Read it before publishing and carry those edits into `src/`.
+- Tests: `touch_test.py`, `crew_test.py`, `field_test.py`, `learn_test.py`, `pack_test.py`, `maps_test.py`, `garage_test.py`, `career.py`, `handling.py`, `play.py bot|taps`.
+
+## Not checked anywhere yet
+A real phone or graphics chip, sound by ear, real map extracts, iPhone Safari.

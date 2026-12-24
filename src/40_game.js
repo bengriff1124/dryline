@@ -41,17 +41,26 @@ const Snd=(()=>{let A,M,N,eng,o1,o2,lp,wind,windF,roar,rain,mg,sir,sirG,hum0=nul
 // ===== Host messages, asks and hype =====
 let msg={t:0,q:[]};
 const lineOf=(k,s)=>{const l=pick(LINES[k]);return typeof l==='function'?l(s):l};
-function say(txt,cls='talk',d=3.6){if(msg.q.length<2)msg.q.push({txt,cls,d})}
-function stepMsg(dt){msg.t-=dt;if(msg.t<=0){if(msg.q.length&&msg.q[0].cls!=='warn'&&$('hud').classList.contains('asking'))return; // a question has the slot; the rest wait
-    const n=msg.q.shift(),e=$('dot');if(n){e.className=n.cls;$('dotT').textContent=n.txt;$('dotB').textContent='';msg.t=n.d;msg.cur=n}else if(msg.cur!=='ask'){msg.cur='ask';e.className='';showAsk()}}}
+function say(txt,cls='talk',d=3.6,o={}){msg.q.push({txt,cls,d,...o})}
+// One line at a time. p: 3 danger, 2 storm news and tips, 1 crew, rivals and lessons. Lines that waited too long are dropped, and time stands still while the strip is hidden.
+function stepMsg(dt){
+  if(G.mode!=='drive'&&G.mode!=='fly')return;const now=K.t;
+  for(const m of msg.q){m.at??=now;m.p??=m.cls==='warn'?3:m.who?1:2}
+  msg.q=msg.q.filter((m,i)=>now-m.at<(m.ttl||(m.p>2?10:m.p>1?9:6))&&!(m.ev&&msg.q.some((n,j)=>j>i&&n.ev===m.ev)));
+  msg.t-=dt;msg.age=(msg.age||0)+dt;const hot=msg.q.some(m=>m.p>2);if(msg.t>0&&!(hot&&msg.cur&&msg.cur.p<3&&msg.age>1.2))return;
+  let n=null;for(const m of msg.q)if(!n||m.p>n.p)n=m;
+  if(n&&n.p<2&&(msg.rest=(msg.rest||0)-dt)>0)n=null;
+  if($('hud').classList.contains('asking')&&!(n&&n.p>2))return; // a crew question has the slot
+  const e=$('dot');if(n){msg.q.splice(msg.q.indexOf(n),1);e.className='';void e.offsetWidth;e.className=n.cls;$('dotT').textContent=n.txt;$('dotB').textContent='';msg.t=n.d;msg.age=0;msg.rest=5;msg.cur=n}
+  else if(msg.cur!=='ask'){msg.cur='ask';msg.t=0;e.className='';showAsk()}}
 const showAsk=()=>{$('dotT').textContent=G.ask?G.ask.t:'';$('dotB').textContent=G.ask?'+'+G.ask.b:''};
 function newAsk(){const have=k=>storms.some(s=>s&&s.st===k);let l=ASKS.filter(a=>a!==G.ask);if(!have('rot'))l=l.filter(a=>a.k!=='wall');G.ask=G.askN===0?ASKS[0]:pick(l);G.askN++;msg.cur=null}
 function hype(n){G.hype+=Math.round(n)}
 function pop(t){const e=$('pop');e.textContent=t;e.className='';void e.offsetWidth;e.className='on'}
 function ev(k,s){
-  Mods.run('storm',k,s);
-  if(k==='down'){const D=Math.hypot(s.x-P0.x,s.z-P0.z);if(D<3200){say(lineOf('down',s),'warn',4.2);Snd.alert();if(!G.userTarget)G.target=s.k}}
-  else if(k==='spawn')say(lineOf('spawn',s));else if(k==='lift'){if(G.target===s.k)G.userTarget=false;say(lineOf('lift',s))}
+  if(k==='down'){const D=Math.hypot(s.x-P0.x,s.z-P0.z);if(D<3200){say(lineOf('down',s),'warn',4.2,{ev:s.id});Snd.alert();if(!G.userTarget)G.target=s.k}}
+  else if(k==='spawn')say(lineOf('spawn',s),'talk',3.6,{ev:s.id});else if(k==='lift'){if(G.target===s.k)G.userTarget=false;say(lineOf('lift',s),'talk',3.6,{ev:s.id})}
+  Mods.run('storm',k,s)
 }
 
 // ===== Driving =====

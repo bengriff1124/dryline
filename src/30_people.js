@@ -21,7 +21,7 @@ const CREW=[
 ];
 const LINES={
  start:['You’re live with Dot Pruitt. Go find me some weather.','Cameras are rolling. Chase what the radar shows you.','Hello from the barn studio. Let’s go get it.'],
- spawn:[s=>`Rotation is tightening on ${s.id}. Get somebody over there.`,s=>`${s.id} has a lowering. Point the rig at it.`],
+ spawn:[s=>`Rotation is tightening on ${s.id}. Get somebody over there.`,s=>`Storm ${s.id} has a low, dark cloud under it. That is a wall cloud. Point the rig at it.`],
  down:[s=>`Tornado on the ground with ${s.id}. First shot pays extra.`,s=>`${s.id} just touched down. I need it on air.`],
  lift:[s=>`${s.id} lifted. Check the radar for the next one.`],
  s5:['Stop the show. That is the shot of the day.','I’m putting that one on the studio wall.','My phones just lit up like a switchboard.'],

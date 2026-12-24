@@ -46,6 +46,7 @@ body:has(#hud:is(.asking,:has(#crewPic.on),:has(#dot.talk),:has(#dot.radio),:has
 #fTray{left:calc(176px*var(--k) + 14px)}}
 @media (orientation:landscape) and (max-width:760px){
 #pop{left:250px;right:250px}
+#pk::after{right:-120px}
 #hud.asking #nav,#hud.asking #side,#hud.asking #pk.on{visibility:hidden}
 #crewBox{width:233px}
 #hud.asking #crewBox{grid-area:1/2/3/5;width:auto;justify-self:stretch;margin:-5px 0 0 6px}
@@ -66,7 +67,7 @@ body:has(#hud:is(.asking,:has(#crewPic.on),:has(#dot.talk),:has(#dot.radio),:has
 @media (orientation:landscape) and (max-height:520px){#end.on #reel{grid-row:1/5!important}#end.on #reel figure{flex-basis:min(250px,80%)}#end.on #endSafe{grid-row:5/7}#radar.send .rcol{gap:9px}#radar.send #sTo button{min-height:44px}}
 @media (orientation:portrait) and (max-height:640px){#radar.send{justify-content:flex-start;overflow-y:auto}#sWho{gap:4px;width:100%}#sWho button{flex:1 1 0;width:auto}#sWho .face{width:48px;height:48px}}
 
-@media (orientation:portrait) and (min-width:360px) and (max-width:399px){:root{--k:.86}}
+@media (orientation:portrait) and (min-width:360px) and (max-width:399px){:root{--k:.8}}
 @media (orientation:landscape) and (max-width:700px){#end.on #reel figure{flex-basis:min(190px,80%)}#end.on #reel{padding-top:0;padding-bottom:8px}#end.on #endSafe{width:calc(100% - 24px)}}
 @media (orientation:portrait) and (max-height:640px){#end .row{order:1}#endSay{order:0}#end h2,#end .tot,#endSay{order:0}#pkEnd,#reel,#end>.alt,#endSafe{order:2}}
 
@@ -76,6 +77,10 @@ body:has(#hud:is(.asking,:has(#crewPic.on),:has(#dot.talk),:has(#dot.radio),:has
 @media (orientation:landscape) and (max-height:520px){#crewCard .who p,#crewCard .perk{display:none}#crew{gap:9px}#crew .alt{min-height:46px}#days .day{min-height:0;padding-top:8px;padding-bottom:6px;font-size:15px;line-height:1.15}}
 @media (orientation:portrait){#hubGuide{grid-column:1/-1}}
 @media (orientation:landscape) and (max-width:760px){#crew h2{font-size:19px}#crew .top{gap:10px}}
+@media (orientation:landscape) and (max-height:520px){#end #bCrew,#end #bQuiz{width:49%;min-width:0;padding-left:6px;padding-right:6px;font-size:14px;line-height:1.1}#end #bCrew{justify-self:start}#end #bQuiz{justify-self:end}#end #bCrew[hidden]+#bQuiz{width:auto}}
+@media (hover:none) and (pointer:coarse){#pause .keys:not(#mapCred){display:none}}
+.lefty #bGear{left:auto!important;right:calc(70px*var(--k) + 59px)}.lefty .left #bMate{left:auto;right:0}
+@media (orientation:portrait) and (max-width:399px){.lefty #bGear{right:calc(70px*var(--k) + 48px)}}@media (orientation:portrait) and (max-width:359px){.lefty #bGear{right:0}.lefty .left #bMate{right:54px}}
 #phH{white-space:nowrap}@media (max-width:760px){#phH{font-size:clamp(15px,min(4.9vw,20px),20px)!important}#phS svg{width:17px;height:17px}}
 @media (orientation:landscape) and (max-width:760px){#days .day>span>span{display:none}#days .day{min-height:52px;align-items:center}}
 #air:has(.lesson) .say{display:none}

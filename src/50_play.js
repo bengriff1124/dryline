@@ -72,7 +72,7 @@ function deliver(o){
   $('phS').innerHTML=stars(o.n);$('phH').textContent='+'+o.pts.toLocaleString('en-US')+' hype';$('phT').innerHTML=chipRow(few(o.tags))||'<li class="sign dull">Nothing in the frame</li>';$('phF').innerHTML=DOT;$('phL').textContent=o.line;$('phX').innerHTML=o.extra||'';
   $('air').classList.add('on');G.mode='air';K.air=performance.now();K.airFor=(o.clip?6200:o.tags.length>4?4800:3800)+(o.extraMs||0)}
 const playClip=(c,f)=>c.getContext('2d').drawImage(f[Math.floor(performance.now()/150)%f.length],0,0,c.width,c.height);
-function endAir(now){if(G.mode!=='air'||now!==true&&performance.now()-K.air<450)return;$('air').classList.remove('on');G.mode='cam';closeCam();msg.t=0}
+function endAir(now){if(G.mode!=='air'||now!==true&&performance.now()-K.air<450)return;$('air').classList.remove('on');G.mode='cam';closeCam()}
 
 // ===== Frame =====
 function render(){
@@ -184,8 +184,8 @@ function drawMap(){
 function begin(day){
   Snd.init();G.runs=((G.runs||0)+1+(Math.random()*9|0))%11;place(day,Math.random()*4|0);setRig();Object.assign(G,{on:true,mode:'drive',t:0,hype:0,streak:0,streakT:0,ask:null,askN:0,shots:[],target:0,userTarget:false,late:0,tows:0});Career.sold={};msg={t:0,q:[]};Media.reset();$('rec').classList.remove('on');
   G.target=layout(DAYS[day].storms);
-  K.yaw=P0.yaw;K.fov=74;K.rain=0;newAsk();$('pop').className='';say(lineOf('start'),'talk',3.2);if(Career.on&&Career.sponsor)msg.q.push({txt:`${Career.sponsor[0]} pays ${money(Career.sponsor[2])} for ${Career.sponsor[1]}.`,cls:'talk',d:4});if(!SAVE.tips4){SAVE.tips4=1;const kb=matchMedia('(hover:hover) and (pointer:fine)').matches,tip=(txt,d=4.6)=>msg.q.push({txt,cls:'talk',d});tip(kb?'Hold the up arrow to go, and use left and right to turn. The rig holds its lane.':'Hold Go to drive, and slide your left thumb to turn. The rig holds its lane.');tip(kb?'Follow the yellow arrows. Press C for a photo, V to roll video.':'Follow the yellow arrows. Tap Camera for a photo or Video for a clip.');tip('Two of the same picture is worth nothing to me. Show me something new.')}
-  if(!SAVE.tips3){SAVE.tips3=1;msg.q.push({txt:matchMedia('(hover:hover) and (pointer:fine)').matches?'Hold Space to drift or brake. Double-tap it to park.':'Double-tap Go to cruise. Hold Drift to brake, double-tap it to park.',cls:'talk',d:4.6})}P0.vx=Math.sin(P0.yaw)*12;P0.vz=-Math.cos(P0.yaw)*12;show('');$('air').classList.remove('on');$('cam').classList.remove('on');$('hud').classList.add('on');rig.visible=true;P0.road=null;plan();save();Mods.run('begin',day)}
+  K.yaw=P0.yaw;K.fov=74;K.rain=0;newAsk();$('pop').className='';say(lineOf('start'),'talk',3.2);if(Career.on&&Career.sponsor)msg.q.push({txt:`${Career.sponsor[0]} pays ${money(Career.sponsor[2])} for ${Career.sponsor[1]}.`,cls:'talk',d:4});if(!SAVE.tips4){SAVE.tips4=1;const kb=matchMedia('(hover:hover) and (pointer:fine)').matches,tip=(txt,d=4.6)=>msg.q.push({txt,cls:'talk',d,ttl:60});tip(kb?'Hold the up arrow to go, and use left and right to turn. The rig holds its lane.':'Hold Go to drive, and slide your left thumb to turn. The rig holds its lane.');}
+  P0.vx=Math.sin(P0.yaw)*12;P0.vz=-Math.cos(P0.yaw)*12;show('');$('air').classList.remove('on');$('cam').classList.remove('on');$('hud').classList.add('on');rig.visible=true;P0.road=null;plan();save();Mods.run('begin',day)}
 function finish(){
   Mods.run('finish'); // before scores are saved: last chance to change G.hype
   G.mode='end';const g=DAYS[G.day].goal,n=g.filter(v=>G.hype>=v).length,b=SAVE.best[G.day],r0=rankOf(SAVE.hype);SAVE.hype+=G.hype;if(!b||G.hype>b.h)SAVE.best[G.day]={h:G.hype,s:Math.max(n,b?b.s:0)};save();const r1=rankOf(SAVE.hype);if(Career.on)paycheck();

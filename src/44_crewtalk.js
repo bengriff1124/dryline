@@ -347,7 +347,7 @@ Two! I've got one hook and there's two tornadoes!
 Double trouble. I've waited twenty years to say that and mean it.
 @hail
 That's hail. I fix dents, but I don't like to.
-Get out from under it. Glass is dear this time of year.
+Get out from under it. Glass costs a lot this time of year.
 I can hear the ice from here. Go south, sweetheart.
 @stuck
 Hook's on. Hold tight, I've got you.
@@ -475,7 +475,7 @@ I taught science for thirty-one years. Only two fires.
 Green sky doesn't mean tornado. It does mean a lot of water up there.
 A watch means it could happen. A warning means it is happening.
 My barometer is falling. I should put it on a lower shelf.
-What's a tornado's favorite game? Twister. I'll see myself out.
+Why did the cloud stay home? It was under the weather. I'll see myself out.
 A former student just waved at me. Or shook a fist. Good kid.
 Mammatus clouds. The bumpy ones. Harmless, and showing off.
 I keep every weather diary since I was nine. Mostly it rained.

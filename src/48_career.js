@@ -19,7 +19,7 @@ const FAVORITE=1000; // pay per show once you are the favorite
 const SPONSORS=[['Tallgrass Tires','a barn, silo or turbine with the storm',150,c=>Object.keys(c).some(k=>k.startsWith('mark:'))],['Prairie Pop','lightning in a shot',140,c=>c.bolt||c.torbolt],['Gable & Sons Roofing','a photo from inside the hail',220,c=>c.hail],['Longway Batteries','three video clips',200,c=>G.shots.filter(s=>s.f||s.wasClip).length>2],
  ['Hi-Plains Insurance','a tornado touching down',320,c=>c.touch||c.drop],['Two Forks Diner','two tornadoes in one shot',500,c=>c.two||c.three],['Bluestem Windows','a rainbow with the storm',400,c=>c.bow],['Cedar Creek Coffee','three different storms or angles',180,c=>new Set(Media.log.map(l=>l.sid+l.sector)).size>2],['Wheatland Radio','a tornado and lightning together',420,c=>c.torbolt]];
 // what TV stations pay, once a show, for a rare moment
-const SALES={drop:90,touch:120,rope:80,torbolt:160,bow:220,two:260,three:520,close:90,nightbolt:140};
+const SALES={drop:90,touch:120,rope:80,torbolt:160,bow:160,two:260,three:520,close:90,nightbolt:140};
 const CNEW=()=>({v:1,cash:0,hype:0,earned:0,show:0,gear:{},hires:0,fav:0,last:null,tier:0});
 const Career={on:false,get s(){return SAVE.career||(SAVE.career=CNEW())}};
 const money=n=>'$'+Math.round(n).toLocaleString('en-US'), num=n=>Math.round(n).toLocaleString('en-US');
@@ -36,15 +36,15 @@ const radarX=()=>(crew().id==='kingfisher'?1.35:1)*[1,1.2,1.35,1.5][lv('rad')];
 const offers=()=>{const s=Career.s,n=Math.min(SPONSORS.length,4+s.tier*2),a=(s.show*2)%n;return[SPONSORS[a],SPONSORS[(a+1+(s.show%2))%n]]};
 
 function paycheck(){ // called once when a career show ends
-  const s=Career.s,L=[],add=(t,v)=>{v=Math.round(v/5)*5;if(v)L.push([t,v])},p0=power(),b0=place5(),deal=s.fav?FAVORITE:DEALS[s.tier][3];
-  add('Ads on '+num(G.hype)+' hype',G.hype/20*(1+[0,.15,.3,.5][lv('mgr')]));add(s.fav?'Dot’s favorite, show pay':DEALS[s.tier][1]+' pay',deal);
+  const work=Math.min(1,Math.max(G.t/G.len,G.hype/DAYS[G.day].goal[0])),s=Career.s,L=[],add=(t,v)=>{v=Math.round(v/5)*5;if(v)L.push([t,v])},p0=power(),b0=place5(),deal=s.fav?FAVORITE:DEALS[s.tier][3];
+  add('Ads on '+num(G.hype)+' hype',G.hype/20*(1+[0,.15,.3,.5][lv('mgr')]));add(s.fav?'Dot’s favorite, show pay':DEALS[s.tier][1]+' pay',deal*work); // a show that ends early pays its share
   for(const k in Career.sold)add('TV sale: '+Career.sold[k],SALES[k]);
   const sp=Career.sponsor;if(sp&&sp[3](Media.count))add(sp[0],sp[2]);
-  Crew.pay(add);
+  Crew.pay((t,v)=>add(t,v*work));
   Mods.run('pay',add,s);
   if(!L.length||L.reduce((a,l)=>a+l[1],0)<250)add('Gas money from Dot',100);
   let sum=L.reduce((a,l)=>a+l[1],0);const tow=Math.min(sum-50,(G.tows||0)*50);if(tow>0){L.push(['Tow truck',-tow]);sum-=tow}
-  const extra=Crew.payday();
+  const extra=Math.round(Crew.payday()*work);
   s.cash+=sum;s.earned+=sum;s.hype+=G.hype+extra;s.show++;const p=power(),b=place5(),t=Math.max(s.tier,tierOf(p)),up=t>s.tier;s.tier=t;const won=!s.fav&&b===1;if(won)s.fav=1;
   s.last={L,sum,extra,dp:p-p0,up,won,rose:b<b0};Career.sponsor=null;save()}
 

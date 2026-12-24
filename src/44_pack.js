@@ -23,9 +23,9 @@ const Pack=(()=>{
   const risk=(x,z)=>{let r=0;for(const s of storms){const t=s&&s.tor;if(!t)continue;const D=Math.hypot(t.x-x,t.z-z),w=t.o.f[0]*2+170;if(D<w)r+=900*(1-D/w)+200}return r};
   // shortest way over the crossings to a spot. Returns {dir,path} or null.
   function route2(v,g){
-    const A=nextNode(v.ax,v.k,v.s,v.dir,2),B=nextNode(v.ax,v.k,v.s,-v.dir,2);
-    if(g.ax===v.ax&&g.k===v.k){const a=(g.s-v.s)*v.dir;if(a>=0&&(!A||a<=A.a+30))return{dir:v.dir,path:[],L:a};if(a<0&&(!B||-a<=B.a+30))return{dir:-v.dir,path:[],L:-a+40}}
-    const ends=new Map();for(const d of[-1,1]){const e=nextNode(g.ax,g.k,g.s,d,0);if(e)ends.set(e.n.key,e.a)}if(!ends.size)return null;
+    const real=(ax,k,s,e)=>{for(let q=1;q<5;q++)if(!isRoad(ax,k,s+(e-s)*q/5))return false;return true},leg=(r,d)=>{const n=nextNode(r.ax,r.k,r.s,d,2);return n&&real(r.ax,r.k,r.s,cd(r.ax,n.n))?n:null},A=leg(v,v.dir),B=leg(v,-v.dir);
+    if(g.ax===v.ax&&g.k===v.k&&real(v.ax,v.k,v.s,g.s)){const a=(g.s-v.s)*v.dir;if(a>=0&&(!A||a<=A.a+30))return{dir:v.dir,path:[],L:a};if(a<0&&(!B||-a<=B.a+30))return{dir:-v.dir,path:[],L:-a+40}}
+    const ends=new Map();for(const d of[-1,1]){const e=nextNode(g.ax,g.k,g.s,d,0);if(e&&real(g.ax,g.k,g.s,cd(g.ax,e.n)))ends.set(e.n.key,e.a)}if(!ends.size)return null;
     const open=[],best=new Map(),put=(n,c,L,p,dir)=>{const b=best.get(n.key);if(b&&b.c<=c)return;const e={n,c,L,p,dir,done:0,h:Math.abs(n.x-gx)+Math.abs(n.z-gz)};best.set(n.key,e);open.push(e)};
     const gp=pose(g.ax,g.k,g.s,1,0,{}),gx=gp.x,gz=gp.z;
     if(A)put(A.n,A.a+risk(A.n.x,A.n.z),A.a,null,v.dir);if(B)put(B.n,B.a+110+risk(B.n.x,B.n.z),B.a,null,-v.dir);
@@ -108,7 +108,7 @@ const Pack=(()=>{
     if(v.far2>0){vt=Math.min(back||!near?92:Math.max(60,P0.sp+9),vt*(1+v.far2*1.3));}
     if(!g){v.sp=0;return}
     // the next crossing: turn there, or roll through
-    while(v.path.length&&(cd(v.ax,v.path[0])-v.s)*v.dir<-1)v.path.shift();
+    while(!v.ut&&v.path.length&&(cd(v.ax,v.path[0])-v.s)*v.dir<-1)v.path.shift();
     const n=v.path[0];let dg=1e9,turning=false;
     if(v.ut){vt=Math.min(vt,5);want=h+.9;const clear=!near||(v.utT=(v.utT||0)+dt)>9||!blocked(v,75);if(v.sp<6&&Math.abs(v.lat-want)<1&&clear){v.utT=0;v.ut=false;curve(v,v.ax,v.k,v.s+v.dir*3,-v.dir,lane,5);return}if(!clear&&Math.abs(v.lat-want)<1)vt=0}
     else if(n){const d=(cd(v.ax,n)-v.s)*v.dir,m=v.path[1];let ax,dir;
@@ -185,7 +185,7 @@ const Pack=(()=>{
     for(const s of storms){const t=s&&s.tor;if(!t||t.str<.5)continue;const d=Math.hypot(t.x-v.x,t.z-v.z);if(d<t.o.f[0]*.9+4){const a=Math.atan2(v.z-t.z,v.x-t.x)+1.3,r=t.o.f[0]*2.2+120;v.air=2.3;v.fx=v.x;v.fz=v.z;v.tx=t.x+Math.cos(a)*r;v.tz=t.z+Math.sin(a)*r;v.turn=null;Mods.run('packToss',v);return}}
     if(v.state==='stuck'){v.stuckT-=dt;v.revT-=dt;if(v.revT<0){v.revT=rnd(2.5,5);v.rev=rnd(.7,1.5)}v.rev-=dt;const h=hw(v.k,v.ax,v.s),l=v.air0||h+3;v.lat+=(l-v.lat)*Math.min(1,dt*3);pose(v.ax,v.k,v.s,v.dir,v.lat,_p);v.x=_p.x;v.z=_p.z;v.yaw=_p.yaw+.24;v.rol=.07;v.pit=-.05+(v.rev>0&&!calm?Math.sin(v.rev*31)*.008:0);v.y=hgt(v.x,v.z)-.14;
       if(v.m&&D<240&&v.rev>0&&Math.random()<dt*(Q.tier?12:5))puff(v.x-Math.sin(v.yaw)*2.3+rnd(-.7,.7),v.y+.3,v.z+Math.cos(v.yaw)*2.3,-Math.sin(v.yaw)*rnd(3,7),rnd(2,5),Math.cos(v.yaw)*rnd(3,7),.35,1,.9,'#5a4632',.75);if(v.stuckT<0)free(v)}
-    else{v.tk=v.goal==='player'?.5:1.1;v.think-=dt;if(v.think<0){v.think=v.tk;think(v)}if(v.state==='driving')drive(v,dt,near);v.y=hgt(v.x,v.z);
+    else{v.tk=v.goal==='player'?.5:1.1;v.think-=dt;if(v.think<0){v.think=v.tk;think(v)}if(v.state==='driving'){const q=near?1:Math.max(1,Math.ceil(v.sp*dt/6));for(let i=0;i<q&&v.state==='driving';i++)drive(v,dt/q,near)}v.y=hgt(v.x,v.z);
       if(v.m&&v.sp>9&&D<230&&!isHi(v.k,v.ax,v.s)&&Math.random()<dt*(Q.tier?9:4)*cl(v.sp/20))puff(v.x-Math.sin(v.yaw)*2,v.y+.3,v.z+Math.cos(v.yaw)*2,rnd(-1.5,1.5),rnd(.6,2),rnd(-1.5,1.5),.5,4.2,rnd(.6,1.1),DAYS[G.day].dust,.34)}
     if(v.m)drawCar(v);if(D<9&&P0.air<=0)touchCar(v)}
   // bumping into another chaser: a nudge, never a wreck

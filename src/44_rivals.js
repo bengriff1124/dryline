@@ -118,7 +118,7 @@ const Rivals=(()=>{
     r.clk=mix(29,19,r.c.skill)*rnd(.8,1.25);r.shots++;let p=r.unit*b.f*rnd(.7,1.3);
     if(b.k===3&&!b.t.claim){b.t.claim=r;b.t.first=0;p*=1.4;r.firsts++;const D=Math.hypot(b.t.x-P0.x,b.t.z-P0.z);if(D<2600){note={t:T+6,x:`${r.c.n} got ${b.s.id} first`,k:r.c.dot};if(!talk(r,'claim',{gap:12})&&T-talkAt>12&&msg.q.length<1&&Math.random()<.5){talkAt=T;say(pick(DOTL.beaten)(who(r)))}}settle(r)}
     r.h+=Math.max(5,Math.round(p/5)*5)}
-  function settle(w){if(!bet||!bet.on)return;const r=bet.r;bet.on=0;if(w==='you'){hype(150);pop('You won the bet +150');bet.say=['lost',T+3]}else if(w===r)bet.say=['won',T+3];else bet=null}
+  function settle(w){if(!bet||!bet.on)return;const r=bet.r;bet.on=0;if(w==='you'){hype(400);pop('You won the bet +400');bet.say=['lost',T+3]}else if(w===r)bet.say=['won',T+3];else bet=null}
 
   // ----- pulled out of the mud, bets, and small talk -----
   function events(dt){
@@ -183,9 +183,9 @@ const Rivals=(()=>{
     deliver:mine,
     hud(dt){if(askT>0&&(askT-=dt)<=0){shut();const f=askF;askF=null;f&&f()}if(openT>0&&(openT-=dt)<=0)$('pkL').classList.remove('on');if((hudT-=dt)<0){hudT=.25;paint()}},
     finish(){shut();openT=0;$('pkL').classList.remove('on')},
-    pay(add){if(!R.length)return;const p=place(),n=R.length+1,b=[0,100,60,30][p]|0;if(b&&p<n)add(`Finished ${['','first','second','third'][p]} of ${n}`,b*(1+.25*Career.s.tier))},
-    ended(){const e=$('pkEnd');e.hidden=!R.length;if(!R.length)return;const B=board(),p=place(),s=store(),b=beatList();s.n++;if(p===1)s.wins++;for(const r of R)if(r.h<G.hype)s.beat[r.c.n]=(s.beat[r.c.n]|0)+1;save();
-      e.innerHTML=`<h3>${p===1?'You won the day':`You came ${['','','second','third','fourth','fifth'][p]}`}</h3><div class="g">${B.map((b,i)=>row(b,i,b.me?'':b.r.firsts?`First to ${b.r.firsts} tornado${b.r.firsts>1?'es':''}`:'')).join('')}</div><p>${b.length?`You beat ${words(b)}.`:'They got you today. Try for the first shot of a tornado.'}${s.wins?` Wins so far: ${s.wins}.`:''}</p>`;R=[]},
+    pay(add){if(!R.length||G.hype<DAYS[G.day].goal[0])return;const p=place(),n=R.length+1,b=[0,100,60,30][p]|0;if(b&&p<n)add(`Finished ${['','first','second','third'][p]} of ${n}`,b*(1+.25*Career.s.tier))},
+    ended(){const e=$('pkEnd');e.hidden=!R.length;if(!R.length)return;const B=board(),p=place(),s=store(),b=beatList();s.n++;if(p===1&&G.hype>=DAYS[G.day].goal[0])s.wins++;for(const r of R)if(r.h<G.hype)s.beat[r.c.n]=(s.beat[r.c.n]|0)+1;save();
+      e.innerHTML=`<h3>${p===1&&G.hype>=DAYS[G.day].goal[0]?'You won the day':p===1?'You finished first':`You came ${['','','second','third','fourth','fifth'][p]}`}</h3><div class="g">${B.map((b,i)=>row(b,i,b.me?'':b.r.firsts?`First to ${b.r.firsts} tornado${b.r.firsts>1?'es':''}`:'')).join('')}</div><p>${b.length?`You beat ${words(b)}.`:'They got you today. Try for the first shot of a tornado.'}${s.wins?` Wins so far: ${s.wins}.`:''}</p>`;R=[]},
     radar(x,pt,big,u,N){for(const r of R){const[a,b]=pt(r.v.x,r.v.z),m=(big?11:5)*u;if(a<m||b<m||a>N-m||b>N-m)continue;const w=(big?8.5:3.6)*u;x.beginPath();x.arc(a,b,w,0,7);x.fillStyle=r.c.dot;x.fill();x.lineWidth=(big?1.8:1.3)*u;x.strokeStyle='#0a0d0e';x.stroke();if(big){x.font='700 '+11.5*u+'px B612,Overpass,Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#14191b';x.fillText(r.c.i,a,b+.6*u)}if(r.v.state==='stuck'){x.beginPath();x.arc(a,b,w+(2+3*(T%1))*u,0,7);x.lineWidth=1.6*u;x.strokeStyle=r.c.dot;x.stroke()}}}
   });
   const api={get list(){return R},board,place,CAST,talk,ask,get plan(){return plan}};

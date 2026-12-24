@@ -43,7 +43,7 @@ Mods.html(`<style>
 #quiz{justify-content:safe center;overflow-y:auto;gap:14px}#quiz>*{width:min(480px,100%)}
 #qSay{display:grid;grid-template-columns:72px 1fr;gap:14px;align-items:center;padding:12px 18px 12px 12px;font-weight:700;font-size:18px;line-height:1.25}#qSay .face{width:72px;height:72px}
 #qAns{display:grid;gap:11px}#qAns button{min-height:54px;text-align:left;justify-content:flex-start;font-size:17px;padding:10px 20px 7px}
-#qAns .right{--c:#1f9d57;--c1:#2fbf6d;--c2:#0e7a40;--line:#fff;color:#fff}#qAns .wrong{opacity:.55}
+#qAns .yes{--c:#1f9d57;--c1:#2fbf6d;--c2:#0e7a40;--line:#fff;color:#fff}#qAns .no{opacity:.55}
 @media (orientation:landscape) and (max-height:520px){#quiz>*{width:min(620px,100%)}#qAns{gap:8px}#qAns button{min-height:46px}#quiz{gap:10px}#qSay{grid-template-columns:52px 1fr;padding:8px 16px 8px 9px;font-size:17px}#qSay .face{width:52px;height:52px}}
 /* places where the guide and the question are offered */
 #title footer{grid-template-columns:repeat(2,minmax(0,170px));justify-content:center;gap:12px 10px}#title footer>*{grid-column:1/3}
@@ -51,10 +51,10 @@ Mods.html(`<style>
 #title #bGuide{width:100%;min-height:50px;padding:9px 8px 5px}#title #bCareer:not([hidden])~#bGuide{grid-column:2}
 @media (orientation:landscape){#title footer{grid-template-columns:1fr 170px 170px;gap:10px 10px}#title #bCareer,#title #bCareer[hidden]+.go{grid-column:2/4;grid-row:1;width:100%}#title #bCareer:not([hidden])+.go{grid-column:2;grid-row:2}#title #bCareer:not([hidden])~#bGuide,#title #bGuide{grid-column:3;grid-row:2}#title #rank{grid-column:1;grid-row:1}#title small{grid-column:1;grid-row:2}}
 @media (orientation:landscape) and (min-height:521px){#title footer{grid-template-columns:1fr 210px 210px}#title #bCareer:not([hidden])+.go,#title #bGuide{min-height:58px;font-size:19px}}
-@media (orientation:landscape) and (max-height:520px){#pause .menu{grid-template-columns:1fr 1fr;width:min(520px,62vw)}#pause .menu .go{grid-column:1/3}}
+@media (orientation:landscape) and (max-height:520px){#endSafe{font-size:13.5px;line-height:1.28;padding:8px 13px 5px}#end.on #bCrew,#end.on #bQuiz{min-height:46px;font-size:15.5px}#end.on #reel figure{flex-basis:min(310px,88%)}#end.on #reel{padding-top:4px;padding-bottom:20px}#pause .menu{grid-template-columns:1fr 1fr;width:min(520px,62vw)}#pause .menu .go{grid-column:1/3}#hub .acts{grid-template-columns:repeat(4,1fr);gap:8px;width:min(640px,100%)}#hub .acts .go{grid-column:1/5;min-height:50px}#hub .acts .alt{font-size:15px;padding:7px 8px 3px;min-height:46px}}
 @media (orientation:portrait) and (max-height:640px){#pause .menu{gap:11px}#pause .menu>*{min-height:46px}#pause .keys{display:none}}
 #endSafe{width:min(496px,calc(100% - 36px));background:#d3231aeb;border-radius:9px;padding:11px 15px 8px;font-size:15px;line-height:1.35;font-weight:600}#endSafe b{display:block;font-weight:900;font-size:16px}
-@media (orientation:landscape){#end.on #bQuiz{grid-column:2;grid-row:6}#end.on #endSafe{grid-column:1/3;grid-row:7;width:min(780px,calc(100% - 18px))}}
+@media (orientation:landscape){#end.on #bQuiz{grid-column:2;grid-row:6}#end.on #reel{grid-row:1/5}#end.on #endSafe{grid-column:1;grid-row:5/7;align-self:center;width:min(440px,calc(100% - 30px))}}
 #hubQuiz{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;text-align:left;min-height:62px;padding:13px 19px 10px;font-size:15.5px;line-height:1.25;--c:var(--blue);--c1:#2f6bb4;--c2:#123a6e}#hubQuiz strong{display:block;font-size:18px;font-weight:900}#hubQuiz b{font-size:18px;font-weight:900}
 /* radar lessons */
 #rSeg{display:flex;gap:9px;align-items:center}#rLearn{flex:none;width:52px;min-height:52px;padding:4px 0 0;font-size:23px;font-weight:900;border-radius:50%}
@@ -154,7 +154,7 @@ function placeLabels(){
   built=true;const box=document.querySelector('#air .gloss');if(!box||!labels||!labels.length)return;const w=box.clientWidth,h=box.clientHeight;if(!w){built=false;return}
   const el=document.createElement('div');el.id='lbl';box.append(el);const taken=[],pts=labels.map(l=>[(l.x+1)/2*w,(l.y+1)/2*h]);let svg='';
   labels.forEach((l,i)=>{const b=document.createElement('button');b.textContent=l.n;b.dataset.k=l.k;el.append(b);const bw=b.offsetWidth,bh=b.offsetHeight,[x,y]=pts[i];let best=null;
-    for(const r of[24,40,60,84])for(let a=0;a<12;a++){const t=a*Math.PI/6+(x<w/2?Math.PI:0),cx=cl(x+Math.cos(t)*(r+bw*.5),bw/2+4,w-bw/2-4),cy=cl(y+Math.sin(t)*r,bh/2+4,h-bh/2-4),c=[cx-bw/2-5,cy-bh/2-6,cx+bw/2+5,cy+bh/2+6];let v=Math.hypot(cx-x,cy-y)*.6;
+    for(const r of[24,40,60,84])for(let a=0;a<12;a++){const t=a*Math.PI/6+(x<w/2?Math.PI:0),cx=cl(x+Math.cos(t)*(r+bw*.5),bw/2+4,w-bw/2-4),cy=cl(y+Math.sin(t)*r,bh/2+4,h-bh/2-4),c=[cx-bw/2-5,cy-bh/2-6,cx+bw/2+5,cy+bh/2+6];let v=Math.hypot(cx-x,cy-y)*.6+(Math.abs(cx-x)<bw*.5?14:0);
       for(const q of taken){const ox=Math.min(c[2],q[2])-Math.max(c[0],q[0]),oy=Math.min(c[3],q[3])-Math.max(c[1],q[1]);if(ox>0&&oy>0)v+=400+ox*oy}
       for(const q of pts)if(q[0]>c[0]-4&&q[0]<c[2]+4&&q[1]>c[1]-4&&q[1]<c[3]+4)v+=160;if(!best||v<best.v)best={v,cx,cy,c}}
     taken.push(best.c);b.style.left=best.cx-bw/2+'px';b.style.top=best.cy-bh/2+'px';svg+=`<path d="M${x.toFixed(1)} ${y.toFixed(1)}L${best.cx.toFixed(1)} ${best.cy.toFixed(1)}" stroke="#121614" stroke-width="4"/><path d="M${x.toFixed(1)} ${y.toFixed(1)}L${best.cx.toFixed(1)} ${best.cy.toFixed(1)}" stroke="#fffdf5" stroke-width="1.8"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="#ffc20e" stroke="#121614" stroke-width="1.8"/>`});
@@ -197,7 +197,7 @@ function quiz(src){qFrom=src;const g=mem(),asked=g.asked||(g.asked=[]),l=D().Q.m
   const i=pick(pool),q=D().Q[i],o=q.a.map((t,n)=>({t,ok:n===0}));for(let n=o.length-1;n>0;n--){const j=Math.random()*(n+1)|0;[o[n],o[j]]=[o[j],o[n]]}qz={q,o,i,done:false};
   $('qF').innerHTML=DOT;$('qQ').textContent=q.q;$('qH').textContent='Weather check';$('qAns').innerHTML=o.map((a,n)=>`<button class="alt" data-a="${n}">${a.t}</button>`).join('');$('qGo').hidden=true;$('qSkip').hidden=false;$('quiz').scrollTop=0;show('quiz')}
 function answer(n){if(!qz||qz.done||!qz.o[n])return;qz.done=true;const g=mem(),ok=qz.o[n].ok;(g.asked||(g.asked=[])).push(qz.i);g.qd=qKey();g.right=(g.right||0)+(ok?1:0);g.tried=(g.tried||0)+1;
-  [...$('qAns').children].forEach((b,i)=>b.classList.add(qz.o[i].ok?'right':'wrong'));let bonus='';if(ok){if(Career.on){Career.s.cash+=50;Career.s.earned+=50;bonus=' Here’s $50.'}else{SAVE.hype+=250;bonus=' That’s 250 career hype.'}}
+  [...$('qAns').children].forEach((b,i)=>b.classList.add(qz.o[i].ok?'yes':'no'));let bonus='';if(ok){if(Career.on){Career.s.cash+=50;Career.s.earned+=50;bonus=' Here’s $50.'}else{SAVE.hype+=250;bonus=' That’s 250 career hype.'}}
   note(qz.q.k,true);save();$('qH').textContent=ok?'That’s right':'Good try';$('qQ').textContent=(ok?'':'Not quite, honey. ')+qz.q.w+bonus;$('qGo').hidden=false;$('qSkip').hidden=true;ok?Snd.win(4):Snd.tick2();$('qGo').scrollIntoView({block:'nearest'})}
 function quizDone(){qz=null;if(qFrom==='hub')goHub();else{show('end');$('bQuiz').hidden=!qReady()}}
 // ----- radar lessons -----
@@ -211,8 +211,16 @@ function drawLesson(x,pt,big,u,N){
   if(!big)return;const a=-P0.yaw,X=N-25*u,Y=27*u; // which way north is: the map turns with the rig
   x.save();x.translate(X,Y);x.fillStyle='#0a0d0ecc';x.beginPath();x.arc(0,0,17*u,0,7);x.fill();x.rotate(a);x.beginPath();x.moveTo(0,-15*u);x.lineTo(5*u,-5*u);x.lineTo(-5*u,-5*u);x.closePath();x.fillStyle='#ffc61a';x.fill();x.rotate(-a);x.fillStyle='#fff';x.font='700 '+13*u+'px B612,Overpass,Arial,sans-serif';x.fillText('N',-Math.sin(a)*3*u,Math.cos(a)*3*u+.5*u);x.restore();
   hits=[];if(!les)return;const l=lessons();if(!l.some(q=>q[0]===les.k)){les.k=l.length?l[0][0]:null;teach()}
-  l.forEach((q,i)=>{let[a,b]=pt(q[1][0],q[1][1]);a=cl(a,16*u,N-16*u);b=cl(b,16*u,N-54*u);hits.push([q[0],a/u,b/u]);const on=q[0]===les.k,r=(on?14:11)*u;x.save();x.translate(a,b);if(q[0]==='seat'){x.beginPath();for(let n=0;n<10;n++){const t=n*Math.PI/5-Math.PI/2,w=r*(n%2?.62:1.35);x.lineTo(Math.cos(t)*w,Math.sin(t)*w)}x.closePath()}else{x.beginPath();x.arc(0,0,r,0,7)}
-    x.lineWidth=(on?5:3.4)*u;x.strokeStyle='#0a0d0e';x.stroke();x.fillStyle=on?'#ffc61a':'#fffdf5';x.fill();x.fillStyle='#121614';x.font='700 '+(on?15:12.5)*u+'px B612,Overpass,Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(i+1,0,.8*u);x.restore()})}
+  // each number stands a little way off, with a line to the exact place
+  const o=lesStorm(),c0=pt(o.x,o.z),spots=l.map(q=>pt(q[1][0],q[1][1])),pins=[];x.textAlign='center';x.textBaseline='middle';
+  l.forEach((q,i)=>{const[a,b]=spots[i],on=q[0]===les.k,r=(on?14:11)*u,far=Math.hypot(a-c0[0],b-c0[1])>14*u,t0=far?Math.atan2(b-c0[1],a-c0[0]):2.4;let p=[a,b];
+    if(q[0]!=='seat'){let best=1e9;for(let n=0;n<16;n++){const t=t0+n*Math.PI/8,X=a+Math.cos(t)*38*u,Y=b+Math.sin(t)*38*u;let v=Math.min(n,16-n)*4;if(X<18*u||Y<18*u||X>N-18*u||Y>N-60*u)v+=300;for(const s of[...pins,...spots.filter(s=>s[0]!==a),[N/2,N/2]]){const d=Math.hypot(s[0]-X,s[1]-Y)/u;if(d<30)v+=(30-d)*3}if(v<best){best=v;p=[X,Y]}}}
+    p=[cl(p[0],16*u,N-16*u),cl(p[1],16*u,N-54*u)];pins.push(p);hits.push([q[0],p[0]/u,p[1]/u]);
+    if(q[0]!=='seat'){x.beginPath();x.moveTo(a,b);x.lineTo(p[0],p[1]);x.lineWidth=4*u;x.strokeStyle='#0a0d0e';x.stroke();x.lineWidth=1.8*u;x.strokeStyle=on?'#ffc61a':'#fffdf5';x.stroke();x.beginPath();x.arc(a,b,(on?4.5:3.2)*u,0,7);x.lineWidth=2.4*u;x.strokeStyle='#0a0d0e';x.stroke();x.fillStyle=on?'#ffc61a':'#fffdf5';x.fill()}
+    x.save();x.translate(p[0],p[1]);x.beginPath();if(q[0]==='seat'){for(let n=0;n<10;n++){const t=n*Math.PI/5-Math.PI/2,w=r*(n%2?.68:1.4);x.lineTo(Math.cos(t)*w,Math.sin(t)*w)}x.closePath()}else x.arc(0,0,r,0,7);
+    x.lineWidth=(on?5:3.4)*u;x.strokeStyle='#0a0d0e';x.stroke();x.fillStyle=on?'#ffc61a':'#fffdf5';x.fill();x.fillStyle='#121614';x.font='700 '+(on?15:12.5)*u+'px B612,Overpass,Arial,sans-serif';x.fillText(i+1,0,.8*u);x.restore()})}
+// while a lesson is open the radar moves in on the storm it is about
+const range=()=>{const s=les&&lesStorm();return s?cl(Math.hypot(s.x-P0.x,s.z-P0.z)+620,1250,3500):0};
 function teach(){const l=les?lessons():[];$('rLearn').setAttribute('aria-pressed',!!les);$('radar').classList.toggle('les',!!les);$('rTeach').hidden=!les;$('cells').hidden=!!les;if(!les)return;const i=Math.max(0,l.findIndex(q=>q[0]===les.k)),q=l[i];if(!q){$('rTeach').innerHTML='<div class="lesson">Nothing to point at yet. Come back when a storm has grown.</div>';return}
   les.k=q[0];note(q[0],true);const e=by(q[0]);$('rTeach').innerHTML=`<div class="lesson"><b>${i+1}. ${e.n}</b><p>${e.t[0]}</p></div><div><button class="alt" data-r="${(i+1)%l.length}">${i+1<l.length?'Next':'From the start'}</button><button class="alt" data-r="x">Storm list</button></div>`}
 const toggleLesson=()=>{les=les?null:{k:null};teach();Snd.tick2()};
@@ -240,4 +248,4 @@ Mods.add({deliver:onDeliver,storm:onStorm,step,tick,radar:drawLesson,
   key(k,e){if(isOpen&&$('guide').classList.contains('on')){if(k==='Escape')back();else if(page&&(k==='ArrowLeft'||k==='ArrowRight')){const L=D().E.filter(q=>q.g===tab),i=L.indexOf(page);page=L[(i+(k==='ArrowRight'?1:L.length-1))%L.length];draw()}else return k==='p';return true}
     if($('quiz').classList.contains('on')){if(!qz)return false;if('123'.includes(k)&&!qz.done)answer(+k-1);else if(k==='Escape'||k==='Enter'&&qz.done&&!e.target.closest('button'))quizDone();else return false;return true}
     if(G.mode==='radar'&&k==='l'){toggleLesson();return true}return false}});
-return{note,has,count,open,close,inFrame,anchors,hidden,quiz,answer,quizDone,lessons,toggleLesson,mem,pics,get isOpen(){return isOpen},get labels(){return labels},get quizNow(){return qz}}})();
+return{range,note,has,count,open,close,inFrame,anchors,hidden,quiz,answer,quizDone,lessons,toggleLesson,mem,pics,get isOpen(){return isOpen},get labels(){return labels},get quizNow(){return qz}}})();

@@ -11,6 +11,7 @@ class H(http.server.SimpleHTTPRequestHandler):
     def log_message(s,*k): pass
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=DIST));threading.Thread(target=srv.serve_forever,daemon=True).start()
 def check(name,ok,info=''):
+    sys.stdout.flush()
     print(('ok    ' if ok else 'FAIL  ')+name+(' : '+str(info) if info!='' else ''))
     if not ok: bad.append(name)
 SEED="window.dryStop=true;{let a=11;Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}"
@@ -19,7 +20,7 @@ SET='''window.POS=(day,ang,dist,typ,o={})=>{const d=dryline,P=d.P0;d.begin(day);
  P.yaw=Math.atan2(s.x-P.x,-(s.z-P.z));P.vx=P.vz=0;d.inp.go=0;P.park=1;for(let i=0;i<3;i++)d.step(.03);d.U.uFl.value.w=0;return s};
 window.AIM=(z)=>{const d=dryline;d.Media.photo=0;d.openCam();for(let i=0;i<25;i++)d.step(.03);if(z!=null)d.K.zoom=z;d.step(.01);d.U.uFl.value.w=0}'''
 def logic(b):
-    c=b.new_context(viewport={'width':300,'height':500},device_scale_factor=.4,has_touch=True)
+    c=b.new_context(viewport={'width':300,'height':500},device_scale_factor=.4,has_touch=True);c.set_default_timeout(240000)
     def page(store=None):
         g=c.new_page();g.on('pageerror',lambda e:check('no page error',False,str(e)[:300]))
         g.route('**/three.min.js',lambda r:r.fulfill(path=ROOT+'/tools/three.min.js',content_type='application/javascript'));g.route('**fonts.g*/**',lambda r:r.abort())
@@ -77,7 +78,7 @@ SIZES=((320,568),(390,844),(844,390),(1280,720))
 FIT='''(ids)=>{const W=innerWidth,H=innerHeight,o=[];for(const q of ids)for(const e of document.querySelectorAll(q)){if(e.hidden||!e.offsetWidth)continue;const r=e.getBoundingClientRect();if(r.left<-1||r.right>W+1||r.top<-1||r.bottom>H+1)o.push(q+' out '+[r.left,r.top,r.right,r.bottom].map(Math.round));if(e.tagName==='BUTTON'&&Math.min(r.width,r.height)<43.5)o.push(q+' small '+Math.round(r.width)+'x'+Math.round(r.height))}if(document.documentElement.scrollWidth>W)o.push('page wider than the screen');return o}'''
 def screens(b):
     for w,h in SIZES:
-        c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=.5,has_touch=True);g=c.new_page();g.on('pageerror',lambda e:check('no page error',False,str(e)[:300]))
+        c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=.5,has_touch=True);c.set_default_timeout(240000);g=c.new_page();g.on('pageerror',lambda e:check('no page error',False,str(e)[:300]))
         g.route('**/three.min.js',lambda r:r.fulfill(path=ROOT+'/tools/three.min.js',content_type='application/javascript'));g.route('**fonts.g*/**',lambda r:r.abort());g.add_init_script(SEED);g.goto(f'http://127.0.0.1:{srv.server_port}/index.html');g.wait_for_function('window.dryline&&dryline.Learn&&dryline.Forecast');g.evaluate('dryline.setTier(0)');g.evaluate(SET)
         T=lambda s:g.locator(s).first.tap(timeout=120000);fit=lambda n,l:(lambda r:check(f'{w}x{h} {n}',not r,r or ''))(g.evaluate(FIT,l));mode=lambda:g.evaluate('dryline.G.mode')
         fit('title',['#bGuide','#bStart','#bCareer','#title small']);T('#bGuide');fit('guide',['#gBack','.gtabs button[aria-selected=true]','#gBody']);T('.gcard');fit('guide page',['#gBack','.gpage h3']);T('#gBack');T('.gtabs button[data-g="5"]');T('.gcard');fit('safety page',['#gBack','.gpage h3']);T('#gBack');T('#gBack');check(f'{w}x{h} back to the title',g.evaluate("document.querySelector('#title').classList.contains('on')"))

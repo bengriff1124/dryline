@@ -140,7 +140,7 @@ function step(dt){ // dt is real time
     $('hint').textContent=!m?'Drag to find the storm':like>.8?'You already sent this one':m.fill<.5?'Zoom in a little':m.fill>1.3?'Zoom out a little':m.q<.8?'Center it':e.items.some(i=>!Media.count[i.key])?'Something new in the frame':'Hold it there'}}
   if(G.mode==='air'&&K.clip)playClip($('ph'),K.clip);if(G.mode==='end')for(const q of G.shots)if(q.f&&q.c.isConnected)playClip(q.c,q.f);
   if(G.mode==='air'&&performance.now()-K.air>(K.airFor||3600))endAir()
-  if(G.mode==='radar'){rT-=dt;if(rT<0){rT=.12;drawRadar($('big'),3500*radarX(),true);cells()}}
+  if(G.mode==='radar'){rT-=dt;if(rT<0){rT=.12;drawRadar($('big'),Learn.range()||3500*radarX(),true);cells()}}
   let roar=0,sir=0;if(G.on)for(const s of storms){const t=s&&s.tor;if(!t||t.str<.1)continue;const D=Math.hypot(t.x-P0.x,t.z-P0.z);roar=Math.max(roar,Math.pow(cl(1-D/1100),2)*t.str);sir=Math.max(sir,cl(1-D/1900)*t.str)}
   Snd.tick({sp:P0.sp,boost:0,roar,rain:K.rain,siren:sir,menu:!G.on||G.mode==='pause'||G.mode==='end'});
 }

@@ -260,4 +260,4 @@ body.flying #hud,body.flying #rec{display:none!important}
       if(r){const w=(i*1.7+tt*(.5+i*.13))%6-3,R=(r.R||30)+[-1.5,.5,-2.5,1,-1][i],a=r.a+w*1.5/R,h=D.y+[1.3,-1.2,2.3,-2.4,.4][i]+Math.sin(tt*1.7+i)*.8;x=(r.ax||0)+Math.cos(a)*R;z=(r.az||0)+Math.sin(a)*R;y=h}
       else{const h=20+i*24+Math.sin(tt*.5+i)*12,[ax,az]=Field.axis(n.s,h),R=Field.coreAt(n.t,h)*(1.05+i*.1)+4,a=-tt*cl(Field.VMAX[n.t.type]*.8/R,.4,2.6)+i*1.7;x=ax+Math.cos(a)*R;z=az+Math.sin(a)*R;y=hgt(ax,az)+h}
       j.position.set(x,y,z);j.rotation.set(tt*(1.3+i*.4)+i,tt*(.9+i*.3),i);j.scale.setScalar(r?1.5:2.2)})}
-  return Object.assign(self,{ask,launch,home,drive,shoot,film,input,held,st,setLock,stop,target,frame,RULES,marks(mark){for(const id in lost)mark(lost[id].x,lost[id].z,'D','#8dffb0');if(D&&D.st!=='wait'&&D.st!=='gone')mark(D.x,D.z,'D','#8dffb0')},force(o){Object.assign(D,o)}})})();
+  return Object.assign(self,{pause,ask,launch,home,drive,shoot,film,input,held,st,setLock,stop,target,frame,RULES,marks(mark){for(const id in lost)mark(lost[id].x,lost[id].z,'D','#8dffb0');if(D&&D.st!=='wait'&&D.st!=='gone')mark(D.x,D.z,'D','#8dffb0')},force(o){Object.assign(D,o)}})})();

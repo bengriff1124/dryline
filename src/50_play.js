@@ -125,7 +125,7 @@ function step(dt){ // dt is real time
   for(const b of bolts)if(b.t>0){b.t-=d+(G.on?0:0);if(!G.on)b.t-=dt;b.m.material.opacity=cl(b.t/b.life*1.6)*(calm?1:.65+.35*Math.sin(b.t*70));if(b.t<=0)b.m.visible=false}
   U.uFl.value.w*=Math.exp(-(G.on?d:dt)*5);
   if(G.on&&d>0){
-    G.t+=d;G.streakT-=d;for(let n=Math.max(1,Math.ceil(d/.022)),i=0;i<n;i++)stepCar(d/n);if(P0.tow){P0.tow=0;toRoad()}
+    if(G.went!==0)G.t+=d;G.streakT-=d;for(let n=Math.max(1,Math.ceil(d/.022)),i=0;i<n;i++)stepCar(d/n);if(P0.tow){P0.tow=0;toRoad()}
     for(const s of[...storms])if(s)stepStorm(s,d,P0.x,P0.z);stepSky(d);Mods.run('step',d);stepTraffic(d);stepParts(d);stepClip(d);
     if(Math.hypot(P0.x-built.x,P0.z-built.z)>150)populate(P0.x,P0.z);spinners(d);
     pT-=d;if(pT<0){pT=.25;plan();touchdownCall()}stepMsg(G.mode==='drive'?dt:d);
@@ -183,7 +183,7 @@ function begin(day){
   Snd.init();G.runs=((G.runs||0)+1+(Math.random()*9|0))%11;place(day,Math.random()*4|0);setRig();Object.assign(G,{on:true,mode:'drive',t:0,hype:0,streak:0,streakT:0,ask:null,askN:0,shots:[],target:0,userTarget:false,late:0,tows:0});Career.sold={};msg={t:0,q:[]};Media.reset();$('rec').classList.remove('on');
   G.target=layout(DAYS[day].storms);
   K.yaw=P0.yaw;K.fov=74;K.rain=0;newAsk();$('pop').className='';say(lineOf('start'),'talk',3.2);if(Career.on&&Career.sponsor)msg.q.push({txt:`${Career.sponsor[0]} pays ${money(Career.sponsor[2])} for ${Career.sponsor[1]}.`,cls:'talk',d:4});if(!SAVE.tips4){SAVE.tips4=1;const kb=matchMedia('(hover:hover) and (pointer:fine)').matches,tip=(txt,d=4.6)=>msg.q.push({txt,cls:'talk',d});tip(kb?'Hold the up arrow to go, and use left and right to turn. The rig holds its lane.':'Hold Go to drive, and slide your left thumb to turn. The rig holds its lane.');tip(kb?'Follow the yellow arrows. Press C for a photo, V to roll video.':'Follow the yellow arrows. Tap the camera for a photo, or Video to roll a clip.');tip('Two of the same picture is worth nothing to me. Show me something new.')}
-  if(!SAVE.tips3){SAVE.tips3=1;msg.q.push({txt:matchMedia('(hover:hover) and (pointer:fine)').matches?'Hold Space to drift or brake. Double-tap it to park.':'Hold Drift to slide or brake. Double-tap it to park.',cls:'talk',d:4.6})}P0.vx=Math.sin(P0.yaw)*12;P0.vz=-Math.cos(P0.yaw)*12;show('');$('air').classList.remove('on');$('cam').classList.remove('on');$('hud').classList.add('on');rig.visible=true;P0.road=null;plan();save();Mods.run('begin',day)}
+  if(!SAVE.tips3){SAVE.tips3=1;msg.q.push({txt:matchMedia('(hover:hover) and (pointer:fine)').matches?'Hold Space to drift or brake. Double-tap it to park.':'Double-tap Go to cruise. Hold Drift to brake, double-tap it to park.',cls:'talk',d:4.6})}P0.vx=Math.sin(P0.yaw)*12;P0.vz=-Math.cos(P0.yaw)*12;show('');$('air').classList.remove('on');$('cam').classList.remove('on');$('hud').classList.add('on');rig.visible=true;P0.road=null;plan();save();Mods.run('begin',day)}
 function finish(){
   Mods.run('finish'); // before scores are saved: last chance to change G.hype
   G.mode='end';const g=DAYS[G.day].goal,n=g.filter(v=>G.hype>=v).length,b=SAVE.best[G.day],r0=rankOf(SAVE.hype);SAVE.hype+=G.hype;if(!b||G.hype>b.h)SAVE.best[G.day]={h:G.hype,s:Math.max(n,b?b.s:0)};save();const r1=rankOf(SAVE.hype);if(Career.on)paycheck();
@@ -222,14 +222,14 @@ if(!noGL){
   $('shut').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();snap()});$('shut').addEventListener('keydown',e=>{if(e.key==='Enter')snap()});
   $('bCam').addEventListener('pointerdown',e=>{e.preventDefault();openCam()});tap('bCam',e=>{if(e.detail===0)openCam()});
   $('bVid').addEventListener('pointerdown',e=>{e.preventDefault();rollClip()});$('recX').addEventListener('pointerdown',e=>{e.preventDefault();if(Media.rec&&Media.rec.t>.4)cutClip()});
-  const hold=(id,k)=>{const b=$(id),up=()=>{inp[k]=0;b.classList.remove('dn')};b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(k==='drift')brakeDown(e.timeStamp);else inp[k]=1;b.classList.add('dn')});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,up)};hold('bDrift','drift');hold('bGo','go');$('bGo').addEventListener('pointerdown',()=>setPark(0));
-  const pad=$('pad');let pid=null;const pm=e=>{const r=pad.getBoundingClientRect(),v=cl((e.clientX-r.left-r.width/2)/(r.width*.3),-1,1);inp.ana=Math.abs(v)<.1?0:v;padDot(v);pad.setAttribute('aria-valuenow',v.toFixed(1))};
-  pad.addEventListener('pointerdown',e=>{e.preventDefault();pid=e.pointerId;pad.setPointerCapture(pid);pm(e)});pad.addEventListener('pointermove',e=>{if(e.pointerId===pid)pm(e)});for(const n of['pointerup','pointercancel'])pad.addEventListener(n,e=>{if(e.pointerId===pid){pid=null;inp.ana=0;padDot(0)}});
+  const hold=(id,k)=>{const b=$(id),up=e=>{if(e.pointerId!==own)return;own=null;inp[k]=0;b.classList.remove('dn')};let own=null;addEventListener('blur',()=>{own=null;b.classList.remove('dn')});b.addEventListener('pointerdown',e=>{e.preventDefault();if(own!==null)return;own=e.pointerId;b.setPointerCapture(e.pointerId);if(k==='drift')brakeDown(e.timeStamp);else inp[k]=1;b.classList.add('dn')});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,up)};hold('bDrift','drift');hold('bGo','go');$('bGo').addEventListener('pointerdown',()=>setPark(0));
+  const pad=$('pad');let pid=null,px0=0;const pm=e=>{const v=cl((e.clientX-px0)/(pad.clientWidth*.3),-1,1);inp.ana=Math.abs(v)<.1?0:v;padDot(v);pad.setAttribute('aria-valuenow',v.toFixed(1))};
+  pad.addEventListener('pointerdown',e=>{e.preventDefault();if(pid!==null)return;const r=pad.getBoundingClientRect(),mid=r.left+r.width/2;px0=Math.abs(e.clientX-mid)<r.width*.27?e.clientX:mid; /* a thumb that lands near the middle means straight on */pid=e.pointerId;pad.setPointerCapture(pid);pm(e)});pad.addEventListener('pointermove',e=>{if(e.pointerId===pid)pm(e)});for(const n of['pointerup','pointercancel'])pad.addEventListener(n,e=>{if(e.pointerId===pid){pid=null;inp.ana=0;padDot(0)}});
   // viewfinder: drag to aim, pinch or slide to zoom
   // One finger, the mouse or a trackpad swipe aims and never zooms. Zoom needs a clear pinch, the lens ring, a wheel or + and -.
   const pts=new Map(),cv=$('cam');let pd=0,pinch=0;const setZoom=z=>{K.zoom=cl(z);$('zoom').value=K.zoom*100},aim=(dx,dy)=>{const s=cam.fov/57.3/H;K.ox=cl(K.ox-dx*s,-3.1,3.1);K.oy=cl(K.oy+dy*s,-.8,.8)};
   const gap=()=>{const[a,b]=[...pts.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])};
-  cv.addEventListener('pointerdown',e=>{if(e.target.closest('button,input'))return;if($('zoom')===document.activeElement)$('zoom').blur();cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);pinch=0;if(pts.size===2)pd=gap()});
+  cv.addEventListener('pointerdown',e=>{if(e.target.closest('button,input')||pts.size>1)return;if($('zoom')===document.activeElement)$('zoom').blur();cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);pinch=0;if(pts.size===2)pd=gap()});
   cv.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;
     if(pts.size===2){const d=gap();if(!pinch&&Math.abs(d-pd)>Math.max(36,pd*.16)){pinch=1;pd=d}if(pinch){setZoom(K.zoom+(d-pd)*.0032);pd=d}else aim(dx/2,dy/2)}else if(pts.size===1)aim(dx,dy)});
   for(const n of['pointerup','pointercancel'])cv.addEventListener(n,e=>{pts.delete(e.pointerId);pinch=0});
@@ -240,7 +240,7 @@ if(!noGL){
     else if(m==='cam'){if(k.startsWith('Arrow')){e.preventDefault();$('zoom').blur()}const s=cam.fov/57.3*.05;if(k==='ArrowLeft')K.ox-=s;else if(k==='ArrowRight')K.ox+=s;else if(k==='ArrowUp')K.oy+=s;else if(k==='ArrowDown')K.oy-=s;else if(k==='+'||k==='=')setZoom(K.zoom+.05);else if(k==='-')setZoom(K.zoom-.05);else if((k===' '||k==='c')&&!e.repeat){e.preventDefault();snap()}else if(k==='Escape')closeCam()}
     else if(m==='air'&&!e.repeat)endAir();else if(m==='radar'&&(k==='r'||k==='Escape'))closeRadar();else if(m==='pause'&&(k==='p'||k==='Escape'))park(false);else if(m==='garage'){if(e.target.id!=='gPlate')garageKey(k,e)}else if(m==='crew'){if(k==='ArrowLeft')turn(-1);if(k==='ArrowRight')turn(1)}});
   addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(KEY[k])inp[KEY[k]]=0});
-  addEventListener('blur',()=>{for(const k in inp)inp[k]=0});addEventListener('contextmenu',e=>e.preventDefault());
+  addEventListener('blur',()=>{for(const k in inp)inp[k]=0;pid=null;padDot(0)});addEventListener('contextmenu',e=>e.preventDefault());
   document.addEventListener('visibilitychange',()=>{if(document.hidden){park(true);Snd.pause()}else if(G.on&&G.mode!=='pause'||!G.on&&K.t>1)Snd.init()});
   addEventListener('resize',()=>{resize();if(G.mode==='days')drawMap()});document.fonts&&document.fonts.ready.then(()=>{K.ring=-1;if(G.mode==='days')drawMap()});
   $('dotF').innerHTML=DOT;

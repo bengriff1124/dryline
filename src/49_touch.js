@@ -1,0 +1,44 @@
+
+// ===== Touch: things every phone needs, on top of the controls in 50_play.js =====
+// Second fingers that count as taps, cruise, player settings (swap sides, vibration), the lens ring, first-chase cues, interruptions.
+const Touch=(()=>{
+  const coarse=matchMedia('(pointer:coarse)').matches;
+  // browsers only make a "click" from the first finger, so a tap made while another finger holds Go is made into one here
+  const SEL='#bRadar,#bPause,#bRX,#bCamX,#fPause,#fTray .fi,#cells button,#mRef,#mVel,#air button',dn=new Map();
+  addEventListener('pointerdown',e=>dn.set(e.pointerId,e.target.closest&&e.target.closest(SEL)),true);
+  addEventListener('pointercancel',e=>dn.delete(e.pointerId),true);addEventListener('blur',()=>dn.clear());
+  addEventListener('pointerup',e=>{const b=dn.get(e.pointerId);dn.delete(e.pointerId);if(!b||!dn.size||e.pointerType==='mouse')return;const h=document.elementFromPoint(e.clientX,e.clientY);if(h&&h.closest(SEL)===b)b.click()},true);
+  const buzz=p=>{if(coarse&&SAVE.buzz!==0&&navigator.vibrate)try{navigator.vibrate(p)}catch(_){ }};
+  // cruise: double-tap Go and it stays down; tap Go again, or Drift, to let go
+  let goAt=-1e9;const cruise=v=>{if(!!G.cruise===!!v)return;G.cruise=v?1:0;$('bGo').classList.toggle('cru',!!v);$('bGo').querySelector('span').textContent=v?'Cruise':'Go'};
+  const goDown=t=>{if(G.cruise){cruise(0);goAt=-1e9;return}if(t-goAt<340){cruise(1);pop('Cruise on');buzz(14);goAt=-1e9}else goAt=t};
+  const sides=()=>document.documentElement.classList.toggle('lefty',!!SAVE.lefty);
+  const label=()=>{$('bSide').textContent=`Steer with: ${SAVE.lefty?'right':'left'} thumb`;$('bBuzz').textContent='Vibration: '+(SAVE.buzz===0?'off':'on')};
+  Mods.html(`<style>
+#zoom{pointer-events:none}.lens{touch-action:none;cursor:ew-resize}
+img{-webkit-touch-callout:none;-webkit-user-drag:none}
+.cue{animation:cue 1.1s ease-in-out infinite}@keyframes cue{50%{filter:brightness(1.5) drop-shadow(0 0 15px #ffd23c);transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){.cue{animation:none;filter:brightness(1.4) drop-shadow(0 0 13px #ffd23c)}}
+#bGo.cru{filter:drop-shadow(0 0 11px #46d15c) brightness(1.15)}#bGo.cru span{font-size:12px}
+.lefty .foot{flex-direction:row-reverse}.lefty .left{justify-items:end}.lefty .right{direction:rtl}.lefty .right>*{direction:ltr}.lefty .gauge{flex-direction:row-reverse}
+</style>`);
+  Mods.add({
+    init(){
+      const m=document.querySelector('#pause .menu'),q=$('bQuit');for(const id of coarse?['bSide','bBuzz']:[]){const b=document.createElement('button');b.className='alt';b.id=id;m.insertBefore(b,q)}
+      if(coarse){label();sides();tap('bSide',()=>{SAVE.lefty=SAVE.lefty?0:1;save();sides();label()});tap('bBuzz',()=>{SAVE.buzz=SAVE.buzz===0?1:0;save();label();buzz(25)});if(!navigator.vibrate)$('bBuzz').hidden=true}
+      $('bGo').addEventListener('pointerdown',e=>goDown(e.timeStamp));$('shut').addEventListener('pointerdown',()=>buzz(18));
+      // the lens ring turns with the finger from wherever it was; it never jumps to the finger
+      const l=document.querySelector('.lens');let id=null,x=0;const set=z=>{K.zoom=cl(z);$('zoom').value=K.zoom*100};
+      l.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(id!==null||performance.now()-K.camAt<400)return;id=e.pointerId;x=e.clientX;l.setPointerCapture(id)});
+      l.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;set(K.zoom+(e.clientX-x)/Math.max(120,l.clientWidth-24)*1.15);x=e.clientX});
+      for(const n of['pointerup','pointercancel','lostpointercapture'])l.addEventListener(n,e=>{if(e.pointerId===id)id=null})},
+    begin(){cruise(0);goAt=-1e9;G.went=SAVE.went?1:0},
+    hud(){const go=inp.go||G.cruise;if(go&&!G.went){G.went=1;SAVE.went=1;save()}$('bGo').classList.toggle('cue',!G.went);
+      const s=coarse&&!!G.went&&!SAVE.steered&&G.t>4;$('pad').classList.toggle('cue',s);if(Math.abs(inp.ana)>.3&&!SAVE.steered){SAVE.steered=1;save()}
+      if(P0.park&&G.cruise)cruise(0)},
+    finish(){cruise(0)},deliver(){buzz([12,40,12])}});
+  // a call, another app or the notification shade: stop safely, whatever was on the screen
+  const away=()=>{if(!G.on)return;if(G.mode==='cam'&&!Media.rec)closeCam();if(G.mode==='fly'&&typeof Drone!=='undefined'&&Drone.pause)Drone.pause();park(true)};
+  let out=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){out=performance.now();away()}else if(out){if(G.mode==='air')K.air+=performance.now()-out;out=0}});
+  if(coarse)addEventListener('blur',()=>setTimeout(()=>{if(!document.hasFocus()&&!(document.activeElement&&document.activeElement.tagName==='INPUT'))away()},250));
+  return{buzz,cruise,coarse}})();

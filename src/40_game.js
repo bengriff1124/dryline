@@ -121,7 +121,7 @@ function stepCar(dt){
   const r=k.road=roadAt(k.x,k.z,k.yaw),on=r.onAny,fx=Math.sin(k.yaw),fz=-Math.cos(k.yaw);
   if(!slide())k.still=0;
   let f=k.vx*fx+k.vz*fz,l=k.vx*-fz+k.vz*fx; // forward and rightward speed
-  const gas=inp.go&&G.mode==='drive'&&!k.park;k.gas=gas;
+  const gas=(inp.go||G.cruise&&!inp.drift)&&G.mode==='drive'&&!k.park;k.gas=gas;
   const drifting=slide()&&Math.abs(st)>.25&&f>12;k.drift+=((drifting?1:0)-k.drift)*(1-Math.exp(-dt*(drifting?8:3.5)));
   // what is under the tyres: 0 road, 1 loose shoulder, 2 ditch and field
   const edge=Math.abs(r.d)-r.hw,bed=on?0:edge<2.4?1:2;k.rough=(k.rough||0)+((bed===2?1:bed?.45:r.gravel?.22:0)-(k.rough||0))*(1-Math.exp(-dt*7));
@@ -170,11 +170,11 @@ function stepCar(dt){
 }
 // The drift brake (Space, or the Drift button): hold it to slide or slow down, double-tap it with the wheel straight to park, tap once to drive on
 let brakeAt=0,parkAt=0;
-function brakeDown(n){ // n is when the finger or key landed, so slow frames cannot spoil a double tap
+function brakeDown(n){if(G.cruise)Touch.cruise(0); // n is when the finger or key landed, so slow frames cannot spoil a double tap
   if(P0.park){if(n-parkAt>350)setPark(0);return}
-  if(n-brakeAt<340&&Math.abs(inp.r-inp.l+inp.ana)<.25){brakeAt=0;parkAt=n;inp.drift=0;setPark(1);if(P0.park)pop('Parking brake on');return}brakeAt=n;inp.drift=1}
+  if(n-brakeAt<340&&Math.abs(inp.r-inp.l+inp.ana)<.45){brakeAt=0;parkAt=n;inp.drift=0;setPark(1);if(P0.park)pop('Parking brake on');return}brakeAt=n;inp.drift=1}
 function setPark(v){if(G.mode!=='drive'||P0.air>0||!!P0.park===!!v)return;P0.park=v?1:0;P0.tn=null;P0.cap=1e9;Snd.tick2()}
-function hurt(v){if(!G.on||G.mode==='air')return;P0.hp-=v;if(v>.03&&!calm)P0.shake=Math.max(P0.shake||0,.7);if(P0.hp<=0){P0.hp=.6;G.t+=20;G.tows=(G.tows||0)+1;say(lineOf('tow'),'warn',4.5);Snd.bad();pop('Towed: 20 seconds lost');P0.tow=1}}
+function hurt(v){if(!G.on||G.mode==='air')return;if(v>.03)Touch.buzz(40);P0.hp-=v;if(v>.03&&!calm)P0.shake=Math.max(P0.shake||0,.7);if(P0.hp<=0){P0.hp=.6;G.t+=20;G.tows=(G.tows||0)+1;say(lineOf('tow'),'warn',4.5);Snd.bad();pop('Towed: 20 seconds lost');P0.tow=1}}
 function toRoad(){const o=Roads.nearest(P0.x,P0.z);if(!o)return;const X=o.ax==='x',a=Roads.yaw(o.ax,o.k,o.t,1),dir=Math.abs(angd(P0.yaw,a))<Math.PI/2?1:-1;if(X)P0.z=rz(o.k,P0.x)+4*dir;else P0.x=rx(o.k,P0.z)-4*dir;P0.yaw=Roads.yaw(o.ax,o.k,o.t,dir);P0.vx=Math.sin(P0.yaw)*14;P0.vz=-Math.cos(P0.yaw)*14}
 function toss(dt){const k=P0,t=k.tor;k.air-=dt;const p=1-k.air/2.6;k.ta-=dt*(4.2-p*2.2);const R0=mix(k.tr,(t.o.f[0]+9)*2.4+80,p*p);k.x=t.x+Math.cos(k.ta)*R0;k.z=t.z+Math.sin(k.ta)*R0;k.y=hgt(k.x,k.z)+Math.sin(Math.min(1,p*1.02)*Math.PI)*34;k.yaw-=dt*5;k.roll=Math.sin(p*9)*1.2;k.pitch=Math.sin(p*7)*.8;k.gp=k.gr=0;k.sp=20;if(k.air<=0){k.air=0;k.roll=k.pitch=0;toRoad();k.shake=1;Snd.crash(1);hype(100);pop('You flew! +100');for(let i=0;i<20;i++)puff(k.x,hgt(k.x,k.z)+.5,k.z,rnd(-9,9),rnd(1,6),rnd(-9,9),1,5,1.2,DAYS[G.day].dust,.6)}}
 function poseRig(){const k=P0,g=rig,u=g.userData;g.position.set(k.x,k.y,k.z);g.rotation.set(0,0,0);g.rotation.order='YXZ';g.rotation.y=-k.yaw;g.rotation.x=(k.gp||0)+(k.air>0?k.pitch*3:0);g.rotation.z=(k.gr||0)+(k.air>0?k.roll*3:0);u.b.rotation.z=k.air>0?0:k.roll;u.b.rotation.x=k.air>0?0:k.pitch;

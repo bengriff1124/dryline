@@ -91,6 +91,12 @@ const NAV={s:'M24 44V10M11 22 24 8l13 14',l:'M36 44V25q0-9-9-9H11M21 4 9 16l12 1
 const H0={}; // what the HUD shows now, so that the page is touched only when something changes
 const hset=(k,v,f)=>{if(H0[k]!==v){H0[k]=v;f(v)}};
 function hud(dt){
+  hset('driveGear',P0.park?'Park':P0.reverse?'Reverse':'Forward',gear=>{
+    $('driveGear').textContent=gear[0]+' ▾';
+    $('spd').setAttribute('aria-label',gear+'. Shift gears (X)');
+    $('bGo').querySelector('svg').style.transform=P0.reverse?'rotate(180deg)':'';
+    $('bGo').querySelector('span').textContent=P0.reverse?'Back':G.cruise?'Cruise':'Go';
+  });
   hset('mph',Math.round(Math.abs(P0.sp)*2.237),v=>{const n=$('spdN');n.textContent=v;n.classList.toggle('three',v>99)});
   hset('b',Math.round(cl(Math.abs(P0.sp)/crew().v)*48)/48,v=>$('bGo').style.setProperty('--b',v)); // the pedal's ring shows speed
   hset('park',P0.park?1:0,v=>{const g=$('bDrift');g.classList.toggle('stop',!!v);g.querySelector('.lb').textContent=v?'Release':'Drift'});
@@ -239,8 +245,9 @@ if(!noGL){
   for(const n of['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(n,e=>{if(pts.delete(e.pointerId))pinch=0});
   $('zoom').addEventListener('input',e=>{K.zoom=e.target.value/100});$('zoom').addEventListener('pointerup',e=>e.target.blur());
   let swipe=0;cv.addEventListener('wheel',e=>{e.preventDefault();const n=e.timeStamp;if(e.ctrlKey)return setZoom(K.zoom-e.deltaY*.006);if(e.deltaMode===0&&(e.deltaX||e.deltaY%1||Math.abs(e.deltaY)<40))swipe=n+400;if(n<swipe){swipe=n+400;aim(-e.deltaX,-e.deltaY)}else setZoom(K.zoom-Math.sign(e.deltaY)*.05)},{passive:false});
+  tap('spd',cycleDriveGear);
   const KEY={ArrowLeft:'l',a:'l',ArrowRight:'r',d:'r',' ':'drift',ArrowDown:'drift',s:'drift',ArrowUp:'go',w:'go'};
-  addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key,m=G.mode;if(!(e.target.matches&&e.target.matches('input[type=text],input:not([type]),textarea'))&&Mods.any('key',k,e,m)){e.preventDefault();return}if(m==='drive'){if(KEY[k]){if(document.activeElement)document.activeElement.blur();if(KEY[k]!=='drift')inp[KEY[k]]=1;else if(!e.repeat)brakeDown(e.timeStamp);if(KEY[k]==='go')setPark(0);e.preventDefault()}else if(e.repeat)return;else if(k==='c')openCam();else if(k==='v')rollClip();else if(k==='r')openRadar();else if(k==='p'||k==='Escape')park(true)}
+  addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key,m=G.mode;if(!(e.target.matches&&e.target.matches('input[type=text],input:not([type]),textarea'))&&Mods.any('key',k,e,m)){e.preventDefault();return}if(m==='drive'){if(KEY[k]){if(document.activeElement)document.activeElement.blur();if(KEY[k]!=='drift')inp[KEY[k]]=1;else if(!e.repeat)brakeDown(e.timeStamp);if(KEY[k]==='go')setPark(0);e.preventDefault()}else if(e.repeat)return;else if(k==='x')cycleDriveGear();else if(k==='c')openCam();else if(k==='v')rollClip();else if(k==='r')openRadar();else if(k==='p'||k==='Escape')park(true)}
     else if(m==='cam'){if(k.startsWith('Arrow')){e.preventDefault();$('zoom').blur()}const s=cam.fov/57.3*.05;if(k==='ArrowLeft')K.ox-=s;else if(k==='ArrowRight')K.ox+=s;else if(k==='ArrowUp')K.oy+=s;else if(k==='ArrowDown')K.oy-=s;else if(k==='+'||k==='=')setZoom(K.zoom+.05);else if(k==='-')setZoom(K.zoom-.05);else if((k===' '||k==='c')&&!e.repeat){e.preventDefault();snap()}else if(k==='Escape')closeCam()}
     else if(m==='air'&&!e.repeat)endAir();else if(m==='radar'&&(k==='r'||k==='Escape'))closeRadar();else if(m==='pause'&&(k==='p'||k==='Escape'))park(false);else if(m==='garage'){if(e.target.id!=='gPlate')garageKey(k,e)}else if(m==='crew'){if(k==='ArrowLeft')turn(-1);if(k==='ArrowRight')turn(1)}});
   addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(KEY[k])inp[KEY[k]]=0});

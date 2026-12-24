@@ -216,3 +216,74 @@ def look_priya(H,G,h):
     for s in (1,-1): c=np.array([s*.30,y-.13,z-.10]);q=Vector(nf).to_track_quat('Z','Y').to_euler();o=torus(tuple(c),q,.235,.034,fr,(1.12,.86,1));o=puck(tuple(c),nf,.235,.02,pr('mir','#27b3bb',.06,Metallic=.9,Coat_Weight=1));o.scale=(1.1,.84,1);tube('arm',[c+[s*.24,.0,.02],c+[s*.45,.28,-.08],[s*(h.w+.07),h.cy+.0,h.ez+.42],[s*(h.w+.05),h.cy+.35,h.ez+.16]],.024,fr)
     tube('bridge',[(-.07,y-.17,z-.1),(0,y-.2,z-.06),(.07,y-.17,z-.1)],.03,fr)
     shirt(G,H,h,cloth_mat(G,'tee','#efe9dc',90,k=.2),.05,(.56,.12),'crew');shirt(G,H,h,cloth_mat(G,'teal','#157f88',44,.7,k=.45),.17,(1.0,.12),'fold',vneck=.6)
+
+# ---- the people you can hire --------------------------------------------------------------------------------
+def crop(H,G,h,col,L=.05,grav=0,front=.62,dens=14000,frizz=.012,curl=.0):
+    wt=scalp(h,front,.52,-.14,-.6);r,n=h.roots(dens,wt);strands('hair',grow(h,r,n,L,np.stack([0*r[:,0],.4+0*r[:,1],.1+0*r[:,2]],1),K=6,lift=.9,gap=.003,frizz=frizz,wave=2 if curl else 0,curl=curl,grav=grav),hair_mat('h',col,.42,.55,.3),.0046,.0018)
+def beanie(G,h,col,rib):
+    """a knit cap pulled down to just above the brows, with a thick folded cuff"""
+    m=cloth_mat(G,'knit',col,26,k=1.1);mr=cloth_mat(G,'cuff',rib,20,k=1.4);p=h.co[h.hh>.3];x0=np.abs(p[:,0]).max()+.07;y0,y1=p[:,1].min()-.05,p[:,1].max()+.1;cy=(y0+y1)/2;ry=(y1-y0)/2;z0=h.ez+.47;zt=h.top+.30;T=np.linspace(0,2*math.pi,72,endpoint=False);tilt=lambda P:P-np.stack([0*P[:,0],0*P[:,0],.12*(P[:,1]-cy)],1)
+    rows=[]
+    for k in np.linspace(0,1,14):
+        a=k*math.pi/2;c=math.cos(a)**.7;w=1+.012*np.cos(T*24)*(1-k);rows.append(tilt(np.stack([np.sin(T)*x0*c*w,cy+.05*k-np.cos(T)*ry*c*w,np.full(72,z0+(zt-z0)*math.sin(a)**.95)],1)))
+    grid(G,'knit',np.stack(rows),m,True,1,.03);br=[]
+    for dz,o in((-.02,.03),(.0,.085),(.12,.105),(.24,.095),(.28,.03)): w=1+.02*np.cos(T*24);br.append(tilt(np.stack([np.sin(T)*(x0+o)*w,cy-np.cos(T)*(ry+o)*w,np.full(72,z0+dz)],1)))
+    grid(G,'cuff',np.stack(br),mr,True,1)
+def curls(H,G,h,col,L0=.7,L1=1.5,wave=3.2,curl=.13,dens=24000,front=.6,col2=None):
+    wt=scalp(h,front,.5,-.1,-.72);r,n=h.roots(dens,wt);top=np.clip((r[:,2]-h.ez)/(h.top-h.ez),0,1);s=np.sign(r[:,0]+.05);fr=np.clip(-(r[:,1]-h.cy)/.9,-1,1)
+    P=grow(h,r,n,L0+(L1-L0)*(1-top*.55),np.stack([s*(.75+.2*top),.35*fr,.05+0*top],1),K=22,grav=.24,lift=.75,gap=.04+.1*top,clump=.82,nclump=420,wave=wave,curl=curl,frizz=.012,end=lambda p,t:np.stack([np.sign(p[:,0])*.25*(np.abs(p[:,0])<h.w*1.05),np.where((p[:,1]<h.cy-.1)&(p[:,2]<h.ez+.75),.9,0),0*p[:,0]],1))
+    m=hair_mat('h',col,.28,.5,.4);k=rg.random(len(r))<(.22 if col2 else 0);strands('hair',P[~k],m,.0062,.0022)
+    if col2: strands('hl',P[k],hair_mat('h2',col2,.28,.5,.3),.0062,.0022)
+def headband(G,h,col,z=.60,wide=.13,knot=None):
+    p=h.co[np.abs(h.co[:,2]-h.ez-z)<.1];a0=np.abs(p[:,0]).max()+.10;y0,y1=p[:,1].min()-.09,p[:,1].max()+.12;cy=(y0+y1)/2;b0=(y1-y0)/2;T=np.linspace(0,2*math.pi,64,endpoint=False);m=cloth_mat(G,'band',col,44,k=.6)
+    at=lambda dz,o:np.stack([np.sin(T)*(a0+o),cy-np.cos(T)*(b0+o)+dz*.55,h.ez+z+dz-.24*(np.sin(T/2)**2)*-1.0+.02*np.sin(T*5+dz*30)],1)
+    grid(G,'band',np.stack([at(-wide,0),at(-wide*.5,.03),at(0,.045),at(wide*.5,.03),at(wide,-.02)]),m,True,2,.03)
+    if knot:
+        c=at(0,.09)[int(round((knot%(2*math.pi))/(2*math.pi)*64))%64];bpy.ops.mesh.primitive_uv_sphere_add(radius=.1,location=tuple(c));o=bpy.context.object;o.scale=(1,.75,.85);bpy.ops.object.shade_smooth();o.data.materials.append(m)
+        for s in(1,-1):
+            U=np.linspace(0,1,7);E=np.stack([c[0]+s*(.05+.34*U),c[1]-.05-.05*np.sin(U*3),c[2]+.30*U-.14*U**2*2],1);W=(.03+.13*np.sin(U*2.6))[:,None]*np.array([[-.3*s,0,1]]);grid(G,'ear',np.stack([E-W,E+[0,-.03,0],E+W],1),m,False,2,.03)
+def frames(G,H,h,col,R=.255,r=.024,sc=(1.05,1,.9),low=0,tilt=0,bridge=.06):
+    fr=G['principled']('fr',col,.22,Coat_Weight=.6);le=lens_mat('#ffffff',-.045);z=h.ez-.03-low
+    for s in(1,-1):
+        y=h.eye[1]-.29-low*.25;c=(s*h.ex*1.06,y,z);o=torus(c,(math.pi/2+.06,tilt*s,s*.13),R,r,fr);o.scale=(sc[0],sc[2],1);p=puck(c,(s*.13,-1,0),R*.97,.012,le);p.scale=(sc[0],sc[2],1)
+        tube('arm',[(s*(h.ex*1.06+R*sc[0]),y+.03,z+.05),(s*(h.w*.98),y+.35,z+.08+low),(s*(h.w*1.02),h.cy-.1,z+.07+low),(s*h.w,h.cy+.1,z+low)],r*.8,fr)
+        if tilt: tube('wing',[(s*(h.ex*1.06+R*.55),y-.02,z+R*.72),(s*(h.ex*1.06+R*1.05),y-.0,z+R*.98),(s*(h.ex*1.06+R*1.32),y+.03,z+R*1.12)],r*1.3,fr)
+    tube('bridge',[(-(h.ex*1.06-R*.97),h.eye[1]-.30-low*.25,z+bridge),(-.03,h.eye[1]-.36-low*.3,z+bridge+.05),(.03,h.eye[1]-.36-low*.3,z+bridge+.05),(h.ex*1.06-R*.97,h.eye[1]-.30-low*.25,z+bridge)],r*.9,fr)
+def ear_rings(G,h,col,R=.16,r=.018):
+    m=G['principled']('ring',col,.2,Metallic=1)
+    for s in(1,-1): torus((s*(h.w*1.03),h.cy-.12,h.ez-.52-R),(0,math.pi/2,.5*s),R,r,m)
+def look_cole(H,G,h):
+    crop(H,G,h,'#17100d',.055,dens=16000,frizz=.02,curl=.02)
+    b=((np.abs(h.co[:,0])<.26)*(h.co[:,2]<h.ez-.86)*(h.co[:,2]>h.ez-1.3)*(h.co[:,1]<h.cy-.3)+(np.abs(h.co[:,0])<.33)*(h.co[:,2]<h.ez-.58)*(h.co[:,2]>h.ez-.72)*(h.co[:,1]<h.cy-.3))*(1-smooth(.04,.2,h.at['lips']));r,n=h.roots(5200,b);strands('beard',grow(h,r,n,.05,np.stack([r[:,0]*.4,0*r[:,1],-.9+0*r[:,2]],1),K=5,lift=.5,gap=.004,frizz=.012),hair_mat('beard','#1a120f',.4,.5,.3),.0042,.0016)
+    brows(h,hair_mat('b','#120c0a',.4),1.2,0,.9,300);lashes(H,h,hair_mat('l','#080505'),.7);beanie(G,h,'#d9622b','#c4501f')
+    shirt(G,H,h,cloth_mat(G,'tee','#e8e0cc',90,k=.2),.05,(.54,.12),'crew');shirt(G,H,h,cloth_mat(G,'denim','#3f6187',46,k=.55),.15,(1.0,.13),'fold',vneck=.6)
+def look_june(H,G,h):
+    curls(H,G,h,'#5a2c16',.8,1.55,3.4,.14,26000,.62,'#8f4a1f');brows(h,hair_mat('b','#3a1c10',.4),1.05,0,1.1,280);lashes(H,h,hair_mat('l','#0d0705'),1.15)
+    headband(G,h,'#ffc21a',.72,.13,knot=.55);ear_rings(G,h,'#e9b23a',.15);shirt(G,H,h,cloth_mat(G,'tee','#23272e',80,k=.25),.05,(.56,.12),'crew');shirt(G,H,h,cloth_mat(G,'lilac','#7a4fb0',44,.65,k=.45),.17,(1.0,.1),'stand',cloth_mat(G,'collar','#5b3790',40),vneck=.6)
+def look_bev(H,G,h):
+    wt=scalp(h,.62,.5,-.1,-.7);r,n=h.roots(25000,wt);part=-.25;s=np.where(r[:,0]>part,1.,-1.);top=np.clip((r[:,2]-h.ez)/(h.top-h.ez),0,1);fr=np.clip(-(r[:,1]-h.cy)/.9,-1,1);comb=np.stack([s*(.5+.35*top),.35*fr,-.3+.1*top],1);L=(r[:,2]-(h.ez-.62))*1.05+.35*top
+    strands('hair',grow(h,r,n,np.clip(L,.25,3),comb,K=16,grav=.45,lift=.32,gap=.06+.1*top,clump=.7,nclump=480,wave=.8,curl=.05,frizz=.008,end=lambda p,t:np.stack([np.where((p[:,1]<h.cy-.15)&(p[:,2]<h.ez+.75)&(np.abs(p[:,0])<h.w),np.sign(p[:,0]-part)*1.1,0)+np.sign(p[:,0])*.3*max(0,t-.7)*3,np.where(p[:,1]<h.cy-.25,.55,0),0*p[:,0]],1)),hair_mat('h','#f8ab5e',.3,.5,.22),.006,.0022)
+    brows(h,hair_mat('b','#8f6430',.4),1,0,1.2,250);lashes(H,h,hair_mat('l','#1d100a'),1.2);frames(G,H,h,'#e23d7c',.255,.03,(1.16,1,.86),tilt=.10);shirt(G,H,h,cloth_mat(G,'tee','#fff4e6',90,k=.2),.05,(.56,.12),'crew');shirt(G,H,h,cloth_mat(G,'pink','#d93f78',44,.7,k=.45),.17,(1.0,.12),'fold',vneck=.6)
+def look_tess(H,G,h):
+    col='#b5521f';dark=hair_mat('h',col,.28,.5,.35);wt=scalp(h,.62,.5,-.08,-.72);r,n=h.roots(22000,wt);sd=np.where(r[:,0]>0,1.,-1.);top=np.clip((r[:,2]-h.ez)/(h.top-h.ez),0,1);tie=np.stack([sd*(h.w+.26),0*sd+h.cy+.12,0*sd+h.ez+.42],1);d=np.linalg.norm(r-tie,axis=1)
+    P=grow(h,r,n,d*1.12,nrm(tie-r)+n*.25,K=14,grav=0,lift=.12,gap=.035+.03*top,clump=.4,nclump=380,frizz=.006,end=lambda p,t:nrm(tie-p)*(.25+1.6*t));t=np.linspace(0,1,14)[None,:,None];P=P+(tie[:,None]+rg.normal(0,.045,(len(r),1,3))-P[:,-1:])*smooth(.45,1,t);strands('hair',P,dark,.0058,.003)
+    for s in(1,-1):
+        c=np.array([s*(h.w+.27),h.cy+.12,h.ez+.42]);bpy.ops.mesh.primitive_torus_add(location=tuple(c),rotation=(0,math.pi/2-.3*s,0),major_radius=.09,minor_radius=.04);bpy.ops.object.shade_smooth();bpy.context.object.data.materials.append(G['principled']('tie','#ffc21a',.5))
+        M=5200;K=20;t=np.linspace(0,1,K)[None,:,None];o=nrm(rg.normal(0,1,(M,3)));e=c+np.array([s*.34,-.12,-1.25]);b=c+np.array([s*.52,-.05,.10]);Q=(1-t)**2*c+2*t*(1-t)*b+t**2*e;w=np.sin(np.clip(t*1.1+.06,0,1)*math.pi)**.6*.20;ph=(np.arctan2(o[:,1],o[:,0])*3).round()/3
+        Q=Q+o[:,None]*w*rg.random((M,1,1))**.4+np.stack([np.sin(t[...,0]*13+ph[:,None])*.045,np.cos(t[...,0]*13+ph[:,None])*.045,0*t[...,0]+0*ph[:,None]],2)*t+np.cumsum(rg.normal(0,.004,(M,K,3)),1);strands('pig',Q,dark,.0058,.002)
+    brows(h,hair_mat('b','#7c3a18',.4),1,0,1.2,250);lashes(H,h,hair_mat('l','#1d100a'),1.2);shirt(G,H,h,cloth_mat(G,'tee','#fff4e6',90,k=.2),.05,(.56,.12),'crew');shirt(G,H,h,cloth_mat(G,'teal','#1b8a94',44,.7,k=.45),.17,(1.0,.12),'fold',vneck=.6)
+def look_nell(H,G,h):
+    dark=hair_mat('h','#1a0f0b',.24,.45,.4,.1);wt=scalp(h,.60,.5,-.08,-.72);r,n=h.roots(24000,wt);top=np.clip((r[:,2]-h.ez)/(h.top-h.ez),0,1);tie=np.array([.10,h.cy+.62,h.top+.02]);d=np.linalg.norm(r-tie,axis=1);P=grow(h,r,n,d*1.15,nrm(tie-r)+n*.3,K=14,grav=0,lift=.15,gap=.04+.05*top,clump=.4,nclump=420,frizz=.007,end=lambda p,t:nrm(tie-p)*(.25+1.6*t));t=np.linspace(0,1,14)[None,:,None];P=P+(tie+rg.normal(0,.07,(len(r),1,3))-P[:,-1:])*smooth(.45,1,t);strands('hair',P,dark,.0058,.003)
+    M=6000;K=16;c=tie+np.array([0,.02,.16]);a=rg.random(M)*6.283;b=rg.random(M)*3.0;u=np.linspace(0,1,K);R=.25;an=a[:,None]+u[None]*2.6;Z=np.cos(b)[:,None]*R*.75;rr=np.sin(b)[:,None]*R;strands('bun',np.stack([c[0]+np.cos(an)*rr,c[1]+np.sin(an)*rr,c[2]+Z+np.sin(u*3.1)[None]*.03],2)+np.cumsum(rg.normal(0,.004,(M,K,3)),1),dark,.0058,.004)
+    r2,n2=h.roots(60,wt*(h.az<70)*(h.hh<.75));strands('loose',grow(h,r2,n2,rg.uniform(.3,.75,60),np.stack([np.sign(r2[:,0])*.7,.1+0*r2[:,1],-.5+0*r2[:,2]],1),K=12,grav=.5,lift=.15,gap=.04,wave=1,curl=.06),dark,.0045,.0015)
+    brows(h,hair_mat('b','#150c08',.4),1.2,0,1.0,300);lashes(H,h,hair_mat('l','#080504'),1);headband(G,h,'#c9281e',.74,.14,knot=-.35);ear_rings(G,h,'#d8dcde',.05,.02)
+    shirt(G,H,h,cloth_mat(G,'tee','#e9e4d6',90,k=.2),.05,(.54,.12),'crew');shirt(G,H,h,cloth_mat(G,'work','#e07a1e',34,k=.6),.19,(1.05,.14),'fold',vneck=.7)
+def look_wendell(H,G,h):
+    white=hair_mat('h','#e6e2da',.34,.5,.2);wt=scalp(h,.62,.5,-.1,-.6)*(h.hh<.66);r,n=h.roots(9000,wt);strands('hair',grow(h,r,n,.34,np.stack([np.sign(r[:,0])*.35,.7+0*r[:,1],-.2+0*r[:,2]],1),K=9,lift=.45,gap=.03,clump=.5,nclump=500,wave=1,curl=.03,frizz=.014),white,.0055,.002)
+    wt2=scalp(h,.70,.6,-.1,-.6)*(h.hh>.6);r,n=h.roots(1100,wt2);strands('wisps',grow(h,r,n,.55,np.stack([.9+0*r[:,0],.35+0*r[:,1],0*r[:,2]],1),K=10,lift=.2,gap=.03,clump=.4,nclump=90,frizz=.012),white,.0048,.0016)
+    m=(np.abs(h.co[:,0])<.36)*(h.co[:,2]<h.ez-.575)*(h.co[:,2]>h.ez-.74)*(h.co[:,1]<h.cy-.3)*(1-smooth(.03,.2,h.at['lips']));r,n=h.roots(8500,m);strands('mus',grow(h,r,n,.27,np.stack([np.sign(r[:,0])*(.6+np.abs(r[:,0])*1.8),-.25+0*r[:,1],-.55+0*r[:,2]],1),K=9,grav=.2,lift=.5,gap=.035,clump=.5,nclump=300,wave=.4,curl=.02,frizz=.008,end=lambda p,t:np.stack([np.sign(p[:,0])*.3*t,0*p[:,0],0*p[:,0]+.28*t],1)),white,.0062,.002)
+    brows(h,hair_mat('b','#d9d3c8',.4),1.7,.05,1.1,380);lashes(H,h,hair_mat('l','#6d5a4c'),.4);frames(G,H,h,'#8a5a2c',.20,.02,(1.15,1,.72),low=.17);shirt(G,H,h,cloth_mat(G,'white','#eef0ea',90,k=.2),.07,(.50,.06),'fold')
+    shirt(G,H,h,cloth_mat(G,'vest','#d9a21c',30,k=.9),.16,(1.15,.2),None,vneck=.75);T=h.co[(np.abs(h.co[:,0])<.1)&(h.co[:,1]<h.cy)&(np.abs(h.co[:,2]-h.ez+1.62)<.12)];y=T[:,1].min()-.22;z=h.ez-1.52;bow=cloth_mat(G,'bow','#1f6f4a',60,k=.4)
+    for s in(1,-1):
+        U=np.linspace(0,1,7);E=np.stack([s*(.03+.33*U),y-.04*np.sin(U*3)+.1*U,0*U+z],1);W=(.05+.12*U)[:,None]*np.array([[0,0,1.]]);grid(G,'bow',np.stack([E-W,E+[0,-.05,0],E+W],1),bow,False,2,.05)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=.075,location=(0,y-.05,z));o=bpy.context.object;bpy.ops.object.shade_smooth();o.data.materials.append(bow)

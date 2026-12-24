@@ -17,3 +17,24 @@ P={
    morph={'expression/units/caucasian/mouth-corner-puller':.7,'eyes/*-eye-scale-incr':.5,'mouth/mouth-lowerlip-volume-incr':.35,'mouth/mouth-upperlip-volume-incr':.3,'nose/nose-hump-incr':.15,'head/head-oval':.5,'eyebrows/eyebrows-trans-down':.2},
    skin=dict(base='#a4693f',deep='#784526',red='#984330',lip='#8c3438',sss=.25),iris=('#3e2212','#160b06'),light=L0),
 }
+# The people you can hire (src/45_crew.js). Finish with: faces_finish.py RENDERDIR --crew
+_c='expression/units/caucasian/';_f='expression/units/african/'
+_marsh=dict(gender='female',race=dict(caucasian=1),turn=-10,
+   morph={_c+'mouth-corner-puller':1.0,_c+'mouth-retraction':.35,'eyes/*-eye-scale-incr':.45,'nose/nose-point-up':.5,'cheek/*-cheek-volume-incr':.35,'mouth/mouth-scale-horiz-incr':.4,'chin/chin-triangle':.25},
+   skin=dict(base='#e9b898',deep='#c98566',red='#d2604c',lip='#c23f58',lipk=.85,redk=.7,freck=.32),iris=('#4f7f5e','#1f3b2c'),light=L0)
+P.update({
+ 'cole':dict(gender='male',race=dict(african=1),old=.10,turn=15,up=.42,
+   morph={_f+'mouth-corner-puller':1.0,_f+'eyebrows-left-up':.35,'eyes/*-eye-scale-incr':.45,'head/head-oval':.35,'chin/chin-width-incr':.2,'cheek/*-cheek-bones-incr':.3},
+   skin=dict(base='#7a4a2c',deep='#4f2d1a',red='#7e3626',lip='#7c4038',lipk=.6,sss=.16,rough=.5,stubble='#1d1512',stubk=.3),iris=('#38200f','#120804'),light=dict(L0,key=(640,'#ffe6cc'),rim=(620,'#ffd9a8'))),
+ 'june':dict(gender='female',race=dict(caucasian=.72,african=.28),old=.03,turn=-15,
+   morph={_c+'mouth-corner-puller':1.0,_c+'mouth-retraction':.3,_c+'eyebrows-left-up':.4,'eyes/*-eye-scale-incr':.55,'head/head-round':.25,'mouth/mouth-upperlip-volume-incr':.3,'mouth/mouth-lowerlip-volume-incr':.3,'nose/nose-point-up':.3},
+   skin=dict(base='#cf946c',deep='#a06444',red='#c25843',lip='#b84a48',redk=.65,freck=.42),iris=('#7a5a26','#33230c'),light=L0),
+ 'bev':dict(_marsh,old=.30,turn=13),
+ 'tess':dict(_marsh,old=.14,turn=-13,morph=dict(_marsh['morph'],**{'head/head-oval':.3,_c+'eyebrows-right-up':.6})),
+ 'nell':dict(gender='female',race=dict(caucasian=.55,asian=.25,african=.2),old=.30,turn=14,weight={'averageweight':.5,'maxweight':.5},
+   morph={_c+'mouth-corner-puller':1.0,_c+'mouth-retraction':.45,_c+'eye-@-slit':.15,'eyes/*-eye-scale-incr':.45,'head/head-round':.4,'cheek/*-cheek-volume-incr':.45,'mouth/mouth-scale-horiz-incr':.35},
+   skin=dict(base='#bd8158',deep='#8c5534',red='#b04c36',lip='#9c4440',redk=.65),iris=('#3f2410','#170c05'),light=L0),
+ 'wendell':dict(gender='male',race=dict(caucasian=1),old=.86,turn=-15,
+   morph={_c+'mouth-corner-puller':1.0,_c+'eyebrows-@-up':.35,'eyes/*-eye-scale-incr':.4,'head/head-oval':.5,'nose/nose-volume-incr':.35,'ears/*-ear-lobe-incr':.5,'neck/neck-scale-horiz-decr':.3},
+   skin=dict(base='#e3b093',deep='#bf8063',red='#cf6450',lip='#b0665a',lipk=.6,redk=.75,orbk=.55),iris=('#4f7391','#20384c'),light=L0),
+})

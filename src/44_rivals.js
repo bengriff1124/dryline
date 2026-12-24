@@ -17,7 +17,7 @@ Mods.html(`<style>
 .pkF{display:inline-flex;align-items:center;gap:9px;margin:2px auto 0;padding:7px 15px 4px;border-radius:8px;background:linear-gradient(#ffd445,#f0ae00);color:var(--ink);font-weight:900;font-size:16.500px;box-shadow:inset 0 0 0 2px var(--ink),0 3px 8px #0008}.pkF.no{background:#101416e0;color:#fff;box-shadow:none;font-weight:700;font-size:15px}#phX:has(.pkF){text-align:center}
 #pkEnd{width:min(460px,calc(100% - 36px));background:#0c0f10e0;border-radius:12px;padding:11px 15px 8px;font-weight:700;font-size:16px}#pkEnd h3{margin:0 0 3px;font-size:16.500px;font-weight:900}#pkEnd .g{display:grid;grid-template-columns:1fr;column-gap:18px}#pkEnd p{margin:5px 0 2px;font-weight:400;font-size:15px;line-height:1.25}
 @media (orientation:landscape){#pkEnd{grid-column:2;grid-row:4;width:100%}#end .row{grid-row:5!important}#bCrew{grid-row:6!important}#reel{grid-row:1/7!important}}
-@media (orientation:landscape) and (max-height:520px){#pkEnd .g{grid-template-columns:1fr 1fr}#pkEnd{padding:8px 12px 6px;font-size:14.500px}#pkEnd p,#pkEnd h3{display:none}#pkEnd .pkr{border:0;padding:3px 0}#pkEnd .pkr small{display:none}}
+@media (orientation:landscape) and (max-height:520px){#pkEnd .g{grid-template-columns:1fr 1fr}#pkEnd{padding:8px 12px 6px;font-size:14.500px}#pkEnd p,#pkEnd h3{display:none}#pkEnd .pkr{border:0;padding:3px 0}#pkEnd .pkr small{display:none}#end.on{gap:7px 18px}#endSay .face{width:54px;height:54px}#endSay{grid-template-columns:54px 1fr;font-size:15.500px;padding:7px 14px 7px 8px}#end h2{font-size:23px!important}#end .tot{font-size:33px!important}#bCrew{min-height:44px}}
 </style>`);
 Mods.html(`<button id="pk" class="panel" aria-label="Standings. Tap to see everyone."><em id="pkN"></em><span id="pkT"></span></button><div id="pkL" class="panel" role="status"></div><div id="pkA" class="panel"><p id="pkQ"></p><div></div></div>`,'beforeend',document.querySelector('#hud .head'));
 document.getElementById('endSay').insertAdjacentHTML('afterend','<div id="pkEnd" hidden></div>');
@@ -148,7 +148,7 @@ const Rivals=(()=>{
 
   // ----- a two-button question, if the crew module has not brought its own -----
   let askT=0,askF=null;const shut=()=>{askT=0;$('pkA').classList.remove('on')};
-  function ask(o){if(typeof Crew!=='undefined'&&Crew.ask){if(Crew.ask(o)===false&&o.fallback)o.fallback();return}radio(o.who,o.text,{d:4});$('pkQ').textContent=`${o.who}: a friendly bet?`;const d=$('pkA').lastElementChild;d.replaceChildren(...o.options.map(([l,f],i)=>{const b=document.createElement('button');b.className=i?'alt':'go';b.textContent=l;b.addEventListener('click',()=>{shut();askF=null;f()});return b}));askF=o.fallback;askT=o.seconds||8;$('pkA').classList.add('on')}
+  function ask(o){if(typeof Crew!=='undefined'&&Crew.ask){if(Crew.ask(o)===false&&o.fallback)o.fallback();return}$('pkQ').textContent=`${o.who}: ${o.text}`;const d=$('pkA').lastElementChild;d.replaceChildren(...o.options.map(([l,f],i)=>{const b=document.createElement('button');b.className=i?'alt':'go';b.textContent=l;b.addEventListener('click',()=>{shut();askF=null;f()});return b}));askF=o.fallback;askT=o.seconds||8;$('pkA').classList.add('on')}
 
   // ----- on screen -----
   const doing=r=>{const v=r.v;return v.state==='stuck'?'Stuck in the mud':v.air>0?'In the air':r.film?`Filming ${r.sub.id}`:v.state==='parked'?'Parked, waiting':`Driving, ${mi(v.dist)} from you`};

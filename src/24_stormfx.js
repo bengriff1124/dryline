@@ -133,7 +133,7 @@ void main(){
  vec2 nd=(px+uRs.w*(vec2(fract(uRs.z*.7549),fract(uRs.z*.5698))-.5))/uRs.xy*2.-1.;
  vec3 vd=vec3(nd*uPj.xy,-1.);float vl=length(vd);vec3 rd=uCw*vd/vl;
  // farthest solid thing inside this large pixel
- vec2 h=.3/uRs.xy;float lim=max(max(far(uv+vec2(h.x,h.y)),far(uv+vec2(-h.x,h.y))),max(far(uv+vec2(h.x,-h.y)),far(uv-h)))*vl;
+ vec2 h=.45/uRs.xy;float lim=max(max(far(uv+vec2(h.x,h.y)),far(uv+vec2(-h.x,h.y))),max(far(uv+vec2(h.x,-h.y)),far(uv-h)))*vl;
  vec3 dust=mix(uDust,vec3(dot(uDust,vec3(.3,.59,.11)))*vec3(1.12,1.,.86),.62)*.8;
  vec3 sunD=mix(uSunC,vec3(dot(uSunC,vec3(.33))),.45);
  vec3 C=vec3(0.),sky=skyGrad(normalize(vec3(rd.x,max(rd.y,.0),rd.z)));float Tr=1.,front=1e5,M=0.,W=0.;
@@ -238,9 +238,11 @@ void main(){
  o0=vec4(C,1.-Tr);o1=vec4(front,min(lim,6e4),W>0.?M/W:6e4,1.);}`;
 // averages the noisy march with what was on screen before, moved to where it is now
 const resF=`uniform sampler2D c0,c1,hist;uniform mat4 uPv;uniform mat3 uCw;uniform vec4 uPj,uRs;uniform vec3 uMv;uniform float uKeep;
-void main(){vec2 px=1./uRs.xy;vec4 c=texture2D(c0,vU),m=c*.25,m1=c,m2=c*c;
- for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){if(x==0&&y==0)continue;vec4 a=texture2D(c0,vU+vec2(float(x),float(y))*px);m+=a*((x==0||y==0)?.125:.0625);m1+=a;m2+=a*a;}
- m1/=9.;vec4 sd=sqrt(max(m2/9.-m1*m1,0.))*1.4+.002;
+void main(){vec2 px=1./uRs.xy;vec4 c=texture2D(c0,vU),m=c*.25,m1=c,m2=c*c;float L=texture2D(c1,vU).y,w=.25,n=1.;
+ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){if(x==0&&y==0)continue;vec2 u=vU+vec2(float(x),float(y))*px;vec4 a=texture2D(c0,u);
+  float r=texture2D(c1,u).y/L,k=step(.7,r)*step(r,1.43),g=k*((x==0||y==0)?.125:.0625); // only neighbours that look equally far
+  m+=a*g;w+=g;m1+=a*k;m2+=a*a*k;n+=k;}
+ m/=w;m1/=n;vec4 sd=sqrt(max(m2/n-m1*m1,0.))*1.4+.002;
  float z=min(texture2D(c1,vU).b,2e4);vec3 p=uCw*(vec3((vU*2.-1.)*uPj.xy,-1.)*(z/length(vec3((vU*2.-1.)*uPj.xy,1.))))+uMv;
  vec4 q=uPv*vec4(p,1.);vec2 u=q.xy/q.w*.5+.5;float ok=step(0.,q.w)*step(abs(u.x-.5),.5)*step(abs(u.y-.5),.5)*uKeep;
  vec4 h=clamp(texture2D(hist,u),m1-sd,m1+sd);float mv=length((u-vU)*uRs.xy);
@@ -253,37 +255,41 @@ float lin(float z){return z>5e4?1e5:z;}
 ${linF}
 #endif
 void main(){
- vec2 nd=vU*2.-1.;float D=lin(texture2D(uDep,vU).r)*length(vec3(nd*uPj.xy,1.));
- if(D>5e4){gl_FragColor=texture2D(c0,vU);return;}
- // solid pixel: take the large pixels that looked at least this far, then keep only the cloud in front of it.
- // On an outline, average over the neighbours' depths too, or the anti-aliased rim keeps a bright line of bare sky.
- vec2 q=1./vec2(textureSize(uDep,0));float k=length(vec3(nd*uPj.xy,1.));
- vec4 N=vec4(lin(texture2D(uDep,vU+vec2(q.x,0.)).r),lin(texture2D(uDep,vU-vec2(q.x,0.)).r),lin(texture2D(uDep,vU+vec2(0.,q.y)).r),lin(texture2D(uDep,vU-vec2(0.,q.y)).r))*k;
- float rim=step(D*1.3,max(max(N.x,N.y),max(N.z,N.w)));
+ vec2 nd=vU*2.-1.;float D=6e4;
+#ifdef SKY
+ if(texture2D(c1,vU).y>5.9e4){gl_FragColor=texture2D(c0,vU);return;} // nothing solid in the neighbouring large pixels
+#else
+ // on an outline the single stored depth may be the sky's: take the nearest neighbour's instead
+ float z=texture2D(uDep,vU).r;if(lin(z)>5e4){vec2 q=1./vec2(textureSize(uDep,0));z=min(min(texture2D(uDep,vU+vec2(q.x,0.)).r,texture2D(uDep,vU-vec2(q.x,0.)).r),min(texture2D(uDep,vU+vec2(0.,q.y)).r,texture2D(uDep,vU-vec2(0.,q.y)).r));}
+ D=min(lin(z)*length(vec3(nd*uPj.xy,1.)),6e4);
+#endif
+ // take the large pixels that looked at least this far, then keep only the cloud in front of the solid
  vec2 g=vU*uRs.xy-.5,f=fract(g),b=floor(g);vec4 s=vec4(0.);float W=1e-4;
  for(int i=0;i<4;i++){vec2 o=vec2(float(i&1),float(i>>1));vec2 u=(b+o+.5)/uRs.xy;vec4 a=texture2D(c1,u);
   float w=mix(1.-f.x,f.x,o.x)*mix(1.-f.y,f.y,o.y)*(a.y>D*.86?1.:.004)+1e-5;
-  float th=max(a.z-a.x,4.),v=a.y<D*1.15?1.:smoothstep(-.3,1.6,(D-a.x)/th);
-  if(rim>.5)v=mix(v,dot(smoothstep(-.3,1.6,(N-a.x)/th),vec4(.25)),.9);
-  s+=w*texture2D(c0,u)*v;W+=w;}
+  s+=w*texture2D(c0,u)*(a.y<D*1.15?1.:smoothstep(-.3,1.6,(D-a.x)/max(a.z-a.x,4.)));W+=w;}
  gl_FragColor=s/W;}`;
 
 const Clouds=(()=>{
   const defs=[{STEPS:48,FINE:'1.6',LIT:0},{STEPS:64,FINE:'1.2',LIT:1},{STEPS:96,FINE:'.85',LIT:1}],scale=[.25,.35,.5];
   const mk=(f,u)=>mat('varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}','precision highp sampler3D;varying vec2 vU;\n'+f,{glslVersion:T.GLSL3,depthTest:false,depthWrite:false},u);
   const march=mk(marchF,stormU);march.defines=Object.assign({},defs[Q.tier]);
-  const comp=Post.fs(compF,{c0:{value:null},c1:{value:null},uDep:{value:null},uPj:stormU.uPj,uRs:stormU.uRs});
+  // two quads at the far plane: one passes the depth test only on bare-sky samples, the other only on solid ones,
+  // so anti-aliased outlines get the right mix without a bright rim
+  const compU={c0:{value:null},c1:{value:null},uDep:{value:null},uPj:stormU.uPj,uRs:stormU.uRs};
+  const cm=sky_=>{const m=Post.fs(compF,compU);m.vertexShader='varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,1.,1.);}';m.defines=sky_?{SKY:1}:{};
+    return Object.assign(m,{depthTest:true,depthWrite:false,depthFunc:sky_?T.LessEqualDepth:T.GreaterDepth,transparent:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendEquation:T.AddEquation})};
+  const compS=cm(true),compO=cm(false);
   // without multisampling the scene's own depth texture may not be read while drawing over the scene, so a copy in metres stands in
   const cpy=Post.fs('uniform sampler2D uDep;uniform vec4 uPj;'+linF+'void main(){gl_FragColor=vec4(min(lin(texture2D(uDep,vU).r),6e4));}',{uDep:stormU.uDep,uPj:stormU.uPj});let dz=null;
   const res=Post.fs(resF,{c0:{value:null},c1:{value:null},hist:{value:null},uPv:{value:new T.Matrix4()},uCw:stormU.uCw,uPj:stormU.uPj,uRs:stormU.uRs,uMv:{value:V()},uKeep:{value:0}});
   let hA=null,hB=null;const pv=new T.Matrix4(),pe=V(),nv=new T.Matrix4();
-  Object.assign(comp,{transparent:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendEquation:T.AddEquation});
   let lo=null,W0=2,H0=2,fr=0;
   Q.on.push(n=>{march.defines=Object.assign({},defs[n]);march.needsUpdate=true});
   return{march,get lo(){return lo},
     size(w,h){W0=w;H0=h;if(lo)lo.dispose();const k=scale[Q.tier],a=Math.max(8,Math.round(w*k)),b=Math.max(8,Math.round(h*k));
       lo=new T.WebGLMultipleRenderTargets(a,b,2,{type:T.HalfFloatType,format:T.RGBAFormat,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false});if(hA){hA.dispose();hB.dispose()}hA=Post.rtO(a,b);hB=Post.rtO(a,b);res.uniforms.uKeep.value=0;stormU.uRs.value.set(a,b,0,1);
-      if(dz)dz.dispose();dz=null;const one=!(Post.rt&&Post.rt.samples);if(one)dz=Post.rtO(w,h,{format:T.RedFormat,minFilter:T.NearestFilter,magFilter:T.NearestFilter});comp.defines=one?{COPY:1}:{};comp.needsUpdate=true},
+      if(dz)dz.dispose();dz=null;const one=!(Post.rt&&Post.rt.samples);if(one)dz=Post.rtO(w,h,{format:T.RedFormat,minFilter:T.NearestFilter,magFilter:T.NearestFilter});if(one)compO.defines.COPY=1;else delete compO.defines.COPY;compO.needsUpdate=true},
     render(main,pass){
       if(!lo)this.size(main.width,main.height);
       Vol.ready();if(!storms.some(s=>s&&s.g>.01)){res.uniforms.uKeep.value=0;return}
@@ -293,7 +299,7 @@ const Clouds=(()=>{
       // positions are kept relative to the eye so far-off coordinates lose nothing
       const r=res.uniforms;r.c0.value=lo.texture[0];r.c1.value=lo.texture[1];r.hist.value=hA.texture;r.uMv.value.copy(cam.position).sub(pe);if(r.uMv.value.length()>40)r.uKeep.value=0;r.uPv.value.copy(pv);pass(res,hB);[hA,hB]=[hB,hA];
       nv.copy(cam.matrixWorld).setPosition(0,0,0).invert();pv.multiplyMatrices(cam.projectionMatrix,nv);pe.copy(cam.position);r.uKeep.value=1;
-      if(dz)pass(cpy,dz);comp.uniforms.uDep.value=dz?dz.texture:main.depthTexture;comp.uniforms.c0.value=hA.texture;comp.uniforms.c1.value=lo.texture[1];pass(comp,main)}}})();
+      if(dz)pass(cpy,dz);compU.uDep.value=dz?dz.texture:main.depthTexture;compU.c0.value=hA.texture;compU.c1.value=lo.texture[1];pass(compS,main);pass(compO,main)}}})();
 Post.clouds=Clouds;
 
 // ----- things the tornado has picked up: planks, roofing and branches, solid, so the dust hides and fades them correctly -----

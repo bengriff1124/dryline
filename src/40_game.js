@@ -193,7 +193,7 @@ function stepCar(dt){
     const D=Math.hypot(dx,dz)||1,nx=dx/D,nz=dz/D,vn=k.vx*nx+k.vz*nz;k.x=o.x+nx*q;k.z=o.z+nz*q;if(vn<0){k.vx-=nx*vn*1.35;k.vz-=nz*vn*1.35;const im=-vn;if(im>7){k.vx*=.6;k.vz*=.6;hurt(cl(im/60)*.28*(1-c.arm*.6));Snd.crash(cl(im/30));k.shake=1;for(let i=0;i<8;i++)puff(k.x,k.y+1,k.z,rnd(-6,6),rnd(1,6),rnd(-6,6),.4,2.4,.7,'#9a9488',.7)}}}}
   for(const o of cars){const dx=k.x-o.x,dz=k.z-o.z,cs=Math.sin(o.yaw),sn=-Math.cos(o.yaw),al=dx*cs+dz*sn,ac=Math.abs(-dx*sn+dz*cs),L=o.m.userData.len+2.2,wd=o.m.userData.wid+1.05;
     if(Math.abs(al)<L&&ac<wd){const rel=Math.hypot(k.vx-cs*o.v,k.vz-sn*o.v);if(o.hit<=0){o.hit=1.4;if(rel>6){hurt(cl(rel/90)*.3*(1-c.arm*.6));Snd.crash(cl(rel/40));k.shake=1;for(let i=0;i<9;i++)puff(k.x,k.y+1,k.z,rnd(-6,6),rnd(1,6),rnd(-6,6),.3,2,.6,'#cfc9ba',.8)}k.vx=mix(k.vx,cs*o.v,.62);k.vz=mix(k.vz,sn*o.v,.62)}const sg=Math.sign(-dx*sn+dz*cs)||1;k.x-=sn*sg*(wd-ac)*.6;k.z+=cs*sg*(wd-ac)*.6;o.bad=1}
-    else if(!o.bad&&!o.nm&&Math.abs(al)<3&&ac<wd+2.1){const rel=Math.hypot(k.vx-cs*o.v,k.vz-sn*o.v);if(rel>24&&Math.abs(k.sp)>12){o.nm=1;hype(25);pop('Close call +25');Snd.near()}}
+    else if(!o.bad&&!o.nm&&Math.abs(al)<3&&ac<wd+2.1){const rel=Math.hypot(k.vx-cs*o.v,k.vz-sn*o.v);if(rel>24&&Math.abs(k.sp)>12){o.nm=1;pop('Close call. Give traffic room.');Snd.near()}}
     if(o.hit>0)o.hit-=dt}
   // repair stops
   k.shopT-=dt;for(const s of shops){if(Math.hypot(k.x-s.x,k.z-s.z)<15&&k.shopT<0){k.shopT=18;if(k.hp<.97){k.hp=1;pop('Rig fixed');say(lineOf('fix'));Snd.win(3)}}}

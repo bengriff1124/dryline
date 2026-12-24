@@ -111,6 +111,16 @@ body:has(#hud:is(.asking,:has(#crewPic.on),:has(#dot.talk),:has(#dot.radio),:has
 .rcol{gap:9px}#cells{gap:8px}#cells button{min-height:46px;padding-top:4px;padding-bottom:3px}#radar .go,#radar .rcol>div>.alt{min-height:48px}}
 @media (orientation:landscape) and (max-width:660px){#fTray{grid-template-columns:repeat(3,54px)}#shut{width:88px;height:88px}#garage .top{gap:8px}#garage .top h2{font-size:17px}#garage .top .go{padding-left:26px;padding-right:26px;font-size:18px}#garage .top .arr{width:46px}#radar .go{font-size:18px;padding-left:28px;padding-right:28px}}
 @media (orientation:portrait) and (max-width:359px){#fTray{bottom:calc(100% + 60px)}.top h2{font-size:21px;white-space:nowrap}#lcd{font-size:12px;gap:6px}#ev{width:46px}#end .tot{font-size:40px;gap:12px}.day .stars svg{height:16px}}
+@media (orientation:landscape) and (min-height:521px){#end.on #bQuiz{grid-row:7}#end.on #reel{grid-row:1/6!important}#end.on #endSafe{grid-row:6/8}}
+/* ---- tablets: controls at the thumbs, not in the corners (reach() in 50_play.js sets .tab and --lift) ---- */
+.tab{--k:1.15}
+.tab .head{right:calc(18px + var(--sr));top:calc(max(20px,8px + var(--st)) + 5px)}.tab .top{top:max(28px,calc(12px + var(--st)))}.tab .fTop,.tab #fPause{top:max(20px,calc(8px + var(--st)))}
+.tab .foot{left:calc(30px + var(--sl));right:calc(30px + var(--sr));bottom:calc(max(20px,var(--sb)) + var(--lift))}
+.tab #recX{right:calc(34px + var(--sr));bottom:calc(max(20px,var(--sb)) + var(--lift) + 122px*var(--k))}
+.tab .fst{bottom:calc(max(20px,var(--sb)) + var(--lift))}.tab .fbs{bottom:calc(max(20px,var(--sb)) + var(--lift) + 140px*var(--k) + 12px)}
+.tab #st_l,.tab .fbs.l{left:calc(30px + var(--sl))}.tab #st_r,.tab .fbs.r{right:calc(30px + var(--sr))}
+@media (orientation:landscape){#fSay{max-width:min(300px,calc(54vw - 96px - var(--sl) - var(--sr)))}.tab #fSay{max-width:min(420px,calc(100vw - 604px));top:max(22px,calc(8px + var(--st)))}.tab .cbar{padding-bottom:calc(26px + var(--sb) + var(--lift))}}
+@media (orientation:portrait){.tab .cbar{padding-left:30px;padding-right:30px}.tab .cbar>*{width:100%}.tab .cbtn{grid-template-columns:auto 1fr auto}.tab .cbtn #aim{order:1;justify-self:center;max-width:none}.tab .cbtn #shut{order:2}}
 </style>`);
   $('shop').querySelector('.bar2').insertAdjacentHTML('afterend','<div id="shTabs" role="tablist"><button role="tab" data-t="rig">Rig</button><button role="tab" data-t="field">Field gear</button><button role="tab" data-t="crew">Crew</button></div>');
   $('gear').classList.add('tR');$('team').parentNode.classList.add('tC');

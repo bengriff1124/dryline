@@ -13,7 +13,7 @@ const Touch=(()=>{
   let goAt=-1e9,held=0;const cruise=v=>{if(!!G.cruise===!!v)return;G.cruise=v?1:0;$('bGo').classList.toggle('cru',!!v);$('bGo').querySelector('span').textContent=v?'Cruise':'Go'};
   const goDown=t=>{if(G.cruise){cruise(0);goAt=-1e9;return}if(t-goAt<340){cruise(1);pop('Cruise on');buzz(14);goAt=-1e9}else goAt=t};
   const sides=()=>document.documentElement.classList.toggle('lefty',!!SAVE.lefty);
-  const label=()=>{$('bSide').textContent=`Steer with: ${SAVE.lefty?'right':'left'} thumb`;$('bBuzz').textContent='Vibration: '+(SAVE.buzz===0?'off':'on')};
+  const label=()=>{$('bSide').textContent=`Steer with: ${SAVE.lefty?'right':'left'} thumb`;$('bLift').textContent='Controls: '+['low','middle','high'][SAVE.lift??1];$('bLift').hidden=!tablet();$('bBuzz').textContent='Vibration: '+(SAVE.buzz===0?'off':'on')};
   Mods.html(`<style>
 #zoom{pointer-events:none}.lens{touch-action:none;cursor:ew-resize}
 img{-webkit-touch-callout:none;-webkit-user-drag:none}
@@ -24,8 +24,8 @@ img{-webkit-touch-callout:none;-webkit-user-drag:none}
 </style>`);
   Mods.add({
     init(){
-      const m=document.querySelector('#pause .menu'),q=$('bQuit');for(const id of coarse?['bSide','bBuzz']:[]){const b=document.createElement('button');b.className='alt';b.id=id;m.insertBefore(b,q)}
-      if(coarse){label();sides();tap('bSide',()=>{SAVE.lefty=SAVE.lefty?0:1;save();sides();label()});tap('bBuzz',()=>{SAVE.buzz=SAVE.buzz===0?1:0;save();label();buzz(25)});if(!navigator.vibrate)$('bBuzz').hidden=true}
+      const m=document.querySelector('#pause .menu'),q=$('bQuit');for(const id of coarse?['bSide','bLift','bBuzz']:[]){const b=document.createElement('button');b.className='alt';b.id=id;m.insertBefore(b,q)}
+      if(coarse){label();sides();tap('bSide',()=>{SAVE.lefty=SAVE.lefty?0:1;save();sides();label()});tap('bLift',()=>{SAVE.lift=((SAVE.lift??1)+1)%3;save();finder();label()});$('bPause').addEventListener('click',label);tap('bBuzz',()=>{SAVE.buzz=SAVE.buzz===0?1:0;save();label();buzz(25)});if(!navigator.vibrate)$('bBuzz').hidden=true}
       $('bGo').addEventListener('pointerdown',e=>goDown(e.timeStamp));$('shut').addEventListener('pointerdown',()=>buzz(18));
       // the lens ring turns with the finger from wherever it was; it never jumps to the finger
       const l=document.querySelector('.lens');let id=null,x=0;const set=z=>{K.zoom=cl(z);$('zoom').value=K.zoom*100};

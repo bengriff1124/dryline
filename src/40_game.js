@@ -47,6 +47,7 @@ function newAsk(){const have=k=>storms.some(s=>s&&s.st===k);let l=ASKS.filter(a=
 function hype(n){G.hype+=Math.round(n)}
 function pop(t){const e=$('pop');e.textContent=t;e.className='';void e.offsetWidth;e.className='on'}
 function ev(k,s){
+  Mods.run('storm',k,s);
   if(k==='down'){const D=Math.hypot(s.x-P0.x,s.z-P0.z);if(D<3200){say(lineOf('down',s),'warn',4.2);Snd.alert();if(!G.userTarget)G.target=s.k}}
   else if(k==='spawn')say(lineOf('spawn',s));else if(k==='lift'){if(G.target===s.k)G.userTarget=false;say(lineOf('lift',s))}
 }

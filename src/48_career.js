@@ -41,6 +41,7 @@ function paycheck(){ // called once when a career show ends
   for(const k in Career.sold)add('TV sale: '+Career.sold[k],SALES[k]);
   const sp=Career.sponsor;if(sp&&sp[3](Media.count))add(sp[0],sp[2]);
   for(const h of HIRES.slice(0,s.hires))add(h.n+'’s show',h.m);
+  Mods.run('pay',add,s);
   if(!L.length||L.reduce((a,l)=>a+l[1],0)<250)add('Gas money from Dot',100);
   let sum=L.reduce((a,l)=>a+l[1],0);const tow=Math.min(sum-50,(G.tows||0)*50);if(tow>0){L.push(['Tow truck',-tow]);sum-=tow}
   const extra=HIRES.slice(0,s.hires).reduce((a,h)=>a+h.h,0);
@@ -59,11 +60,11 @@ function goHub(){
   if(!Career.sponsor)Career.sponsor=offers()[0];
   $('hubShop').textContent=GEAR.some(g=>(s.gear[g.id]|0)<3&&priceOf(g,s.gear[g.id]|0)<=s.cash)?'Buy gear: '+money(s.cash):'Gear shop';
   $('hubSpon').innerHTML='<h3>Pick a sponsor for the next show</h3>'+offers().map((o,i)=>`<button class="sign" data-o="${i}" aria-pressed="${Career.sponsor===o}"><span><strong>${o[0]}</strong>Wants ${o[1]}</span><b>${money(o[2])}</b></button>`).join('');
-  $('hub').scrollTop=0;if(l&&(l.won||l.up)){Snd.win(5);l.up=l.won=false;save()}}
+  Mods.run('hub',s);$('hub').scrollTop=0;if(l&&(l.won||l.up)){Snd.win(5);l.up=l.won=false;save()}}
 function goShop(){G.mode='shop';show('shop');const s=Career.s;$('shopCash').textContent=money(s.cash);
   $('gear').innerHTML=GEAR.map((g,i)=>{const l=s.gear[g.id]|0,c=l<3?priceOf(g,l):0;return`<button class="sign item" data-g="${i}" ${l>2||s.cash<c?'disabled':''}><span><strong>${g.n}</strong>${g.d}<small>${l>2?g.f(l):g.f(l)+' → '+g.f(l+1)}</small></span><span class="pips">${[0,1,2].map(k=>`<i class="${k<l?'on':''}"></i>`).join('')}</span><b>${l>2?'Maxed':money(c)}</b></button>`}).join('');
-  $('team').innerHTML=HIRES.map((h,i)=>{const own=i<s.hires,can=i===s.hires&&s.cash>=h.c;return`<button class="sign item" data-h="${i}" ${can?'':'disabled'}><span><strong>${h.n}</strong>${h.d}<small>Every show: +${money(h.m)} and +${num(h.h)} hype</small></span><b>${own?'On your team':i>s.hires?'Sign the one above first':money(h.c)}</b></button>`}).join('')}
-function buy(kind,i){const s=Career.s;if(kind==='g'){const g=GEAR[i],l=s.gear[g.id]|0,c=priceOf(g,l);if(l>2||s.cash<c)return;s.cash-=c;s.gear[g.id]=l+1}else{const h=HIRES[i];if(i!==s.hires||s.cash<h.c)return;s.cash-=h.c;s.hires++}
+  $('team').innerHTML=HIRES.map((h,i)=>{const own=i<s.hires,can=i===s.hires&&s.cash>=h.c;return`<button class="sign item" data-h="${i}" ${can?'':'disabled'}><span><strong>${h.n}</strong>${h.d}<small>Every show: +${money(h.m)} and +${num(h.h)} hype</small></span><b>${own?'On your team':i>s.hires?'Sign the one above first':money(h.c)}</b></button>`}).join('');Mods.run('shop',Career.s)}
+function buy(kind,i){if(Mods.any('buy',kind,i))return;const s=Career.s;if(kind==='g'){const g=GEAR[i],l=s.gear[g.id]|0,c=priceOf(g,l);if(l>2||s.cash<c)return;s.cash-=c;s.gear[g.id]=l+1}else{const h=HIRES[i];if(i!==s.hires||s.cash<h.c)return;s.cash-=h.c;s.hires++}
   Snd.win(4);fitGear();save();const y=$('shop').scrollTop;goShop();$('shop').scrollTop=y}
 const careerOpen=i=>Career.on?i<=Career.s.tier:null;
 // with a good radar, call the touchdown before it happens

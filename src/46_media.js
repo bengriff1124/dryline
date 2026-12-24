@@ -106,4 +106,4 @@ function cutClip(){
   const avg=(c.sum||0)/Math.max(1,c.n);e.main=Object.assign({},e.main,{base:avg*.6+e.main.base*.4});
   const r=worth(e,'clip',(.45+.9*c.t/Media.CLIP_MAX)*(.3+.7*steady));if(steady>.92&&c.t>5){r.sum+=180;r.tags.push({t:'Rock steady',p:180,c:''})}if(c.t>=Media.CLIP_MAX-.1){r.sum+=120;r.tags.push({t:'Full length',p:120,c:''})}
   r.n=r.sum<200?1:r.sum<460?2:r.sum<850?3:r.sum<1450?4:5;const pts=finishScore(e,r,'clip',c.t);
-  deliver({title:(e.tors.length>1?'Double tornado':e.main.n),n:r.n,pts,tags:r.tags,line:lineOf(c.max>1?'twin':r.like>.85?'copy':r.n>3?'clip5':r.n>1?'clip3':'clip1'),clip:c.frames})}
+  deliver({title:(e.tors.length>1?'Double tornado':e.main.n),n:r.n,pts,tags:r.tags,line:lineOf(c.max>1?'twin':r.like>.85?'copy':r.n>3?'clip5':r.n>1?'clip3':'clip1'),clip:c.frames,e})}

@@ -32,6 +32,7 @@ function setCam(dt){
     if(K.sub&&storms[K.sub.k]===K.sub){subjPoint(K.sub,_v);a=Math.atan2(_v.x-ex,-(_v.z-ez));p=Math.atan2(_v.y-ey,Math.hypot(_v.x-ex,_v.z-ez))}
     const th=Math.tan(cam.fov/114.6);a+=K.ox;p=cl(p+K.oy,-.5,1.25)-Math.atan((H/2-K.fr.cy)/(H/2)*th);const sh=calm?0:.0012+cl(1-(k.near||999)/260)*.005;cam.rotation.set(p+wob(K.t,1)*sh,-a+wob(K.t*.9,5)*sh,wob(K.t*.7,3)*sh*.8,'YXZ')}
   else if(G.mode==='title'||G.mode==='days'){const t=calm?0:Math.sin(K.t*.18)*.05;const a=k.yaw+t,sx=Math.sin(a),sz=-Math.cos(a);cam.fov=pt?72:46;cam.position.set(k.x-sx*9-sz*3.2,k.y+1.7,k.z-sz*9+sx*3.2);cam.position.y=Math.max(cam.position.y,hgt(cam.position.x,cam.position.z)+.9);cam.rotation.set(pt?.03:.1,-(k.yaw-(pt?.30:.17)+t*.5),0,'YXZ')}
+  else if(Mods.any('cam',dt,pt)){}
   else if(G.mode==='garage')garageCam(dt,pt);
   else if(G.mode==='crew'){const a=-.62+(calm?0:Math.sin(K.t*.3)*.3),rr=pt?10.5:8.6;cam.fov=pt?70:42;cam.position.set(k.x+Math.sin(a)*rr,k.y+2.3,k.z+Math.cos(a)*rr);const L=Math.atan2(k.x-cam.position.x+(pt?0:3.1),-(k.z-cam.position.z));cam.rotation.set(pt?-.3:-.2,-L,0,'YXZ')}
   else{ // chase view: low and close behind the rig, wider as it speeds up
@@ -59,13 +60,14 @@ function snap(){
   if(!e.main){G.streak=0;Media.photo=2;Snd.bad();return deliver({title:'',n:0,pts:0,tags:[{t:'No storm',p:0,c:'dull'}],line:lineOf('none')})}
   Media.photo=Media.PHOTO_WAIT;const r=worth(e,'photo'),pts=finishScore(e,r,'photo');
   const cp=document.createElement('canvas');cp.width=480;cp.height=300;cp.getContext('2d').drawImage(c,0,0,480,300);
-  deliver({title:e.tors.length>1?'Double tornado':e.main.n,n:r.n,pts,tags:r.tags,still:cp,line:lineOf(e.tors.length>1&&Media.count.two<3?'twin':r.like>.85?'copy':r.like<.24&&r.n>2&&Media.log.length>2?'fresh':'s'+r.n)})}
+  deliver({title:e.tors.length>1?'Double tornado':e.main.n,n:r.n,pts,tags:r.tags,still:cp,e,line:lineOf(e.tors.length>1&&Media.count.two<3?'twin':r.like>.85?'copy':r.like<.24&&r.n>2&&Media.log.length>2?'fresh':'s'+r.n)})}
 // put a photo or clip on the air: the print, its stars and chips, and Dot's reaction
 function deliver(o){
+  Mods.run('deliver',o); // may change o.pts, o.tags, o.line, o.n, or add o.extra (HTML shown under the chips)
   hype(o.pts);Snd.win(o.n);
   if(o.n){const s={c:o.still,n:o.n,pts:o.pts,t:o.title};if(o.clip){s.c=document.createElement('canvas');s.c.width=288;s.c.height=180;s.f=o.clip;const old=G.shots.filter(q=>q.f);if(old.length>3){old[0].c.getContext('2d').drawImage(old[0].f[old[0].f.length>>1],0,0);old[0].f=null;old[0].wasClip=1}}G.shots.push(s)}
   K.clip=o.clip||null;$('air').classList.toggle('clip',!!o.clip);if(o.clip)playClip($('ph'),o.clip);
-  $('phS').innerHTML=stars(o.n);$('phH').textContent='+'+o.pts.toLocaleString('en-US')+' hype';$('phT').innerHTML=chipRow(o.tags)||'<li class="sign dull">Nothing in the frame</li>';$('phF').innerHTML=DOT;$('phL').textContent=o.line;
+  $('phS').innerHTML=stars(o.n);$('phH').textContent='+'+o.pts.toLocaleString('en-US')+' hype';$('phT').innerHTML=chipRow(o.tags)||'<li class="sign dull">Nothing in the frame</li>';$('phF').innerHTML=DOT;$('phL').textContent=o.line;$('phX').innerHTML=o.extra||'';
   $('air').classList.add('on');G.mode='air';K.air=performance.now();K.airFor=o.clip?6200:o.tags.length>4?4800:3800}
 const playClip=(c,f)=>c.getContext('2d').drawImage(f[Math.floor(performance.now()/150)%f.length],0,0,c.width,c.height);
 function endAir(now){if(G.mode!=='air'||now!==true&&performance.now()-K.air<450)return;$('air').classList.remove('on');G.mode='cam';closeCam();msg.t=0}
@@ -119,12 +121,12 @@ function drawRing(){if(K.ring===K.zoom)return;K.ring=K.zoom;const c=$('ring'),w=
   x.textAlign='center';x.textBaseline='middle';const mm=lensMM(zoomFov(K.zoom));let last=-99;for(const f of[15,20,28,35,50,70,100,135,200,300]){const z=mmZoom(f);if(z<-.005||z>1.005)continue;const a=at(z);if(a-last<33||a<14||a>w-14)continue;last=a;const near=Math.abs(Math.log(mm/f))<.12;x.font='700 14px B612,Overpass,Arial,sans-serif';x.fillStyle=near?'#ffc94a':'#eef2f0';x.globalAlpha=near?1:.55+.45*cl(Math.cos(Math.asin(cl((a-w/2)/R,-1,1)))*1.2);x.fillText(f,a,11.5);x.fillRect(a-.75,20,1.5,6);x.globalAlpha=1}
   x.fillStyle='#000a';x.fillRect(X-3.5,y0,7,y1-y0);x.fillStyle='#ff9d1e';x.fillRect(X-2,y0-3,4,y1-y0+1);x.fillStyle='#ffd79a';x.fillRect(X-2,y0-3,1.2,y1-y0+1)}
 function step(dt){ // dt is real time
-  K.t+=dt;const slow={cam:.13,air:.03,radar:.05,pause:0,end:.15}[G.mode]??1;const d=dt*slow;U.uT.value+=G.on?d:dt;
+  K.t+=dt;const slow={cam:.13,air:.03,radar:.05,pause:0,end:.15,...Mods.slow}[G.mode]??1;const d=dt*slow;U.uT.value+=G.on?d:dt;
   for(const b of bolts)if(b.t>0){b.t-=d+(G.on?0:0);if(!G.on)b.t-=dt;b.m.material.opacity=cl(b.t/b.life*1.6)*(calm?1:.65+.35*Math.sin(b.t*70));if(b.t<=0)b.m.visible=false}
   U.uFl.value.w*=Math.exp(-(G.on?d:dt)*5);
   if(G.on&&d>0){
     G.t+=d;G.streakT-=d;for(let n=Math.max(1,Math.ceil(d/.022)),i=0;i<n;i++)stepCar(d/n);if(P0.tow){P0.tow=0;toRoad()}
-    for(const s of[...storms])if(s)stepStorm(s,d,P0.x,P0.z);stepSky(d);stepTraffic(d);stepParts(d);stepClip(d);
+    for(const s of[...storms])if(s)stepStorm(s,d,P0.x,P0.z);stepSky(d);Mods.run('step',d);stepTraffic(d);stepParts(d);stepClip(d);
     if(Math.hypot(P0.x-built.x,P0.z-built.z)>150)populate(P0.x,P0.z);spinners(d);
     pT-=d;if(pT<0){pT=.25;plan();touchdownCall()}stepMsg(G.mode==='drive'?dt:d);
     if(G.len-G.t<60&&!G.late){G.late=1;say(lineOf('late'),'warn')}
@@ -132,7 +134,7 @@ function step(dt){ // dt is real time
   }else if(!G.on){spinners(dt);stepParts(dt);K.zap=(K.zap??2)-dt;if(K.zap<0){K.zap=rnd(3,7);const s=storms[0];if(s)strike(s.x+rnd(120,620),s.z-rnd(60,420),true)}}
   let core=0;if(G.on)core=P0.core||0;K.rain=mix(K.rain||0,cl(core*1.15),1-Math.exp(-dt*3));
   setCam(dt);
-  if(G.mode==='drive')hud(dt);
+  if(G.mode==='drive'){hud(dt);Mods.run('hud',dt)}Mods.run('tick',dt);
   if(G.mode==='cam'){drawRing();qT-=dt;if(qT<0){qT=.09;const e=readFrame(K.fr),m=e.main,like=m?likeness(e,'photo'):0,v=m?m.base*(1-.9*Math.pow(like,1.5))+e.items.reduce((q,i)=>q+i.p*[1,.5,.22,.08][Math.min(Media.count[i.key]||0,3)],0):0,n=!m?0:v<140?1:v<340?2:v<680?3:v<1200?4:5;
     $('q').style.setProperty('--q',m?cl(.04+v/1500).toFixed(3):.04);camReadout(m||{k:'none',D:0});$('qT').textContent=['No storm','Weak','Okay','Good','Great','Wow'][n];$('subj').textContent=m?(e.tors.length>1?'Double tornado':m.n)+(m.D?', '+mi(m.D):''):'No storm in the frame';
     $('hint').textContent=!m?'Drag to find the storm':like>.8?'You already sent this one':m.fill<.5?'Zoom in a little':m.fill>1.3?'Zoom out a little':m.q<.8?'Center it':e.items.some(i=>!Media.count[i.key])?'Something new in the frame':'Hold it there'}}
@@ -181,13 +183,14 @@ function begin(day){
   Snd.init();G.runs=((G.runs||0)+1+(Math.random()*9|0))%11;place(day,Math.random()*4|0);setRig();Object.assign(G,{on:true,mode:'drive',t:0,hype:0,streak:0,streakT:0,ask:null,askN:0,shots:[],target:0,userTarget:false,late:0,tows:0});Career.sold={};msg={t:0,q:[]};Media.reset();$('rec').classList.remove('on');
   G.target=layout(DAYS[day].storms);
   K.yaw=P0.yaw;K.fov=74;K.rain=0;newAsk();$('pop').className='';say(lineOf('start'),'talk',3.2);if(Career.on&&Career.sponsor)msg.q.push({txt:`${Career.sponsor[0]} pays ${money(Career.sponsor[2])} for ${Career.sponsor[1]}.`,cls:'talk',d:4});if(!SAVE.tips4){SAVE.tips4=1;const kb=matchMedia('(hover:hover) and (pointer:fine)').matches,tip=(txt,d=4.6)=>msg.q.push({txt,cls:'talk',d});tip(kb?'Hold the up arrow to go, and use left and right to turn. The rig holds its lane.':'Hold Go to drive, and slide your left thumb to turn. The rig holds its lane.');tip(kb?'Follow the yellow arrows. Press C for a photo, V to roll video.':'Follow the yellow arrows. Tap the camera for a photo, or Video to roll a clip.');tip('Two of the same picture is worth nothing to me. Show me something new.')}
-  if(!SAVE.tips3){SAVE.tips3=1;msg.q.push({txt:matchMedia('(hover:hover) and (pointer:fine)').matches?'Hold Space to drift or brake. Double-tap it to park.':'Hold Drift to slide or brake. Double-tap it to park.',cls:'talk',d:4.6})}P0.vx=Math.sin(P0.yaw)*12;P0.vz=-Math.cos(P0.yaw)*12;show('');$('air').classList.remove('on');$('cam').classList.remove('on');$('hud').classList.add('on');rig.visible=true;P0.road=null;plan();save()}
+  if(!SAVE.tips3){SAVE.tips3=1;msg.q.push({txt:matchMedia('(hover:hover) and (pointer:fine)').matches?'Hold Space to drift or brake. Double-tap it to park.':'Hold Drift to slide or brake. Double-tap it to park.',cls:'talk',d:4.6})}P0.vx=Math.sin(P0.yaw)*12;P0.vz=-Math.cos(P0.yaw)*12;show('');$('air').classList.remove('on');$('cam').classList.remove('on');$('hud').classList.add('on');rig.visible=true;P0.road=null;plan();save();Mods.run('begin',day)}
 function finish(){
+  Mods.run('finish'); // before scores are saved: last chance to change G.hype
   G.mode='end';const g=DAYS[G.day].goal,n=g.filter(v=>G.hype>=v).length,b=SAVE.best[G.day],r0=rankOf(SAVE.hype);SAVE.hype+=G.hype;if(!b||G.hype>b.h)SAVE.best[G.day]={h:G.hype,s:Math.max(n,b?b.s:0)};save();const r1=rankOf(SAVE.hype);if(Career.on)paycheck();
   $('hud').classList.remove('on');$('endH').textContent=r1!==r0&&!Career.on?'New rank: '+r1:['Tough day out there','Dot liked that','Dot loved that','Dot can’t stop talking about it'][n];$('endN').textContent=G.hype.toLocaleString('en-US');$('endS').innerHTML=stars(n,3);$('endF').innerHTML=DOT;
   $('endL').textContent=!G.shots.length?'No photos? Tap the yellow camera when it pulses, honey. That’s the job.':n===0?`${(g[0]-G.hype).toLocaleString('en-US')} more hype earns a star. Get closer and fill the frame.`:n<3?`Great show. ${g[n].toLocaleString('en-US')} hype gets you the next star.`:'Best show we have ever done. I mean that.';
   const L=[...G.shots].sort((a,b)=>b.pts-a.pts).slice(0,10);$('reel').style.display=L.length?'':'none';$('rP').style.display=$('rN').style.display=L.length>1?'':'none';$('reel').replaceChildren(...L.map(s=>{const f=document.createElement('figure'),q=document.createElement('div'),p=document.createElement('span'),c=document.createElement('p');f.className='print';q.className='paper';p.className='gloss';c.className='cap';p.append(s.c);c.innerHTML=`<span>${s.t}</span><span>+${s.pts.toLocaleString('en-US')}</span>`;q.append(p,c);f.append(q);return f}));$('reel').scrollLeft=0;
-  const nx=G.day+1<DAYS.length&&open_(G.day+1);$('bAgain').textContent=nx&&n?'Next day':'Chase again';G.next=nx&&n?G.day+1:G.day;if(Career.on)$('bAgain').textContent=`See your pay: ${money(Career.s.last.sum)}`;$('bCrew').hidden=Career.on;show('end');Snd.win(n+2)}
+  const nx=G.day+1<DAYS.length&&open_(G.day+1);$('bAgain').textContent=nx&&n?'Next day':'Chase again';G.next=nx&&n?G.day+1:G.day;if(Career.on)$('bAgain').textContent=`See your pay: ${money(Career.s.last.sum)}`;$('bCrew').hidden=Career.on;show('end');Snd.win(n+2);Mods.run('ended',n)}
 let cellKey='';
 function cells(){const l=storms.filter(Boolean).map(s=>({s,D:Math.hypot(s.x-P0.x,s.z-P0.z)})).sort((a,b)=>a.D-b.D),k=l.map(o=>o.s.id+stText(o.s)+mi(o.D)).join()+G.target;if(k===cellKey)return;cellKey=k;$('cells').innerHTML=l.map(({s,D})=>`<button class="sign" data-k="${s.k}" aria-pressed="${G.target===s.k}"><em>${s.id[0]}</em><span>${s.id}: ${stText(s)}</span><span>${mi(D)}</span></button>`).join('')}
 function openRadar(){if(G.mode!=='drive'||Media.rec)return;G.mode='radar';cellKey='';show('radar');cells();rT=0;Snd.tick2()}
@@ -207,10 +210,10 @@ addEventListener('click',e=>{if(e.detail===0)return; // keyboard or script
 const tap=(id,f)=>$(id).addEventListener('click',f);
 const padDot=v=>{const p=$('pad');p.lastElementChild.style.transform=`translateX(${v*p.clientWidth*.235}px)`};
 if(!noGL){
-  tap('bStart',()=>{Career.on=false;goCrew()});tap('bCareer',()=>{Career.on=true;SAVE.career?goHub():goCrew()});tap('hubGo',()=>{fitGear();goDays()});tap('hubShop',goShop);tap('hubCrew',goCrew);tap('hubRig',()=>goGarage('hub'));tap('bRig',()=>goGarage('crew'));initGarage();tap('hubX',()=>{poster();title()});tap('shopX',goHub);
+  tap('bStart',()=>{Career.on=false;goCrew()});tap('bCareer',()=>{Career.on=true;SAVE.career?goHub():goCrew()});tap('hubGo',()=>{fitGear();goDays()});tap('hubShop',goShop);tap('hubCrew',goCrew);tap('hubRig',()=>goGarage('hub'));tap('bRig',()=>goGarage('crew'));initGarage();Mods.run('init');tap('hubX',()=>{poster();title()});tap('shopX',goHub);
   $('hubSpon').addEventListener('click',e=>{const b=e.target.closest('button');if(b){Career.sponsor=offers()[+b.dataset.o];for(const q of $('hubSpon').querySelectorAll('button'))q.setAttribute('aria-pressed',q===b);Snd.tick2()}});$('shop').addEventListener('click',e=>{const b=e.target.closest('.item');if(b&&!b.disabled)b.dataset.g!==undefined?buy('g',+b.dataset.g):buy('h',+b.dataset.h)});
   tap('bBack1',()=>{if(Career.on&&SAVE.career)goHub();else{poster();title()}});tap('bBack2',()=>Career.on?goHub():goCrew());tap('bPrev',()=>turn(-1));tap('bNext',()=>turn(1));tap('bPick',()=>{save();Career.on?goHub():goDays()});
-  $('dayList').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled)begin(+b.dataset.d)});
+  $('dayList').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled&&!Mods.any('pick',+b.dataset.d))begin(+b.dataset.d)});
   tap('bRadar',openRadar);tap('bRX',closeRadar);tap('mRef',()=>vel(false));tap('mVel',()=>vel(true));const vel=v=>{G.vel=v;$('mRef').setAttribute('aria-pressed',!v);$('mVel').setAttribute('aria-pressed',v);rT=0};
   $('cells').addEventListener('click',e=>{const b=e.target.closest('button');if(b){G.target=+b.dataset.k;G.userTarget=true;G.tcy=storms[G.target].cy;Snd.tick2();plan();rT=0}});
   tap('bPause',()=>park(true));tap('bRes',()=>park(false));tap('bSnd',()=>{G.snd=!G.snd;save();$('bSnd').textContent='Sound: '+(G.snd?'on':'off')});tap('bMus',()=>{G.mus=!G.mus;save();$('bMus').textContent='Music: '+(G.mus?'on':'off')});tap('bQuit',()=>Career.on?finish():goCrew());
@@ -233,7 +236,7 @@ if(!noGL){
   $('zoom').addEventListener('input',e=>{K.zoom=e.target.value/100});$('zoom').addEventListener('pointerup',e=>e.target.blur());
   let swipe=0;cv.addEventListener('wheel',e=>{e.preventDefault();const n=e.timeStamp;if(e.ctrlKey)return setZoom(K.zoom-e.deltaY*.006);if(e.deltaMode===0&&(e.deltaX||e.deltaY%1||Math.abs(e.deltaY)<40))swipe=n+400;if(n<swipe){swipe=n+400;aim(-e.deltaX,-e.deltaY)}else setZoom(K.zoom-Math.sign(e.deltaY)*.05)},{passive:false});
   const KEY={ArrowLeft:'l',a:'l',ArrowRight:'r',d:'r',' ':'drift',ArrowDown:'drift',s:'drift',ArrowUp:'go',w:'go'};
-  addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key,m=G.mode;if(m==='drive'){if(KEY[k]){if(document.activeElement)document.activeElement.blur();if(KEY[k]!=='drift')inp[KEY[k]]=1;else if(!e.repeat)brakeDown(e.timeStamp);if(KEY[k]==='go')setPark(0);e.preventDefault()}else if(e.repeat)return;else if(k==='c')openCam();else if(k==='v')rollClip();else if(k==='r')openRadar();else if(k==='p'||k==='Escape')park(true)}
+  addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key,m=G.mode;if(!(e.target.matches&&e.target.matches('input[type=text],input:not([type]),textarea'))&&Mods.any('key',k,e,m)){e.preventDefault();return}if(m==='drive'){if(KEY[k]){if(document.activeElement)document.activeElement.blur();if(KEY[k]!=='drift')inp[KEY[k]]=1;else if(!e.repeat)brakeDown(e.timeStamp);if(KEY[k]==='go')setPark(0);e.preventDefault()}else if(e.repeat)return;else if(k==='c')openCam();else if(k==='v')rollClip();else if(k==='r')openRadar();else if(k==='p'||k==='Escape')park(true)}
     else if(m==='cam'){if(k.startsWith('Arrow')){e.preventDefault();$('zoom').blur()}const s=cam.fov/57.3*.05;if(k==='ArrowLeft')K.ox-=s;else if(k==='ArrowRight')K.ox+=s;else if(k==='ArrowUp')K.oy+=s;else if(k==='ArrowDown')K.oy-=s;else if(k==='+'||k==='=')setZoom(K.zoom+.05);else if(k==='-')setZoom(K.zoom-.05);else if((k===' '||k==='c')&&!e.repeat){e.preventDefault();snap()}else if(k==='Escape')closeCam()}
     else if(m==='air'&&!e.repeat)endAir();else if(m==='radar'&&(k==='r'||k==='Escape'))closeRadar();else if(m==='pause'&&(k==='p'||k==='Escape'))park(false);else if(m==='garage'){if(e.target.id!=='gPlate')garageKey(k,e)}else if(m==='crew'){if(k==='ArrowLeft')turn(-1);if(k==='ArrowRight')turn(1)}});
   addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(KEY[k])inp[KEY[k]]=0});
@@ -248,7 +251,7 @@ if(!noGL){
   const frame=t=>{if(!window.dryStop){const dt=Math.min(.05,(t-last)/1000||.016),raw=t-last;last=t;step(dt);if(G.mode!=='pause')render();
       // drop the resolution a notch if the phone is struggling
       if(raw>24&&raw<200)slowF++;else if(raw<20)slowF=Math.max(0,slowF-1);if((SAVE.gfx||'auto')==='auto'&&slowF>45&&(Q.tier>0||K.dpr>1.05)){slowF=-60;if(K.dpr>1.3)K.dpr*=.82;else if(Q.tier>0)setTier(Q.tier-1);else K.dpr*=.88;SAVE.tier=Q.tier;SAVE.dpr=K.dpr;save();resize()}}requestAnimationFrame(frame)};
-  window.dryline={goGarage,garageTab,setLook,GARAGE,RigKit,layout,G,fitGear,Career,SAVE,goHub,goShop,buy,GEAR,HIRES,priceOf,power,place5,paycheck,readFrame,P0,K,U,storms,inp,step,render,begin,openCam,snap,endAir,rollClip,Media,finish,title,goCrew,goDays,route,touch,openRadar,closeRadar,cars,turn,resize,setTier,Q,Post,Env,scene,cam,R,strike,place,populate,poster,setRig,roadAt,rx,rz,hgt,cross,SLOT,LOOK,T,marks:()=>marks,get rig(){return rig}};
+  window.dryline={Mods,radio,goGarage,garageTab,setLook,GARAGE,RigKit,layout,G,fitGear,Career,SAVE,goHub,goShop,buy,GEAR,HIRES,priceOf,power,place5,paycheck,readFrame,P0,K,U,storms,inp,step,render,begin,openCam,snap,endAir,rollClip,Media,finish,title,goCrew,goDays,route,touch,openRadar,closeRadar,cars,turn,resize,setTier,Q,Post,Env,scene,cam,R,strike,place,populate,poster,setRig,roadAt,rx,rz,hgt,cross,SLOT,LOOK,T,marks:()=>marks,get rig(){return rig}};
   requestAnimationFrame(frame);
 }
 </script>

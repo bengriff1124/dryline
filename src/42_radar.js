@@ -57,6 +57,7 @@ function drawRadar(cv,range,big){
     else if((big||me)&&!tr){x.beginPath();x.arc(a,b,w*.8,0,7);x.lineWidth=4*u;x.strokeStyle='#0a0d0e';x.stroke();x.lineWidth=2*u;x.strokeStyle='#fff';x.stroke()}
     if(me&&!off){const q=(big?19:12)*u,g=q*.6;x.beginPath();for(const[i,j]of[[-1,-1],[1,-1],[1,1],[-1,1]]){x.moveTo(a+i*q,b+j*g);x.lineTo(a+i*q,b+j*q);x.lineTo(a+i*g,b+j*q)}x.lineWidth=3.6*u;x.strokeStyle='#0a0d0e';x.stroke();x.lineWidth=2*u;x.strokeStyle='#ffc61a';x.stroke()}
     if(big){const X=cl(a+(tr?10*u:0),30*u,N-30*u),Y=b+(b>N-74*u||b<cy&&b>cy-52*u&&Math.abs(a-c)<46*u?-32:30)*u;plate(s.id,X,Y,me?'#ffc61a':'#0a0d0ee0',me?'#14191b':'#fff');if(tr)tri(X-27*u,Y,7*u)}}
+  Mods.run('radar',x,pt,big,u,N);
   // the rig
   x.beginPath();const w=u*(big?1.1:.95);x.moveTo(c,cy-9*w);x.lineTo(c+7*w,cy+8*w);x.lineTo(c,cy+4.5*w);x.lineTo(c-7*w,cy+8*w);x.closePath();x.lineWidth=3.4*u;x.strokeStyle='#0a0d0e';x.stroke();x.fillStyle='#fff';x.fill();
   if(big){ // colour scale

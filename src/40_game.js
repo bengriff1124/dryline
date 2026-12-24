@@ -57,7 +57,7 @@ function place(day,way=0){ // way: 0 east, 1 west, 2 north, 3 south
   const d=DAYS[day];G.day=day;AMP=d.amp;U.uAmp.value=AMP;Roads.load(day);
   const o=Roads.start(way,(G.runs|0)+day*3),X=o.ax==='x',dir=X?(way%2?-1:1):way===3||way===1?1:-1;P0.x=X?o.t:rx(o.k,o.t)-4*dir;P0.z=X?rz(o.k,o.t)+4*dir:o.t;P0.yaw=Roads.yaw(o.ax,o.k,o.t,dir);Object.assign(P0,{park:0,tn:null,cap:1e9,braking:0,hold:0,calm:0,rough:0,bump:0,inDitch:0,sp:0,vx:0,vz:0,steer:0,hp:1,roll:0,pitch:0,air:0,drift:0,shopT:0,tw:0});P0.y=hgt(P0.x,P0.z);P0.endCap=1e9;P0.pref=null;
   applyLook(day);
-  storms.length=0;for(let k=0;k<3;k++)storms[k]=null;gone.clear();populate(P0.x,P0.z);cars.forEach(c=>scene.remove(c.m));cars=[];
+  storms.length=0;for(let k=0;k<3;k++)storms[k]=null;gone.clear();populate(P0.x,P0.z);cars.forEach(c=>scene.remove(c.m));cars.length=0;
 }
 function setRig(){if(rig)scene.remove(rig);rig=makeRig(crew().id)}
 // ----- tyres and steering -----
@@ -145,7 +145,7 @@ function stepCar(dt){
     if(D<w*(c.arm>.6?.62:.95)+3&&t.str>.5){k.air=2.6;k.tor=t;k.ta=Math.atan2(k.z-t.z,k.x-t.x);k.tr=D;say(lineOf('toss'),'warn');Snd.crash(1);hurt(.35*(1-c.arm*.5));k.park=0;return}}
   k.x+=k.vx*dt;k.z+=k.vz*dt;k.sp=f;k.slip=l;
   // water slows the rig down; deep water turns it back to the shore
-  if(!on&&Roads.gap(k.x,k.z)<-1){const g=Roads.gap(k.x,k.z),q=Math.exp(-dt*(g<-9?2.6:1.1));k.vx*=q;k.vz*=q;k.rough=1;if(g<-9){const a=Roads.gap(k.x+22,k.z)-Roads.gap(k.x-22,k.z),b=Roads.gap(k.x,k.z+22)-Roads.gap(k.x,k.z-22),L=Math.hypot(a,b)||1;k.vx+=a/L*24*dt;k.vz+=b/L*24*dt;if(!k.wade){k.wade=1;pop('Too deep')}}}else if(on)k.wade=0;
+  if(!on&&Roads.gap(k.x,k.z)<-1){const g=Roads.gap(k.x,k.z),q=Math.exp(-dt*(g<-9?2.6:1.1));k.vx*=q;k.vz*=q;k.rough=1;if(g<-9){if(!k.wade){const a=Roads.gap(k.x+22,k.z)-Roads.gap(k.x-22,k.z),b=Roads.gap(k.x,k.z+22)-Roads.gap(k.x,k.z-22),L=Math.hypot(a,b);k.wade=L>.5?[a/L,b/L]:[-Math.sin(k.yaw),Math.cos(k.yaw)];pop('Too deep')}k.vx+=k.wade[0]*32*dt;k.vz+=k.wade[1]*32*dt}}else k.wade=0;
   // things you can hit
   for(const o of solids){const dx=k.x-o.x,dz=k.z-o.z,q=o.r+1.3;if(dx*dx+dz*dz<q*q){
     if(o.t==='bale'){gone.add(o.id);o.r=-9;for(let i=0;i<14;i++)puff(o.x,hgt(o.x,o.z)+1.2,o.z,k.vx*.6+rnd(-7,7),rnd(3,9),k.vz*.6+rnd(-7,7),.5,2,rnd(.5,1.1),'#d2ad5c',.9);k.vx*=.86;k.vz*=.86;Snd.crash(.4);hurt(.015);populate(k.x,k.z);break}
@@ -206,7 +206,7 @@ function plan(){
   const c=s.tor||s,D=Math.hypot(c.x-P0.x,c.z-P0.z);route.d=D;const eta=cl(D/48,0,40)*s.v,tx=c.x+s.vx*eta,tz=c.z+s.vz*eta;
   if(D<330)return;
   const way=Roads.find(P0.road||roadAt(P0.x,P0.z,P0.yaw),P0.x,P0.z,tx,tz,Math.abs(P0.sp));if(!way)return;
-  const legs=way.legs;route.turn=way.turn&&(way.turn.k==='u'||legs[1]&&Math.abs(legs[1][3]-legs[1][2])>20)?way.turn:null;
+  const legs=way.legs;route.nodes=way.nodes;route.turn=way.turn&&(way.turn.k==='u'||legs[1]&&Math.abs(legs[1][3]-legs[1][2])>20)?way.turn:null;
   let left=CN;for(const l of legs){const q=Math.sign(l[3]-l[2])||1;let t=q>0?Math.ceil((l[2]+(l===legs[0]?14:4))/17)*17:Math.floor((l[2]-(l===legs[0]?14:4))/17)*17;for(;(l[3]-t)*q>5&&left>0;t+=17*q,left--){if(l[0]==='x')route.pts.push([t,rz(l[1],t),Roads.yaw('x',l[1],t,q)]);else route.pts.push([rx(l[1],t),t,Roads.yaw('z',l[1],t,q)])}if(left<=0)break}
 }
 function drawRoute(){const n=G.mode==='drive'?route.pts.length:0;for(let i=0;i<n;i++){const p=route.pts[i],D=Math.hypot(p[0]-P0.x,p[1]-P0.z);_e.set(0,-p[2],0);const s=.8+.22*Math.sin(U.uT.value*7-i*.8);_m.compose(_v.set(p[0],hgt(p[0],p[1])+.16+D*.0022,p[1]),_q.setFromEuler(_e),_s.set(s,1,s));chev.setMatrixAt(i,_m)}chev.count=n;chev.instanceMatrix.needsUpdate=true}

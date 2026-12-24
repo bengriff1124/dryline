@@ -8,7 +8,7 @@
 //   e[i][j] class of row i between crossings j and j+1, s[i][j] class of column j between crossings i and i+1 (strings of digits)
 //   oz, ox offsets of the row and the column at crossing i*nx+j in metres; mz, mx their slopes; we, ws {i*nx+j: share of the stretch an S-bend takes}
 //   names [{t:'Quail Road'} or {t:'Highway 28', r:'28', k:'us'|'st'|'co'}]; ne, ns: name number of each stretch (0 none)
-//   creeks [{n, w: half width, p:[x,z,...]}], lakes [{n, p}], rail [{n, p}], towns [{n, pop, i, j}] (the section south-east of a crossing), woods [[i,j]]
+//   creeks [{n, w: half width, p:[x,z,...]}], lakes [{n, p}], rail [{n, p}], towns [{n, pop, i, j}] (the section south-east of a crossing), woods, grass [[i,j]], rows of trees [{p}]
 const Roads=(()=>{
   const N=1024,FAR=99;               // the land features live in one N x N texture, 13 m a texel for 32 sections
   let M=null,nx=1,nz=1,RE,RS,ND,CE,CS,CX,CZ,ORD,hiE,hiS,altA=new Float32Array(1),gapA=new Float32Array(1),iu=0,iv=0,X=[],stations=null;
@@ -75,7 +75,7 @@ const Roads=(()=>{
   // small-town streets: 70 m blocks, south-east of the main crossing
   const TB=70,TW=286,TH=216;
   const townAt=(x,z)=>{let r=null;near(M.towns,x,z,700,(o,X0,Z0)=>{if(x>X0-10&&x<X0+S&&z>Z0-10&&z<Z0+S)r={o,x:X0,z:Z0}});return r};
-  let cells=new Map();const cellThing=(cx,cz)=>cells.get(id(cz,cx)); // a town {n,...}, or 1 for a wood
+  let cells=new Map();const cellThing=(cx,cz)=>cells.get(id(cz,cx)); // a town {n,...}, 1 for a wood, 2 for open grass
   const street=(x,z)=>{if(!M.towns.length)return false;const t=townAt(x,z);if(!t)return false;const a=x-t.x,b=z-t.z;if(a<0||b<0||a>TW||b>TH)return false;const m=q=>Math.abs((q+TB/2)%TB-TB/2)<3.6;return a>30&&m(a)||b>30&&m(b)};
   function features(){
     const W=nx*S,H=nz*S,sx=W/N,sz=H/N,tex=new Uint16Array(T4),hf=T.DataUtils.toHalfFloat,F=hf(FAR);for(let i=0;i<T4;i++)tex[i]=(i&3)===3?0:F;
@@ -99,7 +99,7 @@ const Roads=(()=>{
   // ----- take a map into use -----
   const flat=(a,n)=>{const o=new Float32Array(n);if(a)for(let i=0;i<n;i++)o[i]=a[i]||0;return o};
   function load(day){
-    const own=window.DRY_MAPS&&window.DRY_MAPS[day],m=own||MadeUp.map(day);if(M===m)return M;M=m;nx=M.nx;nz=M.nz;const n=nx*nz;for(const k of['creeks','lakes','rail','towns','woods'])M[k]=M[k]||[];M.names=M.names||[null];
+    const own=window.DRY_MAPS&&window.DRY_MAPS[day],m=own||MadeUp.map(day);if(M===m)return M;M=m;nx=M.nx;nz=M.nz;const n=nx*nz;for(const k of['creeks','lakes','rail','towns','woods','grass','rows'])M[k]=M[k]||[];M.names=M.names||[null];
     CE=new Uint8Array(n);CS=new Uint8Array(n);RE=new Float32Array(n*4);RS=new Float32Array(n*4);CX=new Float32Array(n);CZ=new Float32Array(n);
     const oz=flat(M.oz,n),ox=flat(M.ox,n),mz=flat(M.mz,n),mx=flat(M.mx,n);
     for(let i=0;i<nz;i++)for(let j=0;j<nx;j++){const q=i*nx+j,o=q*4,E=i*nx+(j+1)%nx,D=((i+1)%nz)*nx+j,we=M.we&&M.we[q],ws=M.ws&&M.ws[q];CE[q]=+M.e[i][j];CS[q]=+M.s[i][j];
@@ -110,15 +110,16 @@ const Roads=(()=>{
       while(st.length){const[i,j]=st.shift(),q=id(i,j);if(ORD[q]<1e6)continue;ORD[q]=o++;for(let d=0;d<4;d++)if(exit(i,j,d)){const a=i+DI[d],b=j+DJ[d],e=id(a,b);if(ORD[e]===1e6&&--deg[e]===1)st.push([w_(a,nz),w_(b,nx)])}}}
     hiE=new Set();hiS=new Set();for(let i=0;i<nz;i++)for(let j=0;j<nx;j++){if(CE[i*nx+j]>3)hiE.add(i);if(CS[i*nx+j]>3)hiS.add(j)}
     const tex=features();for(const t of['creeks','rail'])for(const c of M[t]){let x=0,z=0;c.x=c.p[0];c.z=c.p[1]}
-    X=[...meets(M.creeks,'creek'),...meets(M.rail,'rail')];cells=new Map(M.woods.map(o=>[id(...o),1]));for(const t of M.towns){const c=cross(t.i,t.j);t.x=c.x;t.z=c.z;cells.set(id(t.i,t.j),t)}
+    X=[...meets(M.creeks,'creek'),...meets(M.rail,'rail')];cells=new Map([...M.grass.map(o=>[id(...o),2]),...M.woods.map(o=>[id(...o),1])]);for(const t of M.towns){const c=cross(t.i,t.j);t.x=c.x;t.z=c.z;cells.set(id(t.i,t.j),t)}
     // every point of the creeks and rails, for the trees, reeds and track pieces near the player
-    api.creekPts=[];api.railPts=[];for(const[l,o]of[[M.creeks,api.creekPts],[M.rail,api.railPts]])l.forEach((c,ci)=>{for(let q=0;q+3<c.p.length;q+=2)o.push({x:c.p[q],z:c.p[q+1],x1:c.p[q+2],z1:c.p[q+3],w:c.w||0,id:ci*4096+q})});
+    api.creekPts=[];api.railPts=[];api.rowPts=[];for(const[l,o]of[[M.creeks,api.creekPts],[M.rail,api.railPts],[M.rows,api.rowPts]])l.forEach((c,ci)=>{for(let q=0;q+3<c.p.length;q+=2)o.push({x:c.p[q],z:c.p[q+1],x1:c.p[q+2],z1:c.p[q+3],w:c.w||0,id:ci*4096+q})});
     api.lakePts=M.lakes.map(o=>{let x=0,z=0;const k=o.p.length/2;for(let q=0;q<k;q++){x+=o.p[q*2]/k;z+=o.p[q*2+1]/k}return{x,z,p:o.p,n:o.n}});
     const d=new Float32Array(nx*nz*3*4);d.set(RE,0);d.set(RS,n*4);for(let i=0;i<nz;i++)for(let j=0;j<nx;j++){const q=i*nx+j;d.set([exit(i,j,0)+8*exit(i,j,2)+64*exit(i,j,3)+512*exit(i,j,1),CX[q],CZ[q],0],(2*n+q)*4)}
     for(const u of[U.uRd,U.uFt])if(u.value)u.value.dispose();
     const a=new T.DataTexture(d,nx,nz*3,T.RGBAFormat,T.FloatType);a.magFilter=a.minFilter=T.NearestFilter;a.needsUpdate=true;U.uRd.value=a;
     const b=new T.DataTexture(tex,N,N,T.RGBAFormat,T.HalfFloatType);b.magFilter=b.minFilter=T.LinearFilter;b.wrapS=b.wrapT=T.RepeatWrapping;b.needsUpdate=true;U.uFt.value=b;U.uMap.value.set(nx,nz,1/(nx*S),1/(nz*S));
-    last=new Set();stations=null;return M}
+    last=new Set();stations=null;
+    $('mapCred').innerHTML=M.src==='osm'?'Map: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, open data licence (ODbL)':'Map: made up for this game';return M}
   // a good place to start a chase: a paved stretch that goes on straight at both ends. way: 0 east, 1 west, 2 north, 3 south
   function start(way,run){const ax=way>1?1:0,l=[];for(let i=0;i<nz;i++)for(let j=0;j<nx;j++){const c=ax?CS[i*nx+j]:CE[i*nx+j],k=ax?j:i,q=ax?i:j;if(c<3||segCls(ax,k,q-1)<3||segCls(ax,k,q+1)<3)continue;if(gap(ax?rx(k,(q+.33)*S):(q+.33)*S,ax?(q+.33)*S:rz(k,(q+.33)*S))<30)continue;l.push([HS(i,j,c+91)+(c>3?0:1),k,q])}
     if(!l.length)return ax?start(0,run):{ax:'x',k:0,t:140};l.sort((a,b)=>a[0]-b[0]);const h=l.filter(o=>o[0]<1),u=h.length>5?h:l,o=u[w_(run*5+way,u.length)];return{ax:ax?'z':'x',k:o[1],t:(o[2]+.33)*S}}
@@ -126,5 +127,5 @@ const Roads=(()=>{
   const station=(i,j)=>{if(!stations){stations=new Uint8Array(nx*nz);for(let a=0;a<nz;a++)for(let b=0;b<nx;b++){const E=exit(a,b,0),D=exit(a,b,1),m=Math.max(E,D,exit(a,b,2),exit(a,b,3)),c=cross(a,b),t=M.towns.some(o=>w_(o.i,nz)===a&&w_(o.j,nx)===b);
       if(t||m>2&&(E||D)&&legs(a,b)>2&&HS(a,b,77)<.24&&gap(c.x+27,c.z+26)>34&&Math.abs(CX[a*nx+b])<130)stations[a*nx+b]=1}}return!!stations[id(i,j)]};
   const api={load,off,slope,yaw,cross,cls,segCls,segOf,exit,legs,name,at,nearest,ahead,heading,find,alt,gap,near,street,townAt,cellThing,start,station,wid,anyHi:k=>hiE.has(w_(k,nz))||hiS.has(w_(k,nx)),trap:(i,j)=>ORD[id(i,j)]<1e6,
-    TB,TW,TH,get map(){return M},get meets(){return X},get real(){return!!M&&M.src==='osm'},creekPts:[],railPts:[],lakePts:[]};
+    TB,TW,TH,get map(){return M},get meets(){return X},get real(){return!!M&&M.src==='osm'},creekPts:[],railPts:[],rowPts:[],lakePts:[]};
   return api})();

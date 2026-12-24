@@ -17,10 +17,16 @@ function drawRadar(cv,range,big){
   x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.fillStyle='#12191c';x.fillRect(0,0,N,N);
   x.save();x.translate(c,cy);x.rotate(-P0.yaw);x.scale(k,k);x.translate(-P0.x,-P0.z);x.lineJoin='round';
   // map: section roads, highways and dashed county lines
-  const I0=Math.round(P0.z/S),J0=Math.round(P0.x/S),far=range*(big?1.42:1.6),n=Math.ceil(far/S),st=big?140:105;
-  const road=(ax,id)=>{for(let t=-far,f=1;t<=far+st;t+=st,f=0){const a=ax?rx(id,P0.z+t):P0.x+t,b=ax?P0.z+t:rz(id,P0.x+t);f?x.moveTo(a,b):x.lineTo(a,b)}};
-  const each=(want,f)=>{for(let q=-n;q<=n;q++){if(isHi(I0+q)===want)f(0,I0+q);if(isHi(J0+q)===want)f(1,J0+q)}};
-  x.beginPath();each(false,road);x.lineWidth=.8*px;x.strokeStyle='#3b474c';x.stroke();
+  const I0=Math.round(P0.z/S),J0=Math.round(P0.x/S),far=range*(big?1.42:1.6),n=Math.ceil(far/S);
+  // one path for each class of road, stretch by stretch: gaps and dead ends show as they are
+  const ways=[,[],[],[],[]];for(let ax=0;ax<2;ax++)for(let a=-n;a<=n;a++)for(let b=-n;b<=n;b++){const k=(ax?J0:I0)+a,q=(ax?I0:J0)+b,c_=Roads.segCls(ax,k,q);if(c_)ways[c_].push(ax,k,q)}
+  const draw=l=>{for(let q=0;q<l.length;q+=3){const ax=l[q],k_=l[q+1],m=l[q+2],A=ax?cross(m,k_):cross(k_,m),B=ax?cross(m+1,k_):cross(k_,m+1);x.moveTo(A.x,A.z);for(const u of[.35,.65]){const t=ax?mix(A.z,B.z,u):mix(A.x,B.x,u);ax?x.lineTo(rx(k_,t),t):x.lineTo(t,rz(k_,t))}x.lineTo(B.x,B.z)}};
+  // water under the roads
+  x.fillStyle='#1d3d52';x.strokeStyle='#24506a';Roads.near(Roads.lakePts,P0.x,P0.z,far+400,(o,X,Z)=>{x.beginPath();for(let q=0;q<o.p.length;q+=2)x.lineTo(X+o.p[q]-o.x,Z+o.p[q+1]-o.z);x.closePath();x.fill()});
+  x.beginPath();Roads.near(Roads.creekPts,P0.x,P0.z,far,(o,X,Z)=>{x.moveTo(X,Z);x.lineTo(X+o.x1-o.x,Z+o.z1-o.z)});x.lineWidth=(big?1.5:1.1)*px;x.stroke();
+  x.fillStyle='#4a5358';Roads.near(Roads.map.towns,P0.x,P0.z,far,(o,X,Z)=>x.fillRect(X,Z,Roads.TW,Roads.TH+30));
+  x.beginPath();draw(ways[1]);x.lineWidth=.7*px;x.strokeStyle='#33393a';x.stroke();x.beginPath();draw(ways[2]);x.lineWidth=.8*px;x.strokeStyle='#435056';x.stroke();
+  x.beginPath();Roads.near(Roads.railPts,P0.x,P0.z,far,(o,X,Z)=>{const a=o.x1-o.x,b=o.z1-o.z,l=Math.hypot(a,b)||1,w=1.7*px;x.moveTo(X,Z);x.lineTo(X+a,Z+b);if((o.id>>1)%(big?2:3)===0){x.moveTo(X-b/l*w,Z+a/l*w);x.lineTo(X+b/l*w,Z-a/l*w)}});x.lineWidth=.8*px;x.strokeStyle='#8b8378';x.stroke();
   x.beginPath();const cl6=S*6;for(let q=Math.floor((P0.x-far)/cl6);q*cl6<P0.x+far;q++){x.moveTo(q*cl6+S/2,P0.z-far);x.lineTo(q*cl6+S/2,P0.z+far)}for(let q=Math.floor((P0.z-far)/cl6);q*cl6<P0.z+far;q++){x.moveTo(P0.x-far,q*cl6+S/2);x.lineTo(P0.x+far,q*cl6+S/2)}
   x.setLineDash([7*px,3*px,2*px,3*px]);x.lineWidth=1.1*px;x.strokeStyle='#7d8a8c';x.stroke();x.setLineDash([]);
   // echoes
@@ -28,7 +34,8 @@ function drawRadar(cv,range,big){
   for(const s of storms){if(!s)continue;const t=s.st==='tor',e=echoSprite(t&&s.tor.d>.6?2:t||s.st==='rot'?1:0,G.vel?1:0),r=e.R*mix(.4,1,cl(s.g));x.globalAlpha=.94*cl(s.g*1.5);x.drawImage(e.c,s.x-r,s.z-r,r*2,r*2)}
   x.globalAlpha=1;
   // highways stay readable on top of the rain
-  x.beginPath();each(true,road);x.lineWidth=(big?3.2:2.8)*px;x.strokeStyle='#0b1012b0';x.stroke();x.lineWidth=(big?1.5:1.3)*px;x.strokeStyle='#d9d3c2';x.stroke();
+  x.beginPath();draw(ways[3]);x.lineWidth=(big?1.1:.9)*px;x.strokeStyle='#8f9a98';x.stroke();
+  x.beginPath();draw(ways[4]);x.lineWidth=(big?3.2:2.8)*px;x.strokeStyle='#0b1012b0';x.stroke();x.lineWidth=(big?1.5:1.3)*px;x.strokeStyle='#d9d3c2';x.stroke();
   // range rings, one per mile
   x.lineWidth=.9*px;x.strokeStyle='#c8dcd838';for(let m=1;m*804.7<range*1.3;m++){x.beginPath();x.arc(P0.x,P0.z,m*804.7,0,7);x.stroke()}
   // warnings: red boxes for a tornado, yellow for rotation, narrow behind the storm and wide ahead of it
@@ -47,7 +54,8 @@ function drawRadar(cv,range,big){
   x.textAlign='center';x.textBaseline='middle';
   const plate=(s,a,b,bg,fg,f=13)=>{x.font='700 '+f*u+'px '+FONT;const w=x.measureText(s).width+9*u,h=(f+6)*u;x.beginPath();x.roundRect?x.roundRect(a-w/2,b-h/2,w,h,3.5*u):x.rect(a-w/2,b-h/2,w,h);x.fillStyle=bg;x.fill();x.fillStyle=fg;x.fillText(s,a,b+.5*u)};
   if(big){ // highway numbers and ring distances
-    let q=0;const put=storms.filter(Boolean).map(s=>pt((s.tor||s).x,(s.tor||s).z));for(let i=-n;i<=n&&q<7;i++)for(const ax of[0,1]){const id=(ax?J0:I0)+i;if(!isHi(id))continue;const t=(((id*37)%5)-2)*range*.22,[a,b]=ax?pt(rx(id,P0.z+t),P0.z+t):pt(P0.x+t,rz(id,P0.x+t));if(a<24*u||b<24*u||a>N-24*u||b>N-62*u||Math.hypot(a-c,b-cy)<34*u||put.some(o=>Math.hypot(o[0]-a,o[1]-b)<44*u))continue;put.push([a,b]);plate(String((((id/3|0)%9+9)%9+1)*(ax?10:10)+(ax?7:4)),a,b,'#e9e5d8','#14191b',11);q++}
+    let q=0;const put=storms.filter(Boolean).map(s=>pt((s.tor||s).x,(s.tor||s).z));for(let i=-n;i<=n&&q<7;i++)for(const ax of[0,1]){const id=(ax?J0:I0)+i;const t=(((id*37)%5)-2)*range*.22,at=(ax?P0.z:P0.x)+t,N_=Roads.cls(ax,id,at)>3&&Roads.name(ax,id,at);if(!N_||!N_.r)continue;const[a,b]=ax?pt(rx(id,at),at):pt(at,rz(id,at));if(a<24*u||b<24*u||a>N-24*u||b>N-62*u||Math.hypot(a-c,b-cy)<34*u||put.some(o=>Math.hypot(o[0]-a,o[1]-b)<44*u))continue;put.push([a,b]);plate(N_.r,a,b,'#e9e5d8','#14191b',11);q++}
+    x.font='600 '+12*u+'px '+FONT;x.lineWidth=3*u;x.strokeStyle='#0c1113';Roads.near(Roads.map.towns,P0.x,P0.z,range*1.1,(o,X,Z)=>{const[a,b]=pt(X+140,Z+110);if(a<40*u||a>N-40*u||b<16*u||b>N-60*u)return;x.strokeText(o.n,a,b+13*u);x.fillStyle='#e6efe9';x.fillText(o.n,a,b+13*u)});
     x.font='400 '+12.5*u+'px '+FONT;x.lineWidth=3*u;x.strokeStyle='#0c1113';for(let m=1;m*804.7<range*.98;m++){const s=m+' mi',a=c+m*804.7*k*.7071,b=cy+m*804.7*k*.7071;x.strokeText(s,a,b);x.fillStyle='#d3dedb';x.fillText(s,a,b)}}
   const tri=(a,b,w)=>{x.beginPath();x.moveTo(a-w,b-w*.85);x.lineTo(a+w,b-w*.85);x.lineTo(a,b+w);x.closePath();x.lineWidth=4*u;x.strokeStyle='#0a0d0e';x.stroke();x.lineWidth=2*u;x.strokeStyle='#fff';x.stroke();x.fillStyle='#e3251b';x.fill()};
   // storm markers and tags; storms outside the picture sit on its edge
@@ -57,6 +65,7 @@ function drawRadar(cv,range,big){
     else if((big||me)&&!tr){x.beginPath();x.arc(a,b,w*.8,0,7);x.lineWidth=4*u;x.strokeStyle='#0a0d0e';x.stroke();x.lineWidth=2*u;x.strokeStyle='#fff';x.stroke()}
     if(me&&!off){const q=(big?19:12)*u,g=q*.6;x.beginPath();for(const[i,j]of[[-1,-1],[1,-1],[1,1],[-1,1]]){x.moveTo(a+i*q,b+j*g);x.lineTo(a+i*q,b+j*q);x.lineTo(a+i*g,b+j*q)}x.lineWidth=3.6*u;x.strokeStyle='#0a0d0e';x.stroke();x.lineWidth=2*u;x.strokeStyle='#ffc61a';x.stroke()}
     if(big){const X=cl(a+(tr?10*u:0),30*u,N-30*u),Y=b+(b>N-74*u||b<cy&&b>cy-52*u&&Math.abs(a-c)<46*u?-32:30)*u;plate(s.id,X,Y,me?'#ffc61a':'#0a0d0ee0',me?'#14191b':'#fff');if(tr)tri(X-27*u,Y,7*u)}}
+  if(big&&Roads.real){x.font='400 '+11*u+'px '+FONT;x.textAlign='right';x.lineWidth=3*u;x.strokeStyle='#0c1113';x.strokeText('© OpenStreetMap contributors',N-7*u,N-46*u);x.fillStyle='#d3dedb';x.fillText('© OpenStreetMap contributors',N-7*u,N-46*u);x.textAlign='center'}
   Mods.run('radar',x,pt,big,u,N);
   // the rig
   x.beginPath();const w=u*(big?1.1:.95);x.moveTo(c,cy-9*w);x.lineTo(c+7*w,cy+8*w);x.lineTo(c,cy+4.5*w);x.lineTo(c-7*w,cy+8*w);x.closePath();x.lineWidth=3.4*u;x.strokeStyle='#0a0d0e';x.stroke();x.fillStyle='#fff';x.fill();

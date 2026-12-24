@@ -388,6 +388,7 @@ body:has(#rec.on) #bCam,body:has(#rec.on) #bVid{visibility:hidden}
   <div class="sign lot"><em aria-hidden="true">P</em><h2>Paused</h2></div>
   <div class="menu"><button class="go" id="bRes">Keep chasing</button><button class="alt" id="bSnd"></button><button class="alt" id="bMus"></button><button class="alt" id="bGfx"></button><button class="alt" id="bQuit">Quit to crew</button></div>
   <p class="keys">Keyboard: up drives, left and right steer. Hold Space to drift or brake, double-tap it to park. C is the camera, V is video, R is the radar, P pauses.</p>
+  <p class="keys" id="mapCred"></p>
 </section>
 <style>
 [hidden]{display:none!important}
@@ -443,7 +444,7 @@ body:has(#rec.on) #bCam,body:has(#rec.on) #bVid{visibility:hidden}
 #air{padding:24px}.pol{width:min(1020px,100%)}.pol .ln b{font-size:38px}.pol .stars svg{width:38px;height:38px}.pol li{font-size:17px}.pol .say{font-size:19px}
 .cbar{padding:30px 26px 26px}.lens{height:96px}
 #bigBox{width:min(74vh,44vw)}#radar{gap:44px}#radar h2{display:block;position:absolute;left:36px;top:24px;font-size:28px}
-#pause{flex-flow:column;gap:18px}#pause .keys{flex-basis:auto;font-size:16px;max-width:52ch}
+#pause{flex-flow:column;gap:18px}#pause .keys{flex-basis:auto;font-size:16px;max-width:52ch}#pause #mapCred{font-size:14px;padding:0;margin:-8px 0 0;opacity:.85}#mapCred a{color:inherit}
 #end.on{grid-template-columns:minmax(0,1fr) 440px;gap:16px 40px;padding-right:max(48px,calc(50% - 620px))}#end h2{font-size:36px}#end .tot{font-size:52px}#reel figure{flex-basis:min(560px,86%)}#reel{padding-left:max(18px,calc(50% - 280px));padding-right:max(18px,calc(50% - 280px))}#reel .cap{font-size:19px}}
 @media (hover:hover) and (pointer:fine){kbd{display:grid}
 /* with arrow keys to steer, the pad is a small readout and mouse target */

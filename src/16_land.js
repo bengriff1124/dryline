@@ -40,10 +40,10 @@ const Fields=(()=>{
   let day=-1;const own=new Float64Array(N*N);
   // a place inside a cell, u and v from its west and north road to its east and south road
   const spot=(cx,cz,u,v)=>{let x=(cx+u)*S,z=(cz+v)*S;for(let n=0;n<2;n++){z=mix(rz(cz,x),rz(cz+1,x),v);x=mix(rx(cx,z),rx(cx+1,z),u)}return[x,z]};
-  // what stands in a cell: 1 farm, 2 bales, 3 wind turbine, 4 cattle, 6 town, 7 wood, 0 nothing. Everything keeps clear of water, rails and missing roads.
+  // what stands in a cell: 1 farm, 2 bales, 3 wind turbine, 4 cattle, 6 town, 7 wood, 8 open grass, 0 nothing. Everything keeps clear of water, rails and missing roads.
   const PIV=[.2,.34,.16,.0],free=(l,r)=>l.every(([x,z])=>Roads.gap(x,z)>r);let tyC=new Map();
   function type(cx,cz){const key=cz*65536+cx;let v=tyC.get(key);if(v!==undefined)return v;const o=Roads.cellThing(cx,cz),t=HS(cx,cz,1);v=0;
-    if(o)v=o===1?7:6;
+    if(o)v=o===1?7:o===2?(t<.4?4:8):6;
     else if(t<.34){const z=(cz+.3+.4*HS(cx,cz,2))*S,x=rx(cx,z)+44;if(Roads.cls('z',cx,z)>1&&free([[x+16,z-24],[x+16,z],[x+4,z+34],[x+30,z+66]],24)&&z-rz(cz,x+20)>50&&rz(cz+1,x+20)-z>88)v=1}
     else if(t<.5)v=2;else if(t<.68){if(Math.max(day,0)!==2&&HS(cx>>2,cz>>2,207)<.36&&free([spot(cx,cz,.5,.5)],60))v=3}else if(t<.82)v=4;
     if(tyC.size>9000)tyC=new Map();tyC.set(key,v);return v}
@@ -51,8 +51,8 @@ const Fields=(()=>{
   const pivot=(cx,cz)=>{if(HS(cx>>1,cz>>1,211)*.6+HS(cx,cz,210)*.4>PIV[Math.max(day,0)]*1.35||Roads.cellThing(cx,cz)||type(cx,cz)===1||type(cx,cz)===3)return false;for(const[u,v]of[[0,0],[1,0],[0,1],[1,1]]){const c=cross(cz+v,cx+u);if(Math.abs(c.x-(cx+u)*S)>9||Math.abs(c.z-(cz+v)*S)>9)return false}for(let q=0;q<9;q++)if(Roads.gap((cx+.12+.38*(q%3))*S,(cz+.12+.38*(q/3|0))*S)<60)return false;return true};
   const at4=(cx,cz)=>{const y=type(cx,cz);if(y===1){const z=(cz+.3+.4*HS(cx,cz,2))*S;return[rx(cx,z)+44+HS(cx,cz,3)*12,z,1]}if(y===3){const[x,z]=spot(cx,cz,.5+.2*(HS(cx,cz,6)-.5),.5+.2*(HS(cx,cz,7)-.5));return[x,z,3]}if(y===6){const c=cross(cz,cx);return[c.x,c.z,6]}return[0,0,y]};
   // crop slot of a quarter cell; bales lie on stubble and cows graze on grass
-  function slot(cx,cz,sx,sz){const m=HS(cx,cz,201);if(m<.35)sx=0;else if(m<.7)sz=0;const D=DAY[Math.max(day,0)].k,y=type(cx,cz),want=y===2?1:y===4||y===7?4:-1;
-    if(want>=0){const s=D.findIndex(k=>k[0]===want);if(s>=0&&(y===7||!(sx&&sz)))return s}
+  function slot(cx,cz,sx,sz){const m=HS(cx,cz,201);if(m<.35)sx=0;else if(m<.7)sz=0;const D=DAY[Math.max(day,0)].k,y=type(cx,cz),want=y===2?1:y===4||y>6?4:-1;
+    if(want>=0){const s=D.findIndex(k=>k[0]===want);if(s>=0&&(y>6||!(sx&&sz)))return s}
     let r=HS(cx*2+sx,cz*2+sz,202);for(let s=0;s<5;s++){r-=D[s][1];if(r<0)return s}return 0}
   const grass=()=>{const D=DAY[Math.max(day,0)].k,s=D.findIndex(k=>k[0]===4);return s<0?D.findIndex(k=>k[0]===6):s};
   const cell=(x,z)=>{const i=Math.round(z/S),j=Math.round(x/S),d1=z-rz(i,x),d2=x-rx(j,z);return{cx:d2>0?j:j-1,cz:d1>0?i:i-1,e:Math.min(Math.abs(d1)-hw(i,'x',x),Math.abs(d2)-hw(j,'z',z)),d1,d2,i,j}};
@@ -86,7 +86,7 @@ vec3 yardAt(vec2 p,vec4 f,float d1,float d2){vec3 o=vec3(0.);float n=(texture2D(
  else if(abs(f.z-3.)<.3){vec2 q=p-f.xy;o.y=1.-smoothstep(-.6,.6,length(q)-9.+n);}
  else if(abs(f.z-6.)<.3){vec2 q=p-f.xy,a=abs(mod(q+35.,70.)-35.);if(min(q.x,q.y)>0.&&q.x<289.6&&q.y<219.6){float st=1e3;if(q.x>30.)st=a.x;if(q.y>30.)st=min(st,a.y); // small-town streets, 70 m blocks, and a paved front along the main road
   if(q.x>76.&&q.x<204.)st=min(st,max(abs(q.y-15.)-8.,0.)*3.);o.x=1.;o.z=1.-smoothstep(-.12,.12,st-3.4+n*.12);}}
- if(f.w>.5&&gS>.5){vec2 b=abs(vec2(gR2,gR1)-vec2(27.,29.))-vec2(19.,23.);float e=max(b.x,b.y);o.z=1.-smoothstep(-.05,.05,e);o.x=max(o.x,1.-smoothstep(3.,5.,e+n*2.));}
+ if(f.w>.5&&gS>.5){vec2 b=abs(vec2(gR2,gR1)-vec2(27.,29.))-vec2(19.,23.);float e=max(b.x,b.y);o.z=max(o.z,1.-smoothstep(-.05,.05,e));o.x=max(o.x,1.-smoothstep(3.,5.,e+n*2.));}
  return o;}
 // pools of lamp light around fuel stops and in farmyards after dark
 vec3 lampAt(vec2 p,vec4 f,float d1,float d2){if(uNight<.3)return vec3(0.);vec3 l=vec3(0.);if(f.w>.5&&gS>.5){vec2 q=max(abs(vec2(gR2,gR1)-vec2(27.,26.))-vec2(7.,3.5),0.);l+=vec3(1.,.84,.58)*.55/(1.+dot(q,q)*.045);q=abs(vec2(gR2,gR1)-vec2(27.,35.5));l+=vec3(1.,.7,.34)*.3*exp(-dot(q*vec2(.12,.25),q));}

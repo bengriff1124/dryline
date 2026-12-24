@@ -139,7 +139,7 @@ void main(){
  vec3 dust=mix(uDust,vec3(dot(uDust,vec3(.3,.59,.11)))*vec3(1.12,1.,.86),.62)*.8;
  vec3 sunD=mix(uSunC,vec3(dot(uSunC,vec3(.33))),.45);
  vec3 C=vec3(0.),sky=skyGrad(normalize(vec3(rd.x,max(rd.y,.0),rd.z)));float Tr=1.,front=1e5,M=0.,W=0.;
- float cs=dot(rd,uSun),day=1.-uNight;
+ float cs=dot(rd,uSun),day=1.-uNight,zm=clamp(uPj.y*1.25,.15,1.2); // zm: how far the lens is zoomed in; detail follows it
  float ph=.86+.55*pow(max(cs,0.),6.)+.12*cs*cs; // brighter toward the sun, a little brighter with the sun behind us
  float wa=degrees(acos(clamp(-cs,-1.,1.)));vec3 bow=exp(-pow((vec3(wa)-vec3(42.4,41.2,40.2))/vec3(1.,.95,.9),vec3(2.)))+.1*smoothstep(42.,36.,wa);
  for(int i=0;i<3;i++){
@@ -163,9 +163,9 @@ void main(){
    vec4 v=texture(uVo,toV(q));
    // --- cloud
    float sd=(dec(v.r)+max(VY0-q.y,0.)+max(q.y-VY1,0.))*sm_+Sg.z;
-   float fine=(12.+t*.0075)*FINE;
+   float fine=(3.+9.*zm+t*zm*.0075)*FINE;
    if(sd<95.){
-    float near=1.-smoothstep(900.,2600.,t);float b=bump(q,near),s=sd-b*sm_;
+    float near=1.-smoothstep(900.,2600.,t*zm);float b=bump(q,near),s=sd-b*sm_;
     ds=max(s*(.5+.35*J),fine*(.75+.5*J));
     if(s<0.){
      float ice=smoothstep(1040.,1160.,q.y)*smoothstep(420.,800.,length(q.xz-SHEAR*150.));
@@ -187,12 +187,12 @@ void main(){
    // --- funnel and debris
    if(tw&&p.y<372.){
     vec2 rel;float r,hh;float d=funnel(p,rel,r,hh);
-    float am=.2*r+1.5;float ft=(max(r*.16,.9)+t*.0022)*FINE;
+    float am=.2*r+1.5;float ft=(max(r*.16,.9)+t*zm*.0022)*FINE;
     float cs2=dot(rel,uSun.xz)/max(length(uSun.xz),.01);
     if(d<am*1.5){
      vec2 e=rel/max(r,3.);float sp=hh*5.-uT*X.y;
      float k=texture(uN3,vec3(rot(sp)*e*.3,hh*.8-uT*.03)+Id).g*.65+texture(uN3,vec3(rot(sp*1.35+1.)*e*.62,hh*2.3-uT*.06)+Id).g*.35;
-     if(t<900.)k+=(texture(uN3,vec3(rot(sp*1.2)*e*1.7,hh*7.-uT*.12)+Id).r-.62)*.16*(1.-t/900.);
+     float tz=t*zm;if(tz<900.)k+=(texture(uN3,vec3(rot(sp*1.2)*e*1.7,hh*7.-uT*.12)+Id).r-.62)*.16*(1.-tz/900.);
      float s=d-(k-.5)*am*2.4;
      ds=min(ds,max(s*(.5+.3*J),ft*(.7+.6*J)));
      if(s<0.){
@@ -247,8 +247,13 @@ void main(){vec2 px=1./uRs.xy;vec4 c=texture2D(c0,vU),m=c*.25,m1=c,m2=c*c;
  vec4 q=uPv*vec4(p,1.);vec2 u=q.xy/q.w*.5+.5;float ok=step(0.,q.w)*step(abs(u.x-.5),.5)*step(abs(u.y-.5),.5)*uKeep;
  vec4 h=clamp(texture2D(hist,u),m1-sd,m1+sd);float mv=length((u-vU)*uRs.xy);
  gl_FragColor=mix(m,h,ok*mix(.88,.72,clamp(mv*.25,0.,1.)));}`;
+const linF='float lin(float z){return z>=.99999?1e5:uPj.z*uPj.w/(uPj.w-z*(uPj.w-uPj.z));}';
 const compF=`uniform sampler2D c0,c1,uDep;uniform vec4 uPj,uRs;
-float lin(float z){return z>=.99999?1e5:uPj.z*uPj.w/(uPj.w-z*(uPj.w-uPj.z));}
+#ifdef COPY
+float lin(float z){return z>5e4?1e5:z;}
+#else
+${linF}
+#endif
 void main(){
  vec2 nd=vU*2.-1.;float D=lin(texture2D(uDep,vU).r)*length(vec3(nd*uPj.xy,1.));
  if(D>5e4){gl_FragColor=texture2D(c0,vU);return;}
@@ -266,18 +271,21 @@ void main(){
  gl_FragColor=s/W;}`;
 
 const Clouds=(()=>{
-  const defs=[{STEPS:44,FINE:'1.7',LIT:0},{STEPS:60,FINE:'1.25',LIT:1},{STEPS:84,FINE:'1.',LIT:1}],scale=[.22,.32,.46];
+  const defs=[{STEPS:48,FINE:'1.6',LIT:0},{STEPS:64,FINE:'1.2',LIT:1},{STEPS:96,FINE:'.85',LIT:1}],scale=[.25,.35,.5];
   const mk=(f,u)=>mat('varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}','precision highp sampler3D;varying vec2 vU;\n'+f,{glslVersion:T.GLSL3,depthTest:false,depthWrite:false},u);
   const march=mk(marchF,stormU);march.defines=Object.assign({},defs[Q.tier]);
-  const comp=Post.fs(compF,{c0:{value:null},c1:{value:null},uDep:stormU.uDep,uPj:stormU.uPj,uRs:stormU.uRs});
+  const comp=Post.fs(compF,{c0:{value:null},c1:{value:null},uDep:{value:null},uPj:stormU.uPj,uRs:stormU.uRs});
+  // without multisampling the scene's own depth texture may not be read while drawing over the scene, so a copy in metres stands in
+  const cpy=Post.fs('uniform sampler2D uDep;uniform vec4 uPj;'+linF+'void main(){gl_FragColor=vec4(min(lin(texture2D(uDep,vU).r),6e4));}',{uDep:stormU.uDep,uPj:stormU.uPj});let dz=null;
   const res=Post.fs(resF,{c0:{value:null},c1:{value:null},hist:{value:null},uPv:{value:new T.Matrix4()},uCw:stormU.uCw,uPj:stormU.uPj,uRs:stormU.uRs,uMv:{value:V()},uKeep:{value:0}});
   let hA=null,hB=null;const pv=new T.Matrix4(),pe=V(),nv=new T.Matrix4();
   Object.assign(comp,{transparent:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendEquation:T.AddEquation});
   let lo=null,W0=2,H0=2,fr=0;
   Q.on.push(n=>{march.defines=Object.assign({},defs[n]);march.needsUpdate=true});
-  return{march,
+  return{march,get lo(){return lo},
     size(w,h){W0=w;H0=h;if(lo)lo.dispose();const k=scale[Q.tier],a=Math.max(8,Math.round(w*k)),b=Math.max(8,Math.round(h*k));
-      lo=new T.WebGLMultipleRenderTargets(a,b,2,{type:T.HalfFloatType,format:T.RGBAFormat,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false});if(hA){hA.dispose();hB.dispose()}hA=Post.rtO(a,b);hB=Post.rtO(a,b);res.uniforms.uKeep.value=0;stormU.uRs.value.set(a,b,0,1)},
+      lo=new T.WebGLMultipleRenderTargets(a,b,2,{type:T.HalfFloatType,format:T.RGBAFormat,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false});if(hA){hA.dispose();hB.dispose()}hA=Post.rtO(a,b);hB=Post.rtO(a,b);res.uniforms.uKeep.value=0;stormU.uRs.value.set(a,b,0,1);
+      if(dz)dz.dispose();dz=null;const one=!(Post.rt&&Post.rt.samples);if(one)dz=Post.rtO(w,h,{format:T.RedFormat,minFilter:T.NearestFilter,magFilter:T.NearestFilter});comp.defines=one?{COPY:1}:{};comp.needsUpdate=true},
     render(main,pass){
       if(!lo)this.size(main.width,main.height);
       Vol.ready();if(!storms.some(s=>s&&s.g>.01)){res.uniforms.uKeep.value=0;return}
@@ -287,17 +295,35 @@ const Clouds=(()=>{
       // positions are kept relative to the eye so far-off coordinates lose nothing
       const r=res.uniforms;r.c0.value=lo.texture[0];r.c1.value=lo.texture[1];r.hist.value=hA.texture;r.uMv.value.copy(cam.position).sub(pe);if(r.uMv.value.length()>40)r.uKeep.value=0;r.uPv.value.copy(pv);pass(res,hB);[hA,hB]=[hB,hA];
       nv.copy(cam.matrixWorld).setPosition(0,0,0).invert();pv.multiplyMatrices(cam.projectionMatrix,nv);pe.copy(cam.position);r.uKeep.value=1;
-      comp.uniforms.c0.value=hA.texture;comp.uniforms.c1.value=lo.texture[1];pass(comp,main)}}})();
+      if(dz)pass(cpy,dz);comp.uniforms.uDep.value=dz?dz.texture:main.depthTexture;comp.uniforms.c0.value=hA.texture;comp.uniforms.c1.value=lo.texture[1];pass(comp,main)}}})();
 Post.clouds=Clouds;
 
-// ----- flying boards and branches around the funnel: solid bits drawn after the cloud -----
-const DN=150,dg=new T.InstancedBufferGeometry();{dg.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));dg.setIndex([0,1,2,0,2,3]);const s=new Float32Array(DN*4);for(let i=0;i<s.length;i++)s[i]=Math.random();dg.setAttribute('sd',new T.InstancedBufferAttribute(s,4));dg.instanceCount=DN}
+// ----- things the tornado has picked up: planks, roofing and branches, solid, so the dust hides and fades them correctly -----
+const DN=130,dg=new T.PlaneGeometry(2,2); // dg: the unit quad other particle systems share
+const boards=(()=>{
+  const g=new T.InstancedBufferGeometry(),b=new T.BoxGeometry(1,1,1),s=new Float32Array(DN*4);g.index=b.index;g.attributes={position:b.attributes.position,normal:b.attributes.normal};
+  for(let i=0;i<s.length;i++)s[i]=Math.random();g.setAttribute('sd',new T.InstancedBufferAttribute(s,4));g.instanceCount=DN;
+  const u={uTo:{value:new T.Vector4()},uRb:{value:new T.Vector3(10,1,1)}};
+  const m=new T.Mesh(g,mat(`attribute vec4 sd;uniform vec4 uTo;uniform vec3 uRb;varying vec3 vW,vN,vC;
+mat3 rx_(vec3 a){vec3 s=sin(a),c=cos(a);return mat3(c.y*c.z,c.y*s.z,-s.y,s.x*s.y*c.z-c.x*s.z,s.x*s.y*s.z+c.x*c.z,s.x*c.y,c.x*s.y*c.z+s.x*s.z,c.x*s.y*s.z-s.x*c.z,c.x*c.y);}
+void main(){float rb=uRb.x,lift=fract(sd.y+uT*(.05+.05*sd.z));
+ float r=rb*(.75+sd.z*1.7+lift*1.1),a=sd.x*6.283-uT*uRb.y*(1.5-sd.z*.8);
+ vec3 p=vec3(uTo.x+cos(a)*r,uTo.y+1.5+pow(lift,.8)*rb*(1.2+3.*sd.x*sd.x),uTo.z+sin(a)*r);
+ float k=fract(sd.w*7.);vec3 z=k<.55?vec3(1.3+2.2*sd.w,.16,.07):k<.8?vec3(1.5,.05,.9+sd.w):vec3(.16+.1*sd.x,.14,1.8+3.*sd.w); // plank, sheet, branch
+ z*=uRb.z*smoothstep(0.,.08,lift)*smoothstep(1.,.88,lift)*step(sd.z,uTo.w);
+ mat3 R=rx_(sd.wzx*6.3+uT*(sd.xyz*5.-1.7));vN=R*normal;p+=R*(position*z);
+ vC=k<.55?mix(vec3(.17,.12,.08),vec3(.34,.29,.23),sd.x):k<.8?mix(vec3(.38,.4,.42),vec3(.3,.09,.06),step(.7,sd.x)):vec3(.075,.06,.04);
+ vW=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,`varying vec3 vW,vN,vC;void main(){gl_FragColor=vec4(aerial(vC*lightAt(vW,normalize(vN),1.),vW-uEye),1.);}`,{side:T.DoubleSide},u));
+  m.frustumCulled=false;m.visible=false;scene.add(m);return{m,u}})();
 
 const SLOT=[0,1,2].map(k=>({k,gl:0,gt:rnd(1,4),gp:V()}));
 let glT=0;
 function drawStorms(){
   const e=cam.position,u=stormU,dt=cl(U.uT.value-glT,0,.1);glT=U.uT.value;
   const o=storms.filter(Boolean).map(s=>[Math.hypot(s.x-e.x,s.z-e.z),s]).sort((a,b)=>a[0]-b[0]);
+  let bd=null; // boards fly around the nearest tornado only
+  for(const s of storms){const t=s&&s.tor;if(!t||t.str<.05)continue;const D=Math.hypot(t.x-e.x,t.z-e.z);if(D<1300&&(!bd||D<bd.D))bd={D,t}}
+  boards.m.visible=!!bd;if(bd){const t=bd.t,rb=t.o.f[0]*mix(.45,1,t.str)+9;boards.u.uTo.value.set(t.x,hgt(t.x,t.z),t.z,t.str*(Q.tier?1:.5));boards.u.uRb.value.set(rb,30/(rb+10),1)}
   for(let i=0;i<3;i++){const s=storms[i];if(s)U.uSt.value[i].set(s.x,s.z,cl(s.g),0);else U.uSt.value[i].set(0,0,0,0);
     const q=o[i]&&o[i][1];if(!q||q.g<=.01){u.uS.value[i].set(0,0,0,0);continue}
     const g=cl(q.g),die=q.st==='die',t=q.tor,gy=hgt(q.x,q.z)*.5,S0=SLOT[q.k];

@@ -22,7 +22,7 @@ void main(){vec3 d=normalize(vD);float y=max(d.y,0.),day=1.-uNight*.94;
  // cirrus: long combed streaks torn by the jet
  vec2 wp=vec2(texture2D(uN,w*.021+.4).r,texture2D(uN,w*.021+.9).g)-.5;
  vec2 e=vec2(w.x*.022,w.y*.092)+wp*vec2(.05,.2)+uT*vec2(.00012,0.);
- float ci=fb(e),pa=texture2D(uN,w*.011+.15).r;
+ float ci=fb(e)+(texture2D(uN,vec2(w.x*.055,w.y*.62)+wp*.5).g-.5)*.2+(texture2D(uN,vec2(w.x*.11,w.y*1.7)+wp*.9).r-.5)*.1,pa=texture2D(uN,w*.011+.15).r;
  float cir=smoothstep(.36,.8,ci+(pa-.5)*.8)*smoothstep(.01,.16,y)*(1.-uWet);
  c=mix(c,mix(g*1.12,lit,.62),cir*.72);
  // a patchy deck of small cells, thick enough to have a shaded side

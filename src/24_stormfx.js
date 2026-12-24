@@ -108,8 +108,8 @@ float bump(vec3 p,float near){
   float a=1.15*log(r*.004+.35)-uT*.05;
   vec4 n=texture(uN3,vec3(rot(a)*p.xz/1000.,p.y/420.+Id));
   float pl=(p.y+n.g*120.+n.a*50.)/54.;pl=fract(pl);pl=smoothstep(0.,.62,pl)*smoothstep(1.,.8,pl); // lipped plates
-  vec4 m=texture(uN3,vec3(rot(a*1.6)*p.xz/330.,p.y/210.+Id));
-  float w=near>.02?texture(uN3,vec3(rot(a*.8)*p.xz,p.y*1.6)/118.+Id).r-.62:0.;o+=lam*(1.-.55*smoothstep(560.,900.,r))*((n.g-.5)*95.+(m.g-.5)*42.*(.5+near)+w*22.*near+(pl-.5)*30.*smoothstep(372.,420.,p.y));}
+  vec4 m=texture(uN3,vec3(rot(a*1.6)*p.xz/360.,p.y/120.+Id));
+  float w=near>.02?texture(uN3,vec3(rot(a*.8)*p.xz,p.y*1.6)/118.+Id).r-.62:0.;o+=lam*(1.-.55*smoothstep(560.,900.,r))*((n.g-.5)*95.+(m.g-.5)*42.*(.5+near)+w*15.*near+(pl-.5)*30.*smoothstep(372.,420.,p.y));}
  if(con>.01){ // boiling convection, drifting upward
   vec3 q=vec3(rot(-uT*.02)*p.xz,p.y-uT*7.)/520.+Id;float n=texture(uN3,q).r;float f=near>.02?texture(uN3,q*3.7+.3).r:.62;
   o+=con*((n-.62)*120.+(f-.62)*34.*near);}
@@ -246,7 +246,7 @@ void main(){vec2 px=1./uRs.xy;vec4 c=texture2D(c0,vU),m=c*.25,m1=c,m2=c*c;
  float z=min(texture2D(c1,vU).b,2e4);vec3 p=uCw*(vec3((vU*2.-1.)*uPj.xy,-1.)*(z/length(vec3((vU*2.-1.)*uPj.xy,1.))))+uMv;
  vec4 q=uPv*vec4(p,1.);vec2 u=q.xy/q.w*.5+.5;float ok=step(0.,q.w)*step(abs(u.x-.5),.5)*step(abs(u.y-.5),.5)*uKeep;
  vec4 h=clamp(texture2D(hist,u),m1-sd,m1+sd);float mv=length((u-vU)*uRs.xy);
- gl_FragColor=mix(m,h,ok*mix(.88,.72,clamp(mv*.25,0.,1.)));}`;
+ gl_FragColor=mix(mix(m,c,ok*.6),h,ok*mix(.88,.72,clamp(mv*.25,0.,1.)));}`;
 const linF='float lin(float z){return z>=.99999?1e5:uPj.z*uPj.w/(uPj.w-z*(uPj.w-uPj.z));}';
 const compF=`uniform sampler2D c0,c1,uDep;uniform vec4 uPj,uRs;
 #ifdef COPY
@@ -299,7 +299,7 @@ const Clouds=(()=>{
 Post.clouds=Clouds;
 
 // ----- things the tornado has picked up: planks, roofing and branches, solid, so the dust hides and fades them correctly -----
-const DN=130,dg=new T.PlaneGeometry(2,2); // dg: the unit quad other particle systems share
+const DN=110,dg=new T.PlaneGeometry(2,2); // dg: the unit quad other particle systems share
 const boards=(()=>{
   const g=new T.InstancedBufferGeometry(),b=new T.BoxGeometry(1,1,1),s=new Float32Array(DN*4);g.index=b.index;g.attributes={position:b.attributes.position,normal:b.attributes.normal};
   for(let i=0;i<s.length;i++)s[i]=Math.random();g.setAttribute('sd',new T.InstancedBufferAttribute(s,4));g.instanceCount=DN;
@@ -309,10 +309,10 @@ mat3 rx_(vec3 a){vec3 s=sin(a),c=cos(a);return mat3(c.y*c.z,c.y*s.z,-s.y,s.x*s.y
 void main(){float rb=uRb.x,lift=fract(sd.y+uT*(.05+.05*sd.z));
  float r=rb*(.75+sd.z*1.7+lift*1.1),a=sd.x*6.283-uT*uRb.y*(1.5-sd.z*.8);
  vec3 p=vec3(uTo.x+cos(a)*r,uTo.y+1.5+pow(lift,.8)*rb*(1.2+3.*sd.x*sd.x),uTo.z+sin(a)*r);
- float k=fract(sd.w*7.);vec3 z=k<.55?vec3(1.3+2.2*sd.w,.16,.07):k<.8?vec3(1.5,.05,.9+sd.w):vec3(.16+.1*sd.x,.14,1.8+3.*sd.w); // plank, sheet, branch
+ float k=fract(sd.w*7.);vec3 z=k<.6?vec3(1.2+2.*sd.w,.16,.07):k<.74?vec3(1.3,.05,.6+.6*sd.w):vec3(.16+.1*sd.x,.14,1.8+3.*sd.w); // plank, sheet, branch
  z*=uRb.z*smoothstep(0.,.08,lift)*smoothstep(1.,.88,lift)*step(sd.z,uTo.w);
  mat3 R=rx_(sd.wzx*6.3+uT*(sd.xyz*5.-1.7));vN=R*normal;p+=R*(position*z);
- vC=k<.55?mix(vec3(.17,.12,.08),vec3(.34,.29,.23),sd.x):k<.8?mix(vec3(.38,.4,.42),vec3(.3,.09,.06),step(.7,sd.x)):vec3(.075,.06,.04);
+ vC=k<.6?mix(vec3(.17,.12,.08),vec3(.34,.29,.23),sd.x):k<.74?mix(vec3(.38,.4,.42),vec3(.3,.09,.06),step(.7,sd.x)):vec3(.075,.06,.04);
  vW=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,`varying vec3 vW,vN,vC;void main(){gl_FragColor=vec4(aerial(vC*lightAt(vW,normalize(vN),1.),vW-uEye),1.);}`,{side:T.DoubleSide},u));
   m.frustumCulled=false;m.visible=false;scene.add(m);return{m,u}})();
 

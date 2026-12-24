@@ -1,0 +1,109 @@
+// Optional passwordless backups for the public site. No credentials in local storage.
+(()=>{
+  const url='', key=''; // Set only a public project URL and sb_publishable_ key.
+  if(!url || !key.startsWith('sb_publishable_'))return;
+  Mods.add({init(){
+    $('mvH').insertAdjacentHTML('beforebegin',`
+      <fieldset id="cloudBox" style="display:grid;gap:10px;border:1px solid #ffffff55;border-radius:12px;padding:14px;min-width:0">
+        <legend>Cloud backups</legend>
+        <p>Adult account only. Save the current player’s nickname, scores and progress privately. Sign out on shared devices.</p>
+        <form class="famF" id="cloudLogin">
+          <input aria-label="Adult email" placeholder="Adult email" type="email" required autocomplete="email">
+          <button class="alt">Send code</button>
+        </form>
+        <form class="famF" id="cloudVerify" hidden>
+          <input aria-label="Email code" placeholder="Email code" required inputmode="numeric" autocomplete="one-time-code" type="text">
+          <button class="alt">Sign in</button>
+        </form>
+        <div id="cloudActions" hidden>
+          <button class="alt" id="cloudSave">Save now</button>
+          <button class="alt" id="cloudRefresh">Refresh</button>
+          <button class="alt" id="cloudExit">Sign out</button>
+          <div id="cloudList"></div>
+        </div>
+        <p id="cloudStatus" role="status"></p>
+      </fieldset>`);
+    const box=$('cloudBox'),login=$('cloudLogin'),verify=$('cloudVerify'),actions=$('cloudActions');
+    const status=t=>$('cloudStatus').textContent=t;
+    let token='',email='',rows=[],ready=false;
+    const table='/rest/v1/dryline_backups';
+    function reset(){
+      token=email='';rows=[];ready=false;
+      login.reset();verify.reset();login.hidden=false;verify.hidden=actions.hidden=true;
+      $('cloudList').replaceChildren();status('Signed out on this device.');
+    }
+    async function request(path,method='GET',body){
+      const headers={apikey:key,'Content-Type':'application/json'};
+      if(token)headers.Authorization='Bearer '+token;
+      const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),15000);
+      try{
+        const r=await fetch(url+path,{method,headers,body:JSON.stringify(body),signal:ctrl.signal});
+        if(!r.ok){
+          if(r.status===401&&token)reset();
+          throw new Error(String(r.status));
+        }
+        if(method==='GET'||path==='/auth/v1/verify')return await r.json();
+      }finally{clearTimeout(timer)}
+    }
+    async function run(fn){
+      if(box.disabled)return;
+      box.disabled=true;status('Working…');
+      try{await fn()}catch(e){
+        status(e.message==='409'?'Another device saved first. Refresh and try again.':
+          token?'Could not confirm the change. Refresh to check your backups.':
+          'Check your connection, account and code, then sign in again.');
+      }finally{box.disabled=false}
+    }
+    async function refresh(){
+      ready=false;
+      rows=await request(table+'?select=id,slot,player,created_at&order=created_at.desc');
+      const list=$('cloudList');list.replaceChildren();
+      for(const row of rows){
+        const label=row.player+' · '+new Date(row.created_at).toLocaleString();
+        const line=document.createElement('p');line.textContent=label+' ';
+        const button=(name,fn)=>{
+          const b=document.createElement('button');b.className='alt';b.textContent=name;
+          b.onclick=()=>run(fn);line.append(b);
+        };
+        const path=table+'?id=eq.'+encodeURIComponent(row.id);
+        button('Restore',async()=>{
+          const [copy]=await request(path+'&select=payload');
+          if(!copy){await refresh();return}
+          if(G.mode!=='who'||!confirm('Restore '+label+' on this device? Guest backups replace the current player. Named backups load under their saved nickname.')){status('Restore canceled.');return}
+          const result=Family.unpack(copy.payload);
+          status(result.replace('Tap Load again','Tap Restore again'));
+        });
+        button('Delete',async()=>{
+          if(confirm('Permanently delete the cloud backup for '+label+'?'))await request(path,'DELETE');
+          await refresh();
+        });
+        list.append(line);
+      }
+      ready=true;status(rows.length+' of 10 backups. '+(rows.length===10?'Delete one to free a slot.':'Choose Save now to back up this player.'));
+    }
+    login.onsubmit=e=>{e.preventDefault();run(async()=>{
+      email=login.elements[0].value.trim();
+      await request('/auth/v1/otp','POST',{email,create_user:false});
+      verify.hidden=false;status('Check your email for a sign-in code.');
+    })};
+    verify.onsubmit=e=>{e.preventDefault();run(async()=>{
+      const session=await request('/auth/v1/verify','POST',{email,token:verify.elements[0].value.trim(),type:'email'});
+      if(!session.access_token)throw Error('code');
+      token=session.access_token;login.reset();verify.reset();
+      login.hidden=verify.hidden=true;actions.hidden=false;await refresh();
+    })};
+    $('cloudSave').onclick=()=>run(async()=>{
+      if(!ready){await refresh();return}
+      const slot=Array.from({length:10},(_,i)=>i+1).find(i=>!rows.some(r=>r.slot===i));
+      if(!slot){status('Delete a backup to free a slot.');return}
+      const player=PLAYERS.list[PLAYERS.cur]?.n||'Guest',payload=Family.pack();
+      ready=false;
+      await request(table,'POST',{player,payload,slot});
+      await refresh();status('Backed up '+player+'.');
+    });
+    $('cloudRefresh').onclick=()=>run(refresh);
+    $('cloudExit').onclick=()=>run(async()=>{
+      try{await request('/auth/v1/logout?scope=local','POST')}catch{}finally{reset()}
+    });
+  }});
+})();

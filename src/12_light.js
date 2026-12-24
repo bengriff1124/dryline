@@ -3,7 +3,7 @@
 // One entry per chase day. Colours are sRGB hex. Strengths are in scene units where 1.0 lights white paper to 1.0. LOOK holds the sky and cloud colours; LENS below holds the light and the film.
 const LOOK=[
  {top:'#4a79b0',mid:'#a2bcd2',hor:'#ddcdb4',glow:'#ffd090',sky:1.05,sun:'#ffd9a8',sunI:3.2,up:'#a9bed4',upI:.62,dn:'#8a7450',dnI:.34,cd:'#4a525b',ct:'#ffdeb0',expo:.82},
- {top:'#526a98',mid:'#b9a6b0',hor:'#e6b088',glow:'#ff9c50',sky:1.0,sun:'#ffab74',sunI:2.6,up:'#a48bb0',upI:.55,dn:'#8a5540',dnI:.3,cd:'#474759',ct:'#ffc08c',expo:.9},
+ {top:'#526a98',mid:'#a9a9b6',hor:'#e2b490',glow:'#ff9c50',sky:1.0,sun:'#ffab74',sunI:2.6,up:'#a48bb0',upI:.55,dn:'#8a5540',dnI:.3,cd:'#474759',ct:'#ffc08c',expo:.9},
  {top:'#4f7d9c',mid:'#a5bfc6',hor:'#d6d8c8',glow:'#ffeec0',sky:1.0,sun:'#fff0c8',sunI:2.2,up:'#9fbfb0',upI:.62,dn:'#6c7a4c',dnI:.32,cd:'#414e4d',ct:'#fdf0d6',expo:.9},
  {top:'#171e2e',mid:'#242d40',hor:'#424a5b',glow:'#565a68',sky:.8,sun:'#9fb2e0',sunI:.12,up:'#4a5a88',upI:.1,dn:'#2c2c30',dnI:.04,cd:'#141922',ct:'#5c677f',expo:1.5}
 ];
@@ -12,10 +12,10 @@ const LOOK=[
 //  expo: base exposure. adapt: how far the lens may open or close by itself, in stops. key: brightness it aims for.
 //  wb: white balance. con, sat: contrast and saturation. lo, hi: colour pushed into shadows and highlights.
 const LENS=[
- {sun:'#ffdcae',sunI:3.3,env:1.0,dusty:.45,beam:.0,expo:1.0,adapt:.9,key:.225,wb:[.955,1.0,1.10],con:1.17,sat:1.12,lo:[-.006,.0,.010],hi:[.014,.004,-.012]},
- {sun:'#ffb983',sunI:3.0,env:1.0,dusty:.9,beam:.35,expo:1.05,adapt:.9,key:.21,wb:[.93,1.0,1.12],con:1.18,sat:1.02,lo:[-.002,-.002,.012],hi:[.018,.004,-.014]},
- {sun:'#fff0d2',sunI:3.1,env:1.0,dusty:.2,beam:.2,expo:.95,adapt:.9,key:.215,wb:[1.04,.99,1.0],con:1.15,sat:.98,lo:[-.004,.004,.006],hi:[.012,.008,-.008]},
- {sun:'#a9bbe6',sunI:.42,env:2.6,dusty:.25,beam:3.4,expo:2.0,adapt:1.0,key:.13,wb:[1.0,1.0,1.0],con:1.14,sat:.86,lo:[-.004,.0,.014],hi:[.008,.003,-.006]}
+ {sun:'#ffdcae',sunI:3.3,env:1.0,dusty:.45,beam:.0,expo:1.0,adapt:.9,key:.225,wb:[.955,1.0,1.10],con:1.24,sat:1.1,lo:[-.006,.0,.010],hi:[.014,.004,-.012]},
+ {sun:'#ffbd86',sunI:3.3,env:.95,dusty:.6,beam:.35,expo:1.0,adapt:.9,key:.2,wb:[.985,1.0,1.03],con:1.24,sat:1.02,lo:[-.004,.0,.006],hi:[.014,.004,-.012]},
+ {sun:'#fff0d2',sunI:3.1,env:1.0,dusty:.2,beam:.2,expo:.95,adapt:.9,key:.215,wb:[1.04,.99,1.0],con:1.22,sat:1.0,lo:[-.004,.004,.006],hi:[.012,.008,-.008]},
+ {sun:'#a9bbe6',sunI:.26,env:1.35,dusty:.25,beam:3.6,expo:1.5,adapt:.7,key:.085,wb:[1.0,1.0,1.0],con:1.2,sat:.84,lo:[-.004,.0,.010],hi:[.010,.004,-.006]}
 ];
 const sunL=new T.DirectionalLight(0xffffff,3);sunL.layers.enableAll();scene.add(sunL,sunL.target); // its shadows come from Shade below, shared with the custom shaders
 const caster=o=>{o.traverse(c=>{if(c.isMesh){c.castShadow=true;c.receiveShadow=true}});return o};

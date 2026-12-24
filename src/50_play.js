@@ -36,14 +36,14 @@ function setCam(dt){
   else{ // chase view: low and close behind the rig, wider as it speeds up
     const sp=Math.abs(k.sp),v=cl(sp/85),air=k.air>0,big=crew().id==='skillet'||crew().id==='kingfisher';
     const ta=air?K.yaw+dt*.8:k.yaw+cl(Math.atan2(k.slip||0,Math.max(sp,8)),-.5,.5)*.45;K.yaw+=angd(K.yaw,ta+Media.pan)*(1-Math.exp(-dt*(air?3:5.2)));
-    const bx=Math.sin(K.yaw),bz=-Math.cos(K.yaw),d=(pt?9.5:8.5)+(big?1:0)-v*.7+(k.boosting?.9:0)+(air?16:0),h=(pt?3.3:2.5)+(big?.65:0)-v*.25;
+    const bx=Math.sin(K.yaw),bz=-Math.cos(K.yaw),d=(pt?10.6:8.5)+(big?1:0)-v*.7+(k.boosting?.9:0)+(air?16:0),h=(pt?3.6:2.5)+(big?.65:0)-v*.25;
     K.d=mix(K.d||d,d,1-Math.exp(-dt*3.2));const X=k.x-bx*K.d,Z=k.z-bz*K.d,Y=Math.max((air?k.y*.6+hgt(X,Z)*.4:k.y)+h,hgt(X,Z)+1.3);
     K.y=mix(K.y,Y,1-Math.exp(-dt*9));if(Math.abs(K.y-Y)>6)K.y=Y;
     k.shake=Math.max(0,(k.shake||0)-dt*2.2);const q=K.t,s=calm?0:(k.shake||0)*.4+cl(1-(k.near||999)/320)*.17+(k.boosting?.045:0)+v*v*.022+(k.hail||0)*.05+(k.road&&!k.road.onAny?.05*cl(sp/25):0)+.006;
     cam.position.set(X+wob(q*2.2,1)*s,K.y+wob(q*2.7,4)*s*.8,Z+wob(q*2.2,7)*s);
     const f=(pt?70:52)+v*v*9+(k.boosting&&!calm?10:0);K.fov=mix(K.fov,f,1-Math.exp(-dt*(k.boosting?5:3)));cam.fov=K.fov;
     // look a little ahead of the rig, and with the land when it rises or falls
-    const ax=k.x+bx*13,az=k.z+bz*13,ly=(air?k.y:mix(k.y,hgt(ax,az),.55))+(pt?2.25:2.7);
+    const ax=k.x+bx*13,az=k.z+bz*13,ly=(air?k.y:mix(k.y,hgt(ax,az),.55))+(pt?1.35:2.7);
     cam.rotation.set(Math.atan2(ly-K.y,Math.hypot(ax-X,az-Z))+(air?.1:0)+wob(q*1.7,2)*s*.05,-Math.atan2(ax-X,-(az-Z))+wob(q*1.5,9)*s*.05,(calm?0:-k.steer*cl(sp/50)*.035)+wob(q*1.3,6)*s*.06,'YXZ')}
   cam.updateProjectionMatrix();cam.updateMatrixWorld();
   // how the camera moved in this step, seen from where it was: drives the motion blur

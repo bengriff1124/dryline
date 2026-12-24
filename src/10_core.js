@@ -78,12 +78,14 @@ const noiseTex=(()=>{
   const t=new T.DataTexture(d,N,N,T.RGBAFormat);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t})();
 
 
+// stands in for a shadow map until the first one is drawn
+const noShadow=(()=>{const d=new T.DepthTexture(1,1,T.UnsignedIntType);d.compareFunction=T.LessEqualCompare;d.needsUpdate=true;return d})();
 // uniforms shared by every shader
 const U={uT:{value:0},uN:{value:noiseTex},uAmp:{value:1},uTop:{value:C(0)},uMid:{value:C(0)},uHor:{value:C(0)},uGlow:{value:C(0)},uSun:{value:V(0,1,0)},
   uSunC:{value:C(0)},uSkyUp:{value:C(0)},uSkyDn:{value:C(0)}, // sun colour times strength, and soft light from above and below
   uCd:{value:C(0)},uCt:{value:C(0)},uCrop:{value:[0,1,2,3,4].map(()=>C(0))},uVerge:{value:C(0)},uDust:{value:C(0)},uNight:{value:0},
   uSt:{value:[0,1,2].map(()=>new T.Vector4())},uFl:{value:new T.Vector4(0,0,0,0)},uCar:{value:new T.Vector4()},uEye:{value:V()},uWet:{value:0},
-  uShT:{value:null},uShF:{value:null},uShD:{value:noiseTex},uShM:{value:new T.Matrix4()},uShG:{value:new T.Matrix4()},uShP:{value:V(1,1,1)},uShQ:{value:V(1,1,1)},uShN:{value:0},uBeam:{value:0},
+  uShT:{value:noShadow},uShF:{value:noShadow},uShD:{value:noiseTex},uShM:{value:new T.Matrix4()},uShG:{value:new T.Matrix4()},uShP:{value:V(1,1,1)},uShQ:{value:V(1,1,1)},uShN:{value:0},uBeam:{value:0},
   uSH:{value:[...Array(9)].map(()=>V())},uFlk:{value:1},uEnvI:{value:1},uDusty:{value:.3},uDustL:{value:C(0)},uTw:{value:[0,1,2].map(()=>new T.Vector4(0,0,0,1))},
   uLmp:{value:V()},uLmD:{value:V(0,0,-1)},uTail:{value:new T.Vector4()},uZ:{value:noiseTex},uRes:{value:new T.Vector2(1,1)},uZOn:{value:0}};
 const COMMON=`

@@ -81,6 +81,12 @@ body:has(#hud:is(.asking,:has(#crewPic.on),:has(#dot.talk),:has(#dot.radio),:has
 @media (hover:none) and (pointer:coarse){#pause .keys:not(#mapCred){display:none}}
 .lefty #bGear{left:auto!important;right:calc(70px*var(--k) + 59px)}.lefty .left #bMate{left:auto;right:0}
 @media (orientation:portrait) and (max-width:399px){.lefty #bGear{right:calc(70px*var(--k) + 48px)}}@media (orientation:portrait) and (max-width:359px){.lefty #bGear{right:0}.lefty .left #bMate{right:54px}}
+/* Scrolling: on menu screens a swipe may start anywhere, on a button or a sideways strip too. Only the driving, camera and drone controls keep the finger to themselves. */
+.scr button,.scr a,.scr label,.scr img,.scr canvas,.scr svg{touch-action:manipulation}
+.scr,.scr #tray,.scr #gRows,.scr #gBody,.scr .list{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.scr:not(#garage){touch-action:pan-y;overflow-y:auto}
+#gTabs,.gr div,#reel,.gtabs{touch-action:pan-x pan-y!important}
+#gTabs button,.gr button,.gr label,#reel *,.gtabs button{touch-action:pan-x pan-y}
 #phH{white-space:nowrap}@media (max-width:760px){#phH{font-size:clamp(15px,min(4.9vw,20px),20px)!important}#phS svg{width:17px;height:17px}}
 @media (orientation:landscape) and (max-width:760px){#days .day>span>span{display:none}#days .day{min-height:52px;align-items:center}}
 #air:has(.lesson) .say{display:none}

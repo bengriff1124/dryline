@@ -144,7 +144,7 @@ function stepCar(dt){
   // repair stops
   k.shopT-=dt;for(const s of shops){if(Math.hypot(k.x-s.x,k.z-s.z)<15&&k.shopT<0){k.shopT=18;if(k.hp<.97){k.hp=1;pop('Rig fixed');say(lineOf('fix'));Snd.win(3)}}}
   // hail
-  k.core=inCore(k.x,k.z);k.hail=sm(.55,.95,k.core)*DAYS[G.day].hail;if(k.hail>.1&&G.on){hurt(dt*.03*k.hail*(1-c.arm));if(Math.random()<dt*14*k.hail)Snd.ice();if(!k.hs){k.hs=1;say(lineOf('hail'),'warn')}}else if(k.core<.1)k.hs=0;
+  k.core=inCore(k.x,k.z);k.hail=sm(.55,.95,k.core)*cl(DAYS[G.day].hail*WX.hail);if(k.hail>.1&&G.on){hurt(dt*.03*k.hail*(1-c.arm));if(Math.random()<dt*14*k.hail)Snd.ice();if(!k.hs){k.hs=1;say(lineOf('hail'),'warn')}}else if(k.core<.1)k.hs=0;
   // dust and tyre smoke
   const sp=Math.abs(f);if(sp>9&&(!on||r.gravel||k.drift>.4)){k.pt=(k.pt||0)+dt*(calm?14:34);while(k.pt>1){k.pt--;const s=Math.random()<.5?-1:1,dirt=!on||r.gravel;puff(k.x-nfx*2-nfz*s*.8,k.y+.3,k.z-nfz*2+nfx*s*.8,k.vx*.25+rnd(-2,2),rnd(.6,2.4),k.vz*.25+rnd(-2,2),.5,dirt?4.2:2.6,rnd(.5,1.1),dirt?DAYS[G.day].dust:'#c9ccc9',(dirt?.42:.34)*cl(sp/30))}}
   // body attitude
@@ -160,7 +160,7 @@ function brakeDown(n){ // n is when the finger or key landed, so slow frames can
 function setPark(v){if(G.mode!=='drive'||P0.air>0||!!P0.park===!!v)return;P0.park=v?1:0;P0.tn=null;P0.cap=1e9;Snd.tick2()}
 function hurt(v){if(!G.on||G.mode==='air')return;P0.hp-=v;if(v>.03&&!calm)P0.shake=Math.max(P0.shake||0,.7);if(P0.hp<=0){P0.hp=.6;G.t+=20;G.tows=(G.tows||0)+1;say(lineOf('tow'),'warn',4.5);Snd.bad();pop('Towed: 20 seconds lost');P0.tow=1}}
 function toRoad(){const r=roadAt(P0.x,P0.z,P0.yaw);if(r.ax==='x')P0.z=rz(r.k,P0.x)+(Math.sin(r.a)>0?4:-4);else P0.x=rx(r.k,P0.z)+(Math.cos(r.a)>0?4:-4);P0.yaw=roadAt(P0.x,P0.z,P0.yaw).a;P0.vx=Math.sin(P0.yaw)*14;P0.vz=-Math.cos(P0.yaw)*14}
-function toss(dt){const k=P0,t=k.tor;k.air-=dt;const p=1-k.air/2.6;k.ta+=dt*(4.2-p*2.2);const R0=mix(k.tr,(t.o.f[0]+9)*2.4+80,p*p);k.x=t.x+Math.cos(k.ta)*R0;k.z=t.z+Math.sin(k.ta)*R0;k.y=hgt(k.x,k.z)+Math.sin(Math.min(1,p*1.02)*Math.PI)*34;k.yaw+=dt*5;k.roll=Math.sin(p*9)*1.2;k.pitch=Math.sin(p*7)*.8;k.gp=k.gr=0;k.sp=20;if(k.air<=0){k.air=0;k.roll=k.pitch=0;toRoad();k.shake=1;Snd.crash(1);hype(100);pop('You flew! +100');for(let i=0;i<20;i++)puff(k.x,hgt(k.x,k.z)+.5,k.z,rnd(-9,9),rnd(1,6),rnd(-9,9),1,5,1.2,DAYS[G.day].dust,.6)}}
+function toss(dt){const k=P0,t=k.tor;k.air-=dt;const p=1-k.air/2.6;k.ta-=dt*(4.2-p*2.2);const R0=mix(k.tr,(t.o.f[0]+9)*2.4+80,p*p);k.x=t.x+Math.cos(k.ta)*R0;k.z=t.z+Math.sin(k.ta)*R0;k.y=hgt(k.x,k.z)+Math.sin(Math.min(1,p*1.02)*Math.PI)*34;k.yaw-=dt*5;k.roll=Math.sin(p*9)*1.2;k.pitch=Math.sin(p*7)*.8;k.gp=k.gr=0;k.sp=20;if(k.air<=0){k.air=0;k.roll=k.pitch=0;toRoad();k.shake=1;Snd.crash(1);hype(100);pop('You flew! +100');for(let i=0;i<20;i++)puff(k.x,hgt(k.x,k.z)+.5,k.z,rnd(-9,9),rnd(1,6),rnd(-9,9),1,5,1.2,DAYS[G.day].dust,.6)}}
 function poseRig(){const k=P0,g=rig,u=g.userData;g.position.set(k.x,k.y,k.z);g.rotation.set(0,0,0);g.rotation.order='YXZ';g.rotation.y=-k.yaw;g.rotation.x=(k.gp||0)+(k.air>0?k.pitch*3:0);g.rotation.z=(k.gr||0)+(k.air>0?k.roll*3:0);u.b.rotation.z=k.air>0?0:k.roll;u.b.rotation.x=k.air>0?0:k.pitch;
   for(const w of u.wh){w.p.rotation.y=w.front?-k.steer*.42-(k.drift*k.steer*-.5):0;w.m.rotation.x=-k.tw}
   RigKit.lights(u,(k.park||inp.drift&&G.mode==='drive')?1:0,0)}

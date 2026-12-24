@@ -25,7 +25,7 @@ function drawRadar(cv,range,big){
   x.setLineDash([7*px,3*px,2*px,3*px]);x.lineWidth=1.1*px;x.strokeStyle='#7d8a8c';x.stroke();x.setLineDash([]);
   // echoes
   x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
-  for(const s of storms){if(!s)continue;const t=s.st==='tor',e=echoSprite(t&&s.tor.d>.6?2:t||s.st==='rot'?1:0,G.vel?1:0),r=e.R*mix(.4,1,cl(s.g));x.globalAlpha=.94*cl(s.g*1.5);x.drawImage(e.c,s.x-r,s.z-r,r*2,r*2)}
+  for(const s of storms){if(!s)continue;const t=s.st==='tor',e=echoSprite(t&&s.tor.str>.3?2:t||s.st==='rot'?1:0,G.vel?1:0),r=e.R*mix(.4,1,cl(s.g));x.globalAlpha=.94*cl(s.g*1.5);x.drawImage(e.c,s.x-r,s.z-r,r*2,r*2)}
   x.globalAlpha=1;
   // highways stay readable on top of the rain
   x.beginPath();each(true,road);x.lineWidth=(big?3.2:2.8)*px;x.strokeStyle='#0b1012b0';x.stroke();x.lineWidth=(big?1.5:1.3)*px;x.strokeStyle='#d9d3c2';x.stroke();
@@ -62,7 +62,8 @@ function drawRadar(cv,range,big){
   x.beginPath();const w=u*(big?1.1:.95);x.moveTo(c,cy-9*w);x.lineTo(c+7*w,cy+8*w);x.lineTo(c,cy+4.5*w);x.lineTo(c-7*w,cy+8*w);x.closePath();x.lineWidth=3.4*u;x.strokeStyle='#0a0d0e';x.stroke();x.fillStyle='#fff';x.fill();
   if(big){ // colour scale
     const w=Math.min(N-32*u,218*u),h=9*u,X=(N-w)/2,Y=N-30*u,g=x.createLinearGradient(X,0,X+w,0);for(const[p,h]of G.vel?Echo.VEL:Echo.DBZ)g.addColorStop(p,h);x.fillStyle='#0a0d0ed8';x.beginPath();x.roundRect?x.roundRect(X-10*u,Y-8*u,w+20*u,h+26*u,5*u):x.rect(X-10*u,Y-8*u,w+20*u,h+26*u);x.fill();x.fillStyle=g;x.fillRect(X,Y,w,h);
-    x.font='400 '+12.5*u+'px '+FONT;x.fillStyle='#e4ebe8';const L=G.vel?[['Toward you',.17],['Away',.90]]:[['20',.15],['35',.44],['50',.70],['65 dBZ',.90]];for(const[s,p]of L)x.fillText(s,X+w*p,Y+h+9.5*u)}
+    x.font='400 '+12.5*u+'px '+FONT;x.fillStyle='#e4ebe8';const L=G.vel?[['Toward radar',.19],['Away',.90]]:[['20',.15],['35',.44],['50',.70],['65 dBZ',.90]];for(const[s,p]of L)x.fillText(s,X+w*p,Y+h+9.5*u)}
 }
 const mi=d=>{const m=d/804.7;return m<.95?(Math.round(m*10)/10||.1)+' mi':m.toFixed(1)+' mi'}; // half-scale miles so the plains feel big
-const stText=s=>s.st==='tor'?(s.tor.d<1?'Funnel dropping':s.tor.o.n):s.st==='rot'?'Rotating':s.st==='die'?'Falling apart':'Building';
+// the stage of its life a storm is in, in the words the field guide uses
+const stText=s=>{const t=s.tor;return s.st==='tor'?(t.d<1&&!t.down?'Funnel dropping':s.dur-s.t<14?'Roping out':t.str<.5?'Touching down':t.o.n):s.st==='rot'?(s.g<.8?'Starting to turn':'Turning, wall cloud'):s.st==='die'?'Fading':s.g<.45?'Young tower':'Growing tower'};

@@ -48,7 +48,7 @@ python3 tools/handling.py dist tools/three.min.js      # how often a clumsy play
 `BRIEF.md` is the visual brief, with the render order, helper functions and performance budgets.
 
 ## How the main systems work
-- **Handling** (`steer`, `stepCar` in 40_game.js): turning is limited by tyre grip (`gripOf`). In a lane, the wheel shifts you across the road and the edges push back; holding it hard for about a second really leaves the road. Holding the wheel near a crossing queues an assisted turn (`k.tn`) that brakes, turns and lines up. `off` in `CREW` is the speed kept in fields.
+- **Handling** (`steer`, `stepCar` in 40_game.js): turning is limited by tyre grip (`gripOf`). In a lane, the wheel shifts you across the road and the edges push back; holding it hard for about a second really leaves the road. Holding the wheel near a crossing queues an assisted turn (`k.tn`) that brakes, turns and lines up. The drift brake (`brakeDown`, Space or the Drift button) slides or brakes while held, parks on a double tap with the wheel straight (`P0.park`), and one tap drives on. `off` in `CREW` is the speed kept in fields.
 - **Scoring** (46_media.js): points = quality of the picture x how different it is from what was already sent (`likeness`) + bonuses for what is in it (double tornado, touchdown, lightning, landmarks, firsts). Repeats of a bonus fade fast. A photo locks the camera for 7 seconds and a clip locks video for 15.
 - **Quality**: `Q.tier` 2, 1, 0. Auto lowers it when frames run slow. The pause menu can pin it.
 

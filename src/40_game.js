@@ -53,7 +53,7 @@ function ev(k,s){
 
 // ===== Driving =====
 function place(day){
-  const d=DAYS[day];G.day=day;AMP=d.amp;U.uAmp.value=AMP;const z0=day*3780+(G.runs|0)*2520,x0=day*2520+140;P0.x=x0;P0.z=rz(z0/S,x0)+4;P0.yaw=roadAt(P0.x,P0.z,Math.PI/2).a;Object.assign(P0,{tn:null,cap:1e9,braking:0,hold:0,calm:0,rough:0,bump:0,inDitch:0,sp:0,vx:0,vz:0,steer:0,b:.7,hp:1,roll:0,pitch:0,air:0,drift:0,shopT:0,tw:0});P0.y=hgt(P0.x,P0.z);
+  const d=DAYS[day];G.day=day;AMP=d.amp;U.uAmp.value=AMP;const z0=day*3780+(G.runs|0)*2520,x0=day*2520+140;P0.x=x0;P0.z=rz(z0/S,x0)+4;P0.yaw=roadAt(P0.x,P0.z,Math.PI/2).a;Object.assign(P0,{park:0,tn:null,cap:1e9,braking:0,hold:0,calm:0,rough:0,bump:0,inDitch:0,sp:0,vx:0,vz:0,steer:0,b:.7,hp:1,roll:0,pitch:0,air:0,drift:0,shopT:0,tw:0});P0.y=hgt(P0.x,P0.z);
   applyLook(day);
   storms.length=0;for(let k=0;k<3;k++)storms[k]=null;gone.clear();populate(P0.x,P0.z);cars.forEach(c=>scene.remove(c.m));cars=[];
 }
@@ -105,8 +105,9 @@ function stepCar(dt){
   if(k.air>0)return toss(dt);
   let st=G.mode==='cam'?0:cl(inp.r-inp.l+inp.ana,-1,1);k.steer+=(st-k.steer)*(1-Math.exp(-dt*(Math.abs(st)>Math.abs(k.steer)?mix(9,5.5,cl(Math.abs(k.sp)/60)):12)));if(Math.abs(k.steer)<.01)k.steer=0;
   const r=k.road=roadAt(k.x,k.z,k.yaw),on=r.onAny,fx=Math.sin(k.yaw),fz=-Math.cos(k.yaw);
+  if(!inp.drift)k.still=0;
   let f=k.vx*fx+k.vz*fz,l=k.vx*-fz+k.vz*fx; // forward and rightward speed
-  const boosting=inp.boost&&k.b>.02&&G.mode==='drive';if(boosting){k.b=Math.max(0,k.b-dt*.27)}k.boosting=boosting;
+  const boosting=inp.boost&&k.b>.02&&G.mode==='drive'&&!k.park;if(boosting){k.b=Math.max(0,k.b-dt*.27)}k.boosting=boosting;
   const drifting=inp.drift&&Math.abs(st)>.25&&f>12;k.drift+=((drifting?1:0)-k.drift)*(1-Math.exp(-dt*(drifting?8:3.5)));
   // what is under the tyres: 0 road, 1 loose shoulder, 2 ditch and field
   const edge=Math.abs(r.d)-r.hw,bed=on?0:edge<2.4?1:2;k.rough=(k.rough||0)+((bed===2?1:bed?.45:r.gravel?.22:0)-(k.rough||0))*(1-Math.exp(-dt*7));
@@ -114,8 +115,10 @@ function stepCar(dt){
   // corner speed: set by the turn we are making, or by the guide's next turn unless you are on the boost
   let cap=k.tn?k.cap||1e9:1e9;if(on&&!boosting&&!k.tn&&G.mode==='drive'&&route.turn&&route.turn.k!=='u'&&route.at){const d=route.turn.d-Math.hypot(k.x-route.at.x,k.z-route.at.z);if(d>-4&&d<190)cap=Math.sqrt((r.gravel?420:640)+2*13*Math.max(0,d-28))}
   if(bed===2&&!k.inDitch){k.inDitch=1;if(f>16){const h=cl(f/60);f*=1-.13*h*(1.25-c.off);k.shake=Math.max(k.shake||0,.35+h*.5);k.bump=1;Snd.crash(.22+.3*h);if(G.on)hurt(.03*h*(1-c.arm))}}else if(bed===0)k.inDitch=0;
-  // Space or Drift with the wheel straight is the brake, then reverse; with the wheel turned it only ever slides
-  if(inp.drift&&!drifting&&(Math.abs(st)<.25||f>12)){f-=(f>0?(on?30:15):9)*dt;if(f<-9)f=-9}
+  // k.park: the parking brake. The rig stops and stays stopped until the player drives on.
+  if(k.park){const b=(on?24:13)*dt;f=Math.abs(f)<=b?0:f-Math.sign(f)*b;if(Math.abs(f)<3)l*=Math.exp(-dt*7);k.braking=1}
+  // the drift brake: slides when the wheel is turned at speed, otherwise brakes to a stop, and backs up if held a second longer
+  else if(inp.drift&&!drifting&&!(f<=12&&Math.abs(st)>.25&&(k.drift>.2||k.tn))){k.braking=1;if(f>0)f=Math.max(0,f-(on?30:15)*dt);else{k.still=(k.still||0)+dt;if(k.still>1)f=Math.max(-9,f-9*dt)}}
   else if(f>cap){f=Math.max(cap,f-Math.min(on?(k.tn?42:26):16,6+(f-cap)*5)*dt);k.braking=1}
   else{k.braking=0;const a=f<vm?c.ac*(on?1:.6)*(boosting?1.9:1)*(1-Math.pow(cl(f/vm),2.2))+1:-(f-vm)*(on?.8:1.25);f+=a*dt;if(drifting)f-=f*.16*dt}
   f=steer(dt,c,k,r,st,f);
@@ -125,7 +128,7 @@ function stepCar(dt){
   // tornado inflow
   k.near=1e9;for(const s of storms){const t=s&&s.tor;if(!t||t.str<.05)continue;const dx=t.x-k.x,dz=t.z-k.z,D=Math.hypot(dx,dz),w=(t.o.f[0]+9)*mix(.45,1,t.str);k.near=Math.min(k.near,D-w);const rr=w*2.2+70;
     if(D<rr){const p=Math.pow(1-D/rr,1.5)*t.str*(1-c.arm*.6);k.vx+=(dx/D*20-dz/D*16)*p*dt;k.vz+=(dz/D*20+dx/D*16)*p*dt;k.b=Math.min(1,k.b+dt*.12);if(D<w*1.6+16)hurt(dt*.05*(1-c.arm))}
-    if(D<w*(c.arm>.6?.62:.95)+3&&t.str>.5){k.air=2.6;k.tor=t;k.ta=Math.atan2(k.z-t.z,k.x-t.x);k.tr=D;say(lineOf('toss'),'warn');Snd.crash(1);hurt(.35*(1-c.arm*.5));inp.boost=0;return}}
+    if(D<w*(c.arm>.6?.62:.95)+3&&t.str>.5){k.air=2.6;k.tor=t;k.ta=Math.atan2(k.z-t.z,k.x-t.x);k.tr=D;say(lineOf('toss'),'warn');Snd.crash(1);hurt(.35*(1-c.arm*.5));inp.boost=0;k.park=0;return}}
   k.x+=k.vx*dt;k.z+=k.vz*dt;k.sp=f;k.slip=l;
   // things you can hit
   for(const o of solids){const dx=k.x-o.x,dz=k.z-o.z,q=o.r+1.3;if(dx*dx+dz*dz<q*q){
@@ -133,7 +136,7 @@ function stepCar(dt){
     const D=Math.hypot(dx,dz)||1,nx=dx/D,nz=dz/D,vn=k.vx*nx+k.vz*nz;k.x=o.x+nx*q;k.z=o.z+nz*q;if(vn<0){k.vx-=nx*vn*1.35;k.vz-=nz*vn*1.35;const im=-vn;if(im>7){k.vx*=.6;k.vz*=.6;hurt(cl(im/60)*.28*(1-c.arm*.6));Snd.crash(cl(im/30));k.shake=1;for(let i=0;i<8;i++)puff(k.x,k.y+1,k.z,rnd(-6,6),rnd(1,6),rnd(-6,6),.4,2.4,.7,'#9a9488',.7)}}}}
   for(const o of cars){const dx=k.x-o.x,dz=k.z-o.z,cs=Math.sin(o.yaw),sn=-Math.cos(o.yaw),al=dx*cs+dz*sn,ac=Math.abs(-dx*sn+dz*cs),L=o.m.userData.len+2.2,wd=o.m.userData.wid+1.05;
     if(Math.abs(al)<L&&ac<wd){const rel=Math.hypot(k.vx-cs*o.v,k.vz-sn*o.v);if(o.hit<=0){o.hit=1.4;if(rel>6){hurt(cl(rel/90)*.3*(1-c.arm*.6));Snd.crash(cl(rel/40));k.shake=1;for(let i=0;i<9;i++)puff(k.x,k.y+1,k.z,rnd(-6,6),rnd(1,6),rnd(-6,6),.3,2,.6,'#cfc9ba',.8)}k.vx=mix(k.vx,cs*o.v,.62);k.vz=mix(k.vz,sn*o.v,.62)}const sg=Math.sign(-dx*sn+dz*cs)||1;k.x-=sn*sg*(wd-ac)*.6;k.z+=cs*sg*(wd-ac)*.6;o.bad=1}
-    else if(!o.bad&&!o.nm&&Math.abs(al)<3&&ac<wd+2.1){const rel=Math.hypot(k.vx-cs*o.v,k.vz-sn*o.v);if(rel>24){o.nm=1;k.b=Math.min(1,k.b+.2);hype(25);pop('Close call +25');Snd.near()}}
+    else if(!o.bad&&!o.nm&&Math.abs(al)<3&&ac<wd+2.1){const rel=Math.hypot(k.vx-cs*o.v,k.vz-sn*o.v);if(rel>24&&Math.abs(k.sp)>12){o.nm=1;k.b=Math.min(1,k.b+.2);hype(25);pop('Close call +25');Snd.near()}}
     if(o.hit>0)o.hit-=dt}
   k.b=Math.min(1,k.b+dt*(.032+k.drift*(c.id==='hopper'?.3:.17)*cl(Math.abs(l)/6)));
   // repair stops
@@ -145,19 +148,27 @@ function stepCar(dt){
   // body attitude
   const e=1.7,gy=(hgt(k.x+nfx*e,k.z+nfz*e)-hgt(k.x-nfx*e,k.z-nfz*e))/(2*e),gx=(hgt(k.x-nfz,k.z+nfx)-hgt(k.x+nfz,k.z-nfx))/2;
   k.y=hgt(k.x,k.z);const rg=k.rough||0,tt=U.uT.value*(14+sp*.5);k.bump=Math.max(0,(k.bump||0)-dt*2.6);const br=(Math.sin(tt)*.6+Math.sin(tt*1.73+1)*.4)*.026*rg*cl(sp/16)+k.bump*Math.sin(k.bump*9)*.1,brr=Math.sin(tt*1.31+2)*.03*rg*cl(sp/16);k.gp=Math.atan(gy);k.gr=Math.atan(gx);
-  k.roll+=(cl(-l*.012+k.steer*cl(sp/40)*.06+brr,-.15,.15)-k.roll)*(1-Math.exp(-dt*7));k.pitch+=((boosting?.035:inp.drift&&!drifting&&f>3?-.05:.006)+br-k.pitch)*(1-Math.exp(-dt*7));k.tw+=f*dt/RIGS[c.id].r;
+  k.roll+=(cl(-l*.012+k.steer*cl(sp/40)*.06+brr,-.15,.15)-k.roll)*(1-Math.exp(-dt*7));k.pitch+=((boosting?.035:(k.park||inp.drift&&!drifting)&&f>3?-.05:.006)+br-k.pitch)*(1-Math.exp(-dt*7));k.tw+=f*dt/RIGS[c.id].r;
 }
+// The drift brake (Space, or the Drift button): hold it to slide or slow down, double-tap it with the wheel straight to park, tap once to drive on
+let brakeAt=0,parkAt=0;
+function brakeDown(n){ // n is when the finger or key landed, so slow frames cannot spoil a double tap
+  if(P0.park){if(n-parkAt>350)setPark(0);return}
+  if(n-brakeAt<340&&Math.abs(inp.r-inp.l+inp.ana)<.25){brakeAt=0;parkAt=n;inp.drift=0;setPark(1);if(P0.park)pop('Parking brake on');return}brakeAt=n;inp.drift=1}
+function setPark(v){if(G.mode!=='drive'||P0.air>0||!!P0.park===!!v)return;P0.park=v?1:0;P0.tn=null;P0.cap=1e9;Snd.tick2()}
 function hurt(v){if(!G.on||G.mode==='air')return;P0.hp-=v;if(v>.03&&!calm)P0.shake=Math.max(P0.shake||0,.7);if(P0.hp<=0){P0.hp=.6;G.t+=20;say(lineOf('tow'),'warn',4.5);Snd.bad();pop('Towed: 20 seconds lost');P0.tow=1}}
 function toRoad(){const r=roadAt(P0.x,P0.z,P0.yaw);if(r.ax==='x')P0.z=rz(r.k,P0.x)+(Math.sin(r.a)>0?4:-4);else P0.x=rx(r.k,P0.z)+(Math.cos(r.a)>0?4:-4);P0.yaw=roadAt(P0.x,P0.z,P0.yaw).a;P0.vx=Math.sin(P0.yaw)*14;P0.vz=-Math.cos(P0.yaw)*14}
 function toss(dt){const k=P0,t=k.tor;k.air-=dt;const p=1-k.air/2.6;k.ta+=dt*(4.2-p*2.2);const R0=mix(k.tr,(t.o.f[0]+9)*2.4+80,p*p);k.x=t.x+Math.cos(k.ta)*R0;k.z=t.z+Math.sin(k.ta)*R0;k.y=hgt(k.x,k.z)+Math.sin(Math.min(1,p*1.02)*Math.PI)*34;k.yaw+=dt*5;k.roll=Math.sin(p*9)*1.2;k.pitch=Math.sin(p*7)*.8;k.gp=k.gr=0;k.sp=20;if(k.air<=0){k.air=0;k.roll=k.pitch=0;toRoad();k.shake=1;Snd.crash(1);hype(100);pop('You flew! +100');for(let i=0;i<20;i++)puff(k.x,hgt(k.x,k.z)+.5,k.z,rnd(-9,9),rnd(1,6),rnd(-9,9),1,5,1.2,DAYS[G.day].dust,.6)}}
 function poseRig(){const k=P0,g=rig,u=g.userData;g.position.set(k.x,k.y,k.z);g.rotation.set(0,0,0);g.rotation.order='YXZ';g.rotation.y=-k.yaw;g.rotation.x=(k.gp||0)+(k.air>0?k.pitch*3:0);g.rotation.z=(k.gr||0)+(k.air>0?k.roll*3:0);u.b.rotation.z=k.air>0?0:k.roll;u.b.rotation.x=k.air>0?0:k.pitch;
   for(const w of u.wh){w.p.rotation.y=w.front?-k.steer*.42-(k.drift*k.steer*-.5):0;w.m.rotation.x=-k.tw}
-  RigKit.lights(u,inp.drift&&G.mode==='drive'?1:0,k.boosting?1:0)}
+  RigKit.lights(u,(k.park||inp.drift&&G.mode==='drive')?1:0,k.boosting?1:0)}
 
 // ===== Traffic =====
 function stepTraffic(dt){
   if(G.on&&cars.length<9)for(let n=0;n<2;n++){const f=P0.sp>5?1:pick([-1,1]),a=P0.yaw+rnd(-.9,.9),r=rnd(380,760),x=P0.x+Math.sin(a)*r*f,z=P0.z-Math.cos(a)*r*f,ax=Math.random()<.5?'x':'z',k=Math.round((ax==='x'?z:x)/S);if(!isHi(k)&&Math.random()<.7)continue;const m=makeTraffic();cars.push({m,ax,k,s:ax==='x'?x:z,dir:pick([-1,1]),v:rnd(20,30)*(isHi(k)?1:.7),hit:0,x:0,z:0,yaw:0,lane:hw(k)*.48})}
-  for(let i=cars.length-1;i>=0;i--){const c=cars[i];const w=c.hit>0?.25:1;c.s+=c.dir*c.v*w*dt;let a;if(c.ax==='x'){a=Math.atan2(c.dir,-dwv(c.s,c.k)*c.dir);c.x=c.s;c.z=rz(c.k,c.s)+c.dir*c.lane}else{a=Math.atan2(dwv(c.s,c.k+.5)*c.dir,-c.dir);c.z=c.s;c.x=rx(c.k,c.s)-c.dir*c.lane}
+  for(let i=cars.length-1;i>=0;i--){const c=cars[i];let w=c.hit>0?.25:1;
+    {const ux=Math.sin(c.yaw),uz=-Math.cos(c.yaw),dx=P0.x-c.x,dz=P0.z-c.z,al=dx*ux+dz*uz,sp=P0.vx*ux+P0.vz*uz;if(c.x&&al>0&&al<70&&Math.abs(dx*-uz+dz*ux)<3&&sp<c.v)w=Math.min(w,Math.max(cl((al-c.m.userData.len-9)/38),0))} // drivers behind you slow down and wait
+    c.s+=c.dir*c.v*w*dt;let a;if(c.ax==='x'){a=Math.atan2(c.dir,-dwv(c.s,c.k)*c.dir);c.x=c.s;c.z=rz(c.k,c.s)+c.dir*c.lane}else{a=Math.atan2(dwv(c.s,c.k+.5)*c.dir,-c.dir);c.z=c.s;c.x=rx(c.k,c.s)-c.dir*c.lane}
     c.yaw=a;const D=Math.hypot(c.x-P0.x,c.z-P0.z);if(D>950){scene.remove(c.m);cars.splice(i,1);continue}
     c.m.position.set(c.x,hgt(c.x,c.z),c.z);c.m.rotation.order='YXZ';c.m.rotation.y=-a+(c.hit>0?Math.sin(c.hit*14)*.12*c.hit:0);c.m.rotation.x=Math.atan((hgt(c.x+Math.sin(a)*2,c.z-Math.cos(a)*2)-hgt(c.x-Math.sin(a)*2,c.z+Math.cos(a)*2))/4)}
 }

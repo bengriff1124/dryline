@@ -169,6 +169,7 @@ h1{font-weight:900;font-size:clamp(58px,18vw,104px);line-height:.95;letter-spaci
 #bCam svg{width:calc(38px*var(--k));height:calc(38px*var(--k))}
 #bCam.hot{clip-path:none;animation:hot .9s infinite}
 @keyframes hot{0%,100%{filter:drop-shadow(0 5px 6px #0008)}50%{filter:brightness(1.12) drop-shadow(0 0 13px #ffd23c);transform:scale(1.07)}}
+#bDrift.stop,.art #bDrift.stop{background:radial-gradient(circle at 42% 34%,#2fbf6d,#0e7a40 64%,#c9f5da 66% 70%,#0000 71%)}
 #bVid{align-self:end;width:calc(90px*var(--k));height:calc(90px*var(--k));background:radial-gradient(circle at 42% 34%,#343b3e,#15191b 64%,#8f9698 66% 70%,#0000 71%)}.art #bVid{background:var(--drift) center/100% no-repeat}
 /* after a shot goes out: --cd runs from 1 to 0 while a shade sweeps off the button */
 .rb.cool{color:#ffffffc9;animation:none!important}#bCam.cool{color:var(--ink);clip-path:polygon(50% -8%,108% 50%,50% 108%,-8% 50%)}
@@ -213,7 +214,7 @@ kbd{display:none;position:absolute!important;z-index:3;min-width:21px;height:21p
     <div class="right">
       <button class="rb" id="bVid"><svg viewBox="0 0 24 24"><path d="M2.500 7.500a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2z" fill="currentColor"/><path d="m16.800 10.600 4.700-3.100v9l-4.700-3.100z" fill="currentColor"/><circle cx="9" cy="12" r="2.500" fill="#e3251b"/></svg><span class="lb">Video</span><kbd>V</kbd></button>
       <button class="rb" id="bCam"><svg viewBox="0 0 24 24"><path d="M8.200 5.200 9.700 3h4.600l1.500 2.200H20a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7.200a2 2 0 0 1 2-2z" fill="currentColor"/><circle cx="12" cy="12.500" r="4.700" fill="#ffc20e"/><circle cx="12" cy="12.500" r="2.500" fill="currentColor"/></svg><span class="lb">Camera</span><kbd>C</kbd></button>
-      <button class="rb" id="bDrift"><svg viewBox="0 0 24 24"><path d="M5 23c-.5-8 2.500-14 10.500-17.500M12 23c-.5-6 1.500-10 7.500-13" fill="none" stroke="#fff" stroke-width="3.200" stroke-dasharray="4 1.800"/></svg><span>Drift</span><kbd>Space</kbd></button>
+      <button class="rb" id="bDrift"><svg viewBox="0 0 24 24"><path d="M5 23c-.5-8 2.500-14 10.500-17.500M12 23c-.5-6 1.500-10 7.500-13" fill="none" stroke="#fff" stroke-width="3.200" stroke-dasharray="4 1.800"/></svg><span class="lb">Drift</span><kbd>Space</kbd></button>
       <button class="rb" id="bBoost"><i id="ring0"></i><svg viewBox="0 0 24 24"><path d="m5 12.500 7-8 7 8M5 20.500l7-8 7 8" fill="none" stroke="#fff" stroke-width="3.800"/></svg><span>Boost</span><kbd>Shift</kbd></button>
     </div>
   </div>
@@ -358,9 +359,9 @@ body:has(#rec.on) #bCam,body:has(#rec.on) #bVid{visibility:hidden}
   </div>
 </section>
 <section id="pause" class="scr sheet">
-  <div class="sign lot"><em aria-hidden="true">P</em><h2>Parked</h2></div>
+  <div class="sign lot"><em aria-hidden="true">P</em><h2>Paused</h2></div>
   <div class="menu"><button class="go" id="bRes">Keep chasing</button><button class="alt" id="bSnd"></button><button class="alt" id="bMus"></button><button class="alt" id="bGfx"></button><button class="alt" id="bQuit">Quit to crew</button></div>
-  <p class="keys">Keyboard: arrows steer, Space drifts, Shift boosts, C is the camera, V is video, R is the radar, P parks.</p>
+  <p class="keys">Keyboard: arrows steer. Hold Space to drift or brake, double-tap it to park. Shift boosts, C is the camera, V is video, R is the radar, P pauses.</p>
 </section>
 <section id="end" class="scr sheet">
   <h2 id="endH"></h2>

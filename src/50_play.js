@@ -64,7 +64,7 @@ function deliver(o){
   hype(o.pts);Snd.win(o.n);if(o.n)P0.b=Math.min(1,P0.b+.1+o.n*.06);
   if(o.n){const s={c:o.still,n:o.n,pts:o.pts,t:o.title};if(o.clip){s.c=document.createElement('canvas');s.c.width=288;s.c.height=180;s.f=o.clip;const old=G.shots.filter(q=>q.f);if(old.length>3){old[0].c.getContext('2d').drawImage(old[0].f[old[0].f.length>>1],0,0);old[0].f=null;old[0].wasClip=1}}G.shots.push(s)}
   K.clip=o.clip||null;$('air').classList.toggle('clip',!!o.clip);if(o.clip)playClip($('ph'),o.clip);
-  $('phS').innerHTML=stars(o.n);$('phH').textContent='+'+o.pts.toLocaleString('en-US')+' hype';$('phT').innerHTML=chips(o.tags)||'<li class="dull">Nothing in the frame</li>';$('phF').innerHTML=DOT;$('phL').textContent=o.line;
+  $('phS').innerHTML=stars(o.n);$('phH').textContent='+'+o.pts.toLocaleString('en-US')+' hype';$('phT').innerHTML=chipRow(o.tags)||'<li class="dull">Nothing in the frame</li>';$('phF').innerHTML=DOT;$('phL').textContent=o.line;
   $('air').classList.add('on');G.mode='air';K.air=performance.now();K.airFor=o.clip?6200:o.tags.length>4?4800:3800}
 const playClip=(c,f)=>c.getContext('2d').drawImage(f[Math.floor(performance.now()/150)%f.length],0,0,c.width,c.height);
 function endAir(now){if(G.mode!=='air'||now!==true&&performance.now()-K.air<450)return;$('air').classList.remove('on');G.mode='cam';closeCam();msg.t=0}
@@ -96,7 +96,8 @@ function hud(dt){
     const hp=cl(P0.hp);hset('hp',Math.round(hp*24)/24,v=>$('rig').querySelector('u').style.height=v*100+'%');hset('hpc',hp<.35?'low':hp<.65?'mid':'',v=>$('rig').className='panel '+v);
     const s=storms[G.target],tn=route.turn;if(s){const o=s.tor||s,D=Math.hypot(o.x-P0.x,o.z-P0.z),A=$('navA');if(tn){hset('na',tn.k,v=>A.setAttribute('d',NAV[v]));hset('nr',0,()=>A.parentNode.style.transform='');hset('nd',tn.k==='u'?'Turn back':mi(tn.d),v=>$('navD').textContent=v);hset('nt',s.id+', '+mi(D),v=>$('navT').textContent=v)}
       else{hset('na','s',v=>A.setAttribute('d',NAV[v]));hset('nr',Math.round(angd(P0.yaw,Math.atan2(o.x-P0.x,-(o.z-P0.z)))*57.3),v=>A.parentNode.style.transform=`rotate(${v}deg)`);hset('nd',mi(D),v=>$('navD').textContent=v);hset('nt',s.id+(s.st==='tor'?' tornado':s.st==='rot'?' rotating':' storm'),v=>$('navT').textContent=v)}}
-    let hot=false;for(const q of storms){if(!q)continue;const t=q.tor,D=Math.hypot((t||q).x-P0.x,(t||q).z-P0.z);if(t&&t.d>.5&&D<1000||q.st==='rot'&&D<620)hot=true}hset('hot',hot,v=>$('bCam').classList.toggle('hot',v))}
+    let hot=false;for(const q of storms){if(!q)continue;const t=q.tor,D=Math.hypot((t||q).x-P0.x,(t||q).z-P0.z);if(t&&t.d>.5&&D<1000||q.st==='rot'&&D<620)hot=true}hset('hot',hot&&Media.photo<=0,v=>$('bCam').classList.toggle('hot',v));
+    for(const[id,t,T,n]of[['bCam',Media.photo,Media.PHOTO_WAIT,'Camera'],['bVid',Media.clip,Media.CLIP_WAIT,'Video']])hset(id,Math.ceil(cl(t/T)*40)/40,v=>{const b=$(id);b.style.setProperty('--cd',v);if(b.classList.contains('cool')!==v>0){b.classList.toggle('cool',v>0);b.querySelector('.lb').textContent=v>0?'Sending':n}})}
   rT-=dt;if(rT<0){rT=.1;drawRadar($('mini'),crew().id==='kingfisher'?2700:2000,false)}
 }
 
@@ -134,6 +135,7 @@ function step(dt){ // dt is real time
   if(G.mode==='cam'){drawRing();qT-=dt;if(qT<0){qT=.09;const e=readFrame(K.fr),m=e.main,like=m?likeness(e,'photo'):0,v=m?m.base*(1-.9*Math.pow(like,1.5))+e.items.reduce((q,i)=>q+i.p*[1,.5,.22,.08][Math.min(Media.count[i.key]||0,3)],0):0,n=!m?0:v<140?1:v<340?2:v<680?3:v<1200?4:5;
     $('q').style.setProperty('--q',m?cl(.04+v/1500).toFixed(3):.04);camReadout(m||{k:'none',D:0});$('qT').textContent=['No storm','Weak','Okay','Good','Great','Wow'][n];$('subj').textContent=m?(e.tors.length>1?'Double tornado':m.n)+(m.D?', '+mi(m.D):''):'No storm in the frame';
     $('hint').textContent=!m?'Drag to find the storm':like>.8?'You already sent this one':m.fill<.5?'Zoom in a little':m.fill>1.3?'Zoom out a little':m.q<.8?'Center it':e.items.some(i=>!Media.count[i.key])?'Something new in the frame':'Hold it there'}}
+  if(G.mode==='air'&&K.clip)playClip($('ph'),K.clip);if(G.mode==='end')for(const q of G.shots)if(q.f&&q.c.isConnected)playClip(q.c,q.f);
   if(G.mode==='air'&&performance.now()-K.air>(K.airFor||3600))endAir()
   if(G.mode==='radar'){rT-=dt;if(rT<0){rT=.12;drawRadar($('big'),crew().id==='kingfisher'?4600:3500,true);cells()}}
   let roar=0,sir=0;if(G.on)for(const s of storms){const t=s&&s.tor;if(!t||t.str<.1)continue;const D=Math.hypot(t.x-P0.x,t.z-P0.z);roar=Math.max(roar,Math.pow(cl(1-D/1100),2)*t.str);sir=Math.max(sir,cl(1-D/1900)*t.str)}
@@ -209,6 +211,7 @@ if(!noGL){
   $('air').addEventListener('pointerdown',endAir);tap('bCamX',()=>{if(performance.now()-K.camAt>400)closeCam()});
   $('shut').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();snap()});$('shut').addEventListener('keydown',e=>{if(e.key==='Enter')snap()});
   $('bCam').addEventListener('pointerdown',e=>{e.preventDefault();openCam()});tap('bCam',e=>{if(e.detail===0)openCam()});
+  $('bVid').addEventListener('pointerdown',e=>{e.preventDefault();rollClip()});$('recX').addEventListener('pointerdown',e=>{e.preventDefault();if(Media.rec&&Media.rec.t>.4)cutClip()});
   const hold=(id,k)=>{const b=$(id),up=()=>{inp[k]=0;b.classList.remove('dn')};b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);inp[k]=1;b.classList.add('dn')});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,up)};hold('bDrift','drift');hold('bBoost','boost');
   const pad=$('pad');let pid=null;const pm=e=>{const r=pad.getBoundingClientRect(),v=cl((e.clientX-r.left-r.width/2)/(r.width*.3),-1,1);inp.ana=Math.abs(v)<.1?0:v;padDot(v);pad.setAttribute('aria-valuenow',v.toFixed(1))};
   pad.addEventListener('pointerdown',e=>{e.preventDefault();pid=e.pointerId;pad.setPointerCapture(pid);pm(e)});pad.addEventListener('pointermove',e=>{if(e.pointerId===pid)pm(e)});for(const n of['pointerup','pointercancel'])pad.addEventListener(n,e=>{if(e.pointerId===pid){pid=null;inp.ana=0;padDot(0)}});

@@ -67,7 +67,7 @@ function finishScore(e,r,kind,secs=0){
   const a=G.ask&&G.ask.k,m=e.main,ok=a==='tor'?m.k==='tor'&&m.full&&m.down:a==='wide'?m.k==='wide'&&m.q>.5:a==='bolt'?e.bolt:a==='mark'?m.k==='tor'&&e.mark:a==='close'?m.k==='tor'&&m.D<402:a==='hail'?e.hail:a==='wall'?m.k==='wall'||m.k==='tor'&&!m.down:a==='twin'?e.tors.length>1:a==='clip'?kind==='clip'&&m.k==='tor'&&secs>=5:false;
   if(ok){pts+=G.ask.b;x('Dot’s request',G.ask.b,'new');newAsk()}
   return Math.round(pts/5)*5}
-const chips=T=>T.filter(t=>t.p>=5||t.c==='dull').map(t=>`<li${t.c?` class="${t.c}"`:''}>${t.t} +${(Math.round(t.p/5)*5).toLocaleString('en-US')}</li>`).join('');
+const chipRow=T=>T.filter(t=>t.p>=5||t.c==='dull').map(t=>`<li${t.c?` class="${t.c}"`:''}>${t.t} +${(Math.round(t.p/5)*5).toLocaleString('en-US')}</li>`).join('');
 
 // ----- clips: roll while you drive, score what happens -----
 const clipFrame=()=>{const p=portrait(),w=W*.98,h=p?Math.min(H*.5,W*.98/1.1):H*.82;return{x:(W-w)/2,y:p?H*.2:H*.06,w,h,cx:W/2,cy:(p?H*.2:H*.06)+h/2}};

@@ -66,7 +66,7 @@ const RigKit=(()=>{
   const VTX=`attribute vec4 aC,aM,aE;varying vec4 vC,vM,vE;varying vec3 vO,vOn;\n`;
   const VBODY=`#include <begin_vertex>\nvO=position;vOn=normal;vC=aC;vC.rgb=pow(aC.rgb,vec3(2.2));vM=aM;vE=vec4(aE.x*255.,aE.y*15.94,aE.z,aE.w);`;
   // light that a lacquered car picks up from the road and the horizon, which the sky map knows nothing about
-  const ENV=`#include <lights_fragment_maps>
+  const ENV=`//ENVHOOK
   float aoV=vC.a,occ=clamp(aoV*1.5-.12,0.,1.);
   {vec3 rw=inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix);float w=.05+material.roughness*.55,g=smoothstep(w,-w,rw.y+.015);
    vec3 gc=uGnd*mix(1.,.35,smoothstep(-.35,-1.,rw.y));float tl=(1.-smoothstep(.0,.07,abs(rw.y-.02)))*(1.-material.roughness)*.45;
@@ -81,7 +81,7 @@ const RigKit=(()=>{
   }`;
   const AO=`#include <aomap_fragment>\n reflectedLight.indirectDiffuse*=mix(aoV,1.,.06);reflectedLight.directDiffuse*=mix(1.,smoothstep(0.,.45,aoV),.8);reflectedLight.directSpecular*=smoothstep(.05,.5,aoV);
   // the rig's own lamps on its own body, and the red wash of the tail lights
-  {vec3 q=vec3(abs(vO.x),vO.yz)-uTail.xyz;float d2=dot(q,q);vec3 l=-q/sqrt(d2+1e-4);reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.,.07,.03)*uLv[2]*uTail.w*max(dot(normalize(vOn),l)+.12,0.)/(d2*9.+.18)*step(0.,vO.z-uTail.z+.5);
+  {vec3 q=vec3(abs(vO.x),vO.yz)-uTailR.xyz;float d2=dot(q,q);vec3 l=-q/sqrt(d2+1e-4);reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.,.07,.03)*uLv[2]*uTailR.w*max(dot(normalize(vOn),l)+.12,0.)/(d2*9.+.18)*step(0.,vO.z-uTailR.z+.5);
    vec3 w=vO-uWork.xyz;float w2=dot(w,w);vec3 wl=-w/sqrt(w2+1e-4);reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.,.88,.7)*uWork.w*uLv[5]*max(dot(normalize(vOn),wl),0.)*smoothstep(-.1,.5,dot(-wl,uWorkD))/(w2+.25)*mix(aoV,1.,.3)*step(.55,vO.y);
    // moonlit fill, and the glow of the lit road ahead coming back onto the nose
    reflectedLight.indirectDiffuse+=diffuseColor.rgb*aoV*uNight*(vec3(.034,.042,.066)*(.55+.45*vOn.y)+vec3(.30,.27,.21)*max(-vOn.z*.8-vOn.y*.35,0.)*uLv[1]*.5);}`;
@@ -100,7 +100,8 @@ const RigKit=(()=>{
       g.updateMatrixWorld(true);for(const p of this.scene.children)p.matrixWorld.copy(p.src.matrixWorld);const c=this.cam,s=U.uSun.value;_v.copy(g.position);_v.y+=1.15;c.position.copy(s).multiplyScalar(7).add(_v);c.up.set(0,1,0);c.lookAt(_v);c.updateMatrixWorld();c.updateProjectionMatrix();
       this.m.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);R.setRenderTarget(this.rt);R.clear(true,true,false);R.render(this.scene,c);R.setRenderTarget(null)}};
   const hook=(m,key,uni,cut)=>{m.onBeforeCompile=(s)=>{Object.assign(s.uniforms,{uLv:LV,uGnd:GND,uRS:RS.map,uRSM:RS.m},uni);if(uni.uSpin)s.uniforms.uLv=LT;s.vertexShader=VTX+'#ifdef RIGSH\nuniform mat4 uRSM;varying vec3 vRS;\n#endif\n'+s.vertexShader.replace('#include <begin_vertex>',VBODY).replace('#include <shadowmap_vertex>',SHV);
-      s.fragmentShader=`varying vec4 vC,vM,vE;varying vec3 vO,vOn;uniform float uLv[8];uniform vec3 uGnd;uniform vec4 uTail;uniform float uDirt,uSeed;uniform vec4 uWork;uniform vec3 uWorkD,uCol,uCol2;uniform int uLiv;\n`+s.fragmentShader.replace('void main() {',SHF+'void main() {float rigSh=rigShadow();').replace('#include <lights_fragment_begin>',SHL).replace('#include <lights_fragment_maps>',ENV).replace('#include <aomap_fragment>',AO).replace('#include <emissivemap_fragment>',LIT);cut(s)};world(m);m.customProgramCacheKey=()=>'rig-'+key;return m};
+      s.fragmentShader=`#define SUNOFF uSun*5.5
+varying vec4 vC,vM,vE;varying vec3 vO,vOn;uniform float uLv[8];uniform vec3 uGnd;uniform vec4 uTailR;uniform float uDirt,uSeed;uniform vec4 uWork;uniform vec3 uWorkD,uCol,uCol2;uniform int uLiv;\n`+s.fragmentShader.replace('void main() {',SHF+'void main() {float rigSh=rigShadow();').replace('#include <lights_fragment_begin>',SHL).replace('//ENVHOOK',ENV).replace('#include <aomap_fragment>',AO).replace('#include <emissivemap_fragment>',LIT);cut(s)};world(m);m.customProgramCacheKey=()=>'rig-'+key;return m};
   // factory graphics as functions of position, so their edges stay sharp at any size
   const LIVERY=`vec3 livery(vec3 p,vec3 n,out float metalK){metalK=0.;float e=max(fwidth(p.x)+fwidth(p.y)+fwidth(p.z),.0012)*.6;vec3 c=uCol;float x=abs(p.x);
   #define BAND(v,a,b) (smoothstep((a)-e,(a)+e,v)*smoothstep((b)+e,(b)-e,v))
@@ -131,7 +132,7 @@ const RigKit=(()=>{
       .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(.04,.7,dirt);').replace('#include <metalnessmap_fragment>','float metalnessFactor=0.;')
       .replace('#include <opaque_fragment>',`float fz=pow(1.-saturate(dot(geometryNormal,geometryViewDir)),5.);gl_FragColor=vec4(totalDiffuse*al+totalSpecular*1.15+totalEmissiveRadiance,clamp(al+(1.-al)*(.04+.96*fz),0.,1.));`)};
   const looks={mudcat:{c:'#d8a412',c2:'#1b1713',liv:0,dirt:1,dent:.16,tail:[.89,1.12,2.72,1],work:[0,2.12,.92,1.1]},hopper:{c:'#e2440e',c2:'#ece8dc',liv:1,dirt:.7,dent:0,tail:[.73,.82,1.92,1],work:[0,1.0,2.6,.0]},skillet:{c:'#737d82',c2:'#9c2414',liv:2,dirt:.9,dent:.3,tail:[1.045,1.3,2.76,1],work:[0,2.7,2.7,1.2]},kingfisher:{c:'#dfe2dd',c2:'#0c6884',liv:3,dirt:.62,dent:.05,tail:[.93,1.3,2.69,1],work:[0,2.45,2.9,1.2]}};
-  const own={uCol:{value:C(0)},uCol2:{value:C(0)},uLiv:{value:0},uDirt:{value:1},uSeed:{value:.37},uDent:{value:0},uTail:{value:new T.Vector4(1,1,2.7,1)},uWork:{value:new T.Vector4()},uWorkD:{value:V(0,-.8,.6)}};
+  const own={uCol:{value:C(0)},uCol2:{value:C(0)},uLiv:{value:0},uDirt:{value:1},uSeed:{value:.37},uDent:{value:0},uTailR:{value:new T.Vector4(1,1,2.7,1)},uWork:{value:new T.Vector4()},uWorkD:{value:V(0,-.8,.6)}};
   let paint,trim,glass,pics,light=false;
   const make=()=>{light=Q.tier<1;
     paint=light?new T.MeshStandardMaterial({}):new T.MeshPhysicalMaterial({clearcoat:1,clearcoatRoughness:.03});paint.defines=Object.assign(paint.defines||{},Q.tier>1?{FLAKE:1}:{},Q.tier>0?{RIGSH:1}:{});hook(paint,'paint'+Q.tier,own,paintCut);
@@ -164,7 +165,7 @@ const RigKit=(()=>{
 
   let rigNow=null;const made={};
   function rig(id){
-    const d=RIGS[id],k=looks[id];own.uCol.value.set(k.c);own.uCol2.value.set(k.c2);own.uLiv.value=k.liv;own.uDirt.value=k.dirt;own.uDent.value=k.dent;own.uTail.value.set(...k.tail);own.uWork.value.set(...k.work);poolM.uniforms.uW.value.set(k.tail[0],k.tail[2]+.05);
+    const d=RIGS[id],k=looks[id];own.uCol.value.set(k.c);own.uCol2.value.set(k.c2);own.uLiv.value=k.liv;own.uDirt.value=k.dirt;own.uDent.value=k.dent;own.uTailR.value.set(...k.tail);own.uWork.value.set(...k.work);poolM.uniforms.uW.value.set(k.tail[0],k.tail[2]+.05);
     if(!made[id])made[id]=build(id,d,k);const g=rigNow=made[id];RS.set([...g.userData.b.children.slice(0,2)]);scene.add(g);return g}
   function build(id,d,k){
     const g=new T.Group(),b=new T.Group(),m=decode(id),w=decode('w_'+id);
@@ -199,7 +200,7 @@ const RigKit=(()=>{
       for(let i=0;i<m.I.length;i++)I[q++]=m.I[i]+o;o+=n}
     for(const k in A)g.setAttribute(k,new T.BufferAttribute(A[k],b.A[k].itemSize,b.A[k].normalized));g.setAttribute('aW',new T.BufferAttribute(W,2));g.setIndex(new T.BufferAttribute(I,1));g.computeBoundingSphere();return t.geo=g}
   const pool=[],glareT=noGL?null:glareMat(LT),shT={};
-  const carMat=(col)=>{const u={uCol:{value:col},uCol2:own.uCol2,uLiv:{value:0},uDirt:{value:.8},uSeed:{value:0},uDent:{value:0},uTail:{value:new T.Vector4()},uWork:{value:new T.Vector4()},uWorkD:own.uWorkD,uSpin:{value:0}};const m=Q.tier<1?new T.MeshStandardMaterial({}):new T.MeshPhysicalMaterial({clearcoat:1,clearcoatRoughness:.04});m.userData.u=u;return hook(m,'traffic'+(Q.tier<1?0:1),u,trafficCut)};
+  const carMat=(col)=>{const u={uCol:{value:col},uCol2:own.uCol2,uLiv:{value:0},uDirt:{value:.8},uSeed:{value:0},uDent:{value:0},uTailR:{value:new T.Vector4()},uWork:{value:new T.Vector4()},uWorkD:own.uWorkD,uSpin:{value:0}};const m=Q.tier<1?new T.MeshStandardMaterial({}):new T.MeshPhysicalMaterial({clearcoat:1,clearcoatRoughness:.04});m.userData.u=u;return hook(m,'traffic'+(Q.tier<1?0:1),u,trafficCut)};
   function traffic(){let n=Math.random()*TR.reduce((a,t)=>a+t.wt,0),t=TR[0];for(const q of TR){if((n-=q.wt)<0){t=q;break}}
     let m=pool.find(p=>!p.parent&&p.userData.t===t);const hex=pick(t.id==='semi'?SEMC:CARC);
     if(!m){m=new T.Group();const col=C(0),b=new T.Mesh(trafficGeo(t),carMat(col)),d=decode(t.id);caster(b);m.add(b);

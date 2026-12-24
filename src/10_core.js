@@ -123,7 +123,11 @@ vec3 beam(vec3 wp){vec3 c=vec3(0.),r=wp-uTail.xyz;float q=dot(r,r);if(q<60.)c+=v
  vec3 R=normalize(vec3(-uLmD.z,0.,uLmD.x));float s=dot(r,R),y=dot(r,cross(R,uLmD))/f,a=0.;
  for(int k=0;k<2;k++){float x=(s+(k==0?-.68:.68))/f;a+=exp(-x*x*15.-(y+.028)*(y+.028)*300.)+.2*exp(-x*x*2.8-y*y*16.);}
  return c+vec3(1.,.93,.8)*a*uBeam*smoothstep(.1,2.5,f)/(1.+f*f*.0017);}
-#ifndef VERT
+#ifdef VERT
+precision highp sampler2DShadow;uniform sampler2DShadow uShT,uShF;uniform mat4 uShM,uShG;uniform vec3 uShP,uShQ;uniform int uShN;
+// the same shadow maps with one soft tap each, for plants lit per vertex
+float shV(vec3 wp){if(uShN<1)return 1.;vec3 p=(uShM*vec4(wp,1.)).xyz;vec2 b=abs(p.xy-.5);if(max(b.x,b.y)<.48)return texture(uShT,vec3(p.xy,p.z-.12/uShP.x));p=(uShG*vec4(wp,1.)).xyz;b=abs(p.xy-.5);if(max(b.x,b.y)<.48&&p.z<1.)return texture(uShF,vec3(p.xy,p.z-.5/uShQ.x));return 1.;}
+#else
 // sun shadow: a sharp map near the car with a penumbra that widens with distance from the caster, and a coarse far map for farms and trees
 precision highp sampler2D;precision highp sampler2DShadow;uniform sampler2DShadow uShT,uShF;uniform sampler2D uShD;uniform mat4 uShM,uShG;uniform vec3 uShP,uShQ;uniform int uShN;
 float _ud(vec4 v){return dot(v,(255./256.)/vec4(16777216.,65536.,256.,1.));}
@@ -154,7 +158,7 @@ const world=m=>{m.fog=false;const o=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{
   w4=instanceMatrix*w4;
   #endif
   vWp=(modelMatrix*w4).xyz;}`);
-  s.fragmentShader='varying vec3 vWp;\n'+COMMON+s.fragmentShader
+  s.fragmentShader='varying vec3 vWp;\n#ifndef SUNOFF\n#define SUNOFF wNw*.08\n#endif\n'+COMMON+s.fragmentShader
   // sky light comes from the same captured sky as in the custom shaders
   .replace('#include <lights_fragment_maps>',`vec3 wNw=inverseTransformDirection(geometryNormal,viewMatrix);
   ${T.ShaderChunk.lights_fragment_maps.replace(/iblIrradiance \+= [^;]+;/,'')}
@@ -167,9 +171,10 @@ const world=m=>{m.fog=false;const o=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{
   #endif
   #if defined(RE_IndirectSpecular)
   radiance*=uEnvI;clearcoatRadiance*=uEnvI;
-  #endif`)
+  #endif
+  //ENVHOOK`)
   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
-  {float st=mix(.5,1.,stormShade(vWp.xz)),sv=sunVis(vWp.xz)*sunShadow(vWp+wNw*.08);
+  {float st=mix(.5,1.,stormShade(vWp.xz)),sv=sunVis(vWp.xz)*sunShadow(vWp+SUNOFF);
   reflectedLight.directDiffuse*=sv;reflectedLight.directSpecular*=sv;reflectedLight.indirectDiffuse*=st;reflectedLight.indirectSpecular*=st;
   #ifdef USE_CLEARCOAT
   clearcoatSpecularDirect*=sv;clearcoatSpecularIndirect*=st;

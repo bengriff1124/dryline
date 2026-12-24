@@ -51,7 +51,8 @@ with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
     for s in A.scenes:
         c=b.new_context(viewport={'width':A.w,'height':A.h},device_scale_factor=A.dpr,has_touch=True);pg=c.new_page()
-        pg.on('console',lambda m:print('  console',m.type,m.text[:1800]) if m.type in('error','warning') and not any(q in m.text for q in('GPU stall','ERR_FAILED','deprecated with r150')) else None)
+        seen=set()
+        pg.on('console',lambda m:(seen.add(m.text[:160]),print('  console',m.type,m.text[:700])) if m.text[:160] not in seen and len(seen)<8 and m.type in('error','warning') and not any(q in m.text for q in('GPU stall','ERR_FAILED','deprecated with r150')) else None)
         pg.on('pageerror',lambda e:print('  PAGE ERROR',str(e)[:800],(e.stack or '')[:500]))
         pg.route('**/three.min.js',lambda r:r.fulfill(path=ROOT+'/tools/three.min.js',content_type='application/javascript'));pg.route('**fonts.g*/**',lambda r:r.abort())
         pg.add_init_script("window.dryStop=true;{let a=%d;Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}"%A.seed)

@@ -214,9 +214,8 @@ const Plants=(()=>{
   const CELL={corn1:[0,0,256,512,1.15],corn2:[256,0,256,512,1.15],milo:[512,0,512,512,1.42],wheat:[0,512,512,512,1],tall:[512,512,512,512,1.15],short:[0,1024,512,256,1.1],stub:[0,1280,512,256,1.1],cotton:[512,1024,512,256,1.15],yucca:[512,1280,512,256,1.15],forbs:[1024,1024,512,512,1.6]};
   const cv=k=>{const c=CELL[k];return`vec4(${(c[0]/2048).toFixed(6)},${(c[1]/1536).toFixed(6)},${(c[2]/2048).toFixed(6)},${(c[3]/1536).toFixed(6)})`},cm=k=>{const c=CELL[k];return`vec2(${c[4].toFixed(3)},${(c[4]*c[3]/c[2]).toFixed(4)})`};
   const pickC=(k,cell,h)=>`{ce=${cv(cell)};sz=${cm(cell)};${h}}`;
-  // the shadow lookup of the fragment library, usable per vertex
-  const SHV=((COMMON.match(/float _ud[^\n]*\n/)||[''])[0]+(COMMON.match(/float sunShadow[^\n]*\n[^\n]*\n/)||[''])[0]).replace(/float _ud[^\n]*\n/,'').replace('sunShadow','shV').replace('gl_FragCoord.xy','wp.xz*31.7'),shOK=SHV.includes('shV')&&!/dFd|gl_Frag/.test(SHV);
-  const vs=LANDLIB+(shOK?SHV:'float shV(vec3 p){return 1.;}\n')+`
+  // shV() comes from COMMON
+  const vs=LANDLIB+`
 attribute vec4 sd;uniform vec4 uR;varying vec2 vU;varying vec4 vCe;varying vec3 vL,vH;varying float vF;varying vec3 vT;
 void main(){
  vec2 fw=normalize(-vec2(viewMatrix[0][2],viewMatrix[2][2])+1e-5);float B=uR.x;vec2 o=uEye.xz+fw*B*.38,n=floor(o/B-sd.xy+.5),w=(n+sd.xy)*B;

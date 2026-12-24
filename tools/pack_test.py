@@ -11,6 +11,8 @@ class H(http.server.SimpleHTTPRequestHandler):
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=ROOT+'/dist'));threading.Thread(target=srv.serve_forever,daemon=True).start()
 JS='''([day,lev,none])=>{const d=dryline,P=d.P0,G=d.G,L={new:{go:.62,every:26,far:950,err:.22,pre:14},average:{go:.85,every:13,far:760,err:.07,pre:6},strong:{go:1,every:4,far:600,err:0,pre:0}}[lev];
  if(!d._quiet){d._quiet=1;d.Post.render=()=>{};d.RigKit.lights=()=>{};const h=d.Mods.h;d._t=0;for(const k of ['step','hud'])h[k]=h[k].map(f=>x=>{const t=performance.now();f(x);d._t+=performance.now()-t})}
+ // what the feature adds to or takes from the player's hype, against the old rule (first shot within 46 s of touchdown pays 40%)
+ if(!d._econ){d._econ={d:0};d.Mods.add({storm(k,s){if(k==='down')s.tor.at=G.t},deliver(o){const E=d._econ;for(const q of o.tags)if(q.t==='Your side only'||/in the shot$/.test(q.t))E.d+=q.p;const m=o.e&&o.e.main,t=m&&m.s&&m.s.tor;if(m&&m.k==='tor'&&t&&t.down&&!t.shot){t.shot=1;const f=o.tags.find(q=>q.t==='First on the scene'),old=G.t-(t.at??G.t)<46?.4*o.tags.filter(q=>!/^(First on the|Streak|Dot|Long|Better|Your side)|shot$/.test(q.t)).reduce((a,q)=>a+q.p,0):0;E.d+=(f?f.p:0)-old}}})}d._econ.d=0;
  G.crew=Math.random()*4|0;d.SAVE.pack=lev==='new'?{}:{n:9,tip:1};d.SAVE.hype=lev==='strong'?60000:lev==='new'?0:15000;d.begin(day);if(none){d.Pack.clear();d.Rivals.list.length=0;d.Mods.h.storm.length=0}
  d._t=0;const o={day,lev,steps:0,off:0,ov:0,ovt:0,jump:0,park:0,stuck:0,n:0,ex:[],lines:0,firstYou:0,air:0},who=d.Rivals.list.map(r=>r.c.n);let cool=L.pre,cars=0;
  const S0=d.SAVE.pack.first|0,st=d.R.info;
@@ -28,7 +30,7 @@ JS='''([day,lev,none])=>{const d=dryline,P=d.P0,G=d.G,L={new:{go:.62,every:26,fa
     if(!v.m)return;const box=(c,l,w)=>{const s=Math.sin(v.yaw),k=-Math.cos(v.yaw),dx=c.x-v.x,dz=c.z-v.z;return Math.abs(dx*s+dz*k)<(l+v.len)*.92&&Math.abs(-dx*k+dz*s)<(w+v.wid)*.85};let hit=null;
     for(const c of d.cars)if(c.x&&box(c,c.m.userData.len,c.m.userData.wid))hit=['car',v.name,v.state,'same road '+(c.ax===v.ax),!!v.turn,!!v.pass,+v.sp.toFixed(1),+c.v.toFixed(1),+v.lat.toFixed(1)];for(const c of L0)if(c!==v&&!(c.air>0)&&box(c,c.len,c.wid))hit=['pack',v.name,c.name,v.state,c.state,+v.lat.toFixed(1),+c.lat.toFixed(1)];
     if(hit){o.ov++;if(!v._ov){o.ovt++;if(o.ex.length<8)o.ex.push(hit)}v._ov=1}else v._ov=0})}
- o.ms=d._t/o.steps;o.first=(d.SAVE.pack.first|0)-S0;o.who=who;o.seen=0,o.board=tb&&tb.map(b=>[b.n,b.h]);o.hype=G.hype;o.shots=G.shots.length;o.rf=0;return o}'''
+ o.ms=d._t/o.steps;o.first=(d.SAVE.pack.first|0)-S0;o.who=who;o.seen=0,o.board=tb&&tb.map(b=>[b.n,b.h]);o.hype=G.hype;o.econ=Math.round(d._econ.d);o.shots=G.shots.length;o.rf=0;return o}'''
 def main():
     T={};bad=dict(steps=0,n=0,off=0,ov=0,ovt=0,jump=0,park=0,stuck=0,air=0);ms=[];ex=[]
     with sync_playwright() as p:
@@ -42,7 +44,7 @@ def main():
       if 1:
         b,pg=page();SD=0
         for lev in A.levels.split(','):
-            P=[];H=[];W={};R={};F=0;N=0;SH=0
+            P=[];H=[];EC=0;W={};R={};F=0;N=0;SH=0
             for day in map(int,A.days.split(',')):
                 for _ in range(A.reps):
                     SD+=1
@@ -53,14 +55,14 @@ def main():
                             try: b.close()
                             except Exception: pass
                             A.seed+=100;b,pg=page()
-                    N+=1;H.append(o['hype']);SH+=o['shots'];F+=o['first'];ms.append(o['ms']);ex+=[[day]+e for e in o['ex']]
+                    N+=1;H.append(o['hype']);SH+=o['shots'];F+=o['first'];EC+=o['econ'];ms.append(o['ms']);ex+=[[day]+e for e in o['ex']]
                     for k in bad: bad[k]+=o[k]
                     B=o['board'];print(f"  {lev} day {day}: "+', '.join(f'{n} {h}' for n,h in B),flush=True)
                     if len(B)>1:
                         P.append(1+[n for n,_ in B].index('You'));W[B[0][0]]=W.get(B[0][0],0)+1
                         for n,h in B:
                             if n!='You': r=R.setdefault(n,[0,0,0]);r[0]+=1;r[1]+=h;r[2]+=h<o['hype']
-            print(f'{lev}: mean hype {sum(H)/N:.0f} from {SH/N:.1f} shots; first on the scene {F/N:.1f} times a chase; place '+(f'{sum(P)/len(P):.2f}' if P else '-')+f'; wins {W}')
+            print(f'{lev}: mean hype {sum(H)/N:.0f} from {SH/N:.1f} shots; first on the scene {F/N:.1f} times a chase; bonuses changed your hype by {EC/max(1,sum(H)-EC)*100:+.1f}%; place '+(f'{sum(P)/len(P):.2f}' if P else '-')+f'; wins {W}')
             for n,r in R.items(): print(f'    {n}: out {r[0]} times, mean {r[1]/r[0]:.0f}, beaten by the player {100*r[2]//r[0]}%')
         b.close()
     n=max(1,bad['n']);print(f"cars: {n} car-steps, driving off the road {bad['off']}, sudden jumps {bad['jump']}, overlaps {bad['ovt']} lasting {bad['ov']/30:.1f} s in all, parked {100*bad['park']/n:.0f}%, stuck {100*bad['stuck']/n:.1f}%, in the air {100*bad['air']/n:.1f}%")

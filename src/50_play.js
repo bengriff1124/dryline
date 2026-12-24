@@ -9,9 +9,13 @@ function resize(){const f0=G.mode==='cam'?zoomFov(K.zoom):0;W=innerWidth;H=inner
   finder();if(G.mode==='pause'&&rig)render()}
 // how far the notch, rounded corners and home bar reach in from an edge: 'l', 'r', 't' or 'b'
 const inset=e=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s'+e))||0;
+// A tablet is held by the middle of its sides, so the driving, drone and camera controls come up from the corners to the thumbs.
+// SAVE.lift: 0 low (the corners), 1 middle, 2 high. --lift is how far everything moves up.
+const tablet=()=>Touch.coarse&&Math.min(W,H)>=600;
+function reach(){const e=document.documentElement,t=tablet(),v=SAVE.lift??1,top=portrait()?250:190;e.classList.toggle('tab',t);e.style.setProperty('--lift',(t&&v?Math.max(0,Math.min(H*(v>1?.5:.4)-62,H-top-266)):0)+'px');return t?v:0}
 // viewfinder and camera body: the body sits below the picture on a tall screen and to its right on a wide one
-function finder(){const f=K.fr,b=$('cbar').style,L=$('lcd').style,sl=inset('l'),sr=inset('r'),st=inset('t'),sb=inset('b');
-  if(portrait()){const ph=H<=620?250:H<740?306:330,top=H-ph;f.w=Math.min(W-20,(top-64-st)*1.6);f.h=f.w/1.6;f.x=(W-f.w)/2;f.y=Math.max(14+st,(top-34-f.h)*.56);b.left='0';b.right='0';b.top=top+'px';b.bottom='0';b.width='auto'}
+function finder(){const up=reach(),f=K.fr,b=$('cbar').style,L=$('lcd').style,sl=inset('l'),sr=inset('r'),st=inset('t'),sb=inset('b');
+  if(portrait()){const ph=up?Math.round(H*(up>1?.58:.5)):H<=620?250:H<740?306:330,top=H-ph;f.w=Math.min(W-20,(top-64-st)*1.6);f.h=f.w/1.6;f.x=(W-f.w)/2;f.y=Math.max(14+st,(top-34-f.h)*.56);b.left='0';b.right='0';b.top=top+'px';b.bottom='0';b.width='auto'}
   else{const pw=(H>520?Math.min(340,W*.28):Math.max(212,Math.min(262,W*.34)))+sr,w=W-pw-sl;f.h=Math.min(H-54-st-sb,(w-34)/1.6);f.w=f.h*1.6;f.x=sl+Math.max(14,(w-f.w)/2);f.y=st+Math.max(10,(H-st-sb-30-f.h)/2);b.left='auto';b.right='0';b.top='0';b.bottom='0';b.width=pw+'px'}
   L.left=f.x+'px';L.width=f.w+'px';L.top=f.y+f.h+3+'px';K.ring=-1;
   f.cx=f.x+f.w/2;f.cy=f.y+f.h/2;Object.assign($('fr').style,{left:f.x+'px',top:f.y+'px',width:f.w+'px',height:f.h+'px'})}

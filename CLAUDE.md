@@ -23,7 +23,7 @@ Needs Python with `playwright` and `pillow`, and Google Chrome. Both scripts hav
 python3 tools/shot.py shots/x.png near:0:1 cam:1:4     # scene screenshots, -h lists the scenes
 python3 tools/play.py bot                              # an automatic player drives all four days
 python3 tools/play.py taps                             # every screen by touch at four sizes, then by keyboard
-python3 tools/phone_test.py [picture folder]           # every screen on 16 phone sizes both ways up, with notch insets and turning
+python3 tools/phone_test.py [picture folder]           # every screen on 22 phone and tablet sizes both ways up, with notch insets and turning
 python3 tools/handling.py dist tools/three.min.js      # how often a clumsy player leaves the road, per rig
 python3 tools/maps_test.py [data/data_map_x.js]        # hands off the wheel, dead ends, lakes and traffic on every map
 python3 tools/osm/test_convert.py                      # the OpenStreetMap converter, on made-up files
@@ -97,6 +97,8 @@ Built by separate agents, each in its own files. `TEAM.md` lists the hooks they 
 - The show clock waits for the first Go (at most 25 s). A show that ends early pays its share (`work` in `paycheck`).
 - Page edits: the owner sometimes changes the published page directly. Read it before publishing and carry those edits into `src/`.
 - Tests: `touch_test.py`, `crew_test.py`, `field_test.py`, `learn_test.py`, `pack_test.py`, `maps_test.py`, `garage_test.py`, `career.py`, `handling.py`, `play.py bot|taps`.
+
+- Tablets (touch, short side 600 px or more): `reach()` in `50_play.js` sets the class `tab` and `--lift`, which raise the driving, drone and camera controls to where thumbs rest when the sides are held. "Controls: low, middle, high" in the pause menu (`SAVE.lift`).
 
 ## Not checked anywhere yet
 A real phone or graphics chip, sound by ear, real map extracts, iPhone Safari.

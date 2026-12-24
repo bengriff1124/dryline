@@ -13,13 +13,14 @@ srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,director
 SIZES=[('S25 Ultra full screen',412,915,(36,0,0,0)),('S25 Ultra full screen',915,412,(0,0,0,36)),('S25 Ultra browser tab',412,785,(0,0,0,0)),('S25 Ultra browser tab',915,320,(0,0,0,0)),
  ('iPhone home screen app',393,852,(59,0,34,0)),('iPhone home screen app',852,393,(0,59,21,59)),('iPhone Safari tab',393,660,(0,0,0,0)),('iPhone Safari tab',852,343,(0,59,21,59)),
  ('iPhone SE',375,667,(20,0,0,0)),('iPhone SE Safari tab',667,331,(0,0,0,0)),('small Android',360,640,(0,0,0,0)),('small Android',640,360,(0,0,0,0)),
- ('folding phone, closed',344,882,(30,0,0,0)),('folding phone, closed',882,344,(0,0,0,30)),('smallest',320,568,(0,0,0,0)),('smallest',568,320,(0,0,0,0))]
+ ('folding phone, closed',344,882,(30,0,0,0)),('folding phone, closed',882,344,(0,0,0,30)),('smallest',320,568,(0,0,0,0)),('smallest',568,320,(0,0,0,0)),
+ ('iPad',1180,820,(24,0,20,0)),('iPad',820,1180,(24,0,20,0)),('iPad mini',1133,744,(24,0,20,0)),('iPad mini',744,1133,(24,0,20,0)),('iPad Pro',1366,1024,(24,0,20,0)),('unfolded phone',829,690,(0,0,0,0))]
 NEAR="const near=()=>{d.begin(0);const s=d.storms[0],P=d.P0,a=P.yaw-.3;s.x=P.x+Math.sin(a)*475;s.z=P.z-Math.cos(a)*475;d.touch(s,1,200);s.t=20;s.g=1;s.tor.d=1;s.tor.down=true;s.tor.x=s.x-15;s.tor.z=s.z+10;for(let i=0;i<30;i++)d.step(.03);d.P0.air=0};"
 OPEN={'title':'d.title()','crew':'d.goCrew()','garage':"d.goGarage('crew')",'days':'d.goDays()','fore':"d.goDays();document.querySelector('#dayList button').click()",
  'hub':'d.Career.on=true;d.goHub()','shop':'d.Career.on=true;d.goShop()','guide':"d.Career.on=true;d.goHub();document.getElementById('hubGuide').click()",
  'mates':"d.Career.on=true;d.goHub();[...document.querySelectorAll('#hub button')].find(b=>/crew/i.test(b.textContent)&&!/rig|chaser/i.test(b.textContent)).click()",
  'drive':'near()','tray':"near();document.getElementById('bGear').click();d.step(.1)",'cam':'near();d.openCam();for(let i=0;i<20;i++)d.step(.03)','air':'near();d.openCam();for(let i=0;i<20;i++)d.step(.03);d.snap();d.step(.03)',
- 'rec':'near();d.Media.clip=0;d.rollClip();d.step(.1)','radar':'near();d.openRadar();d.step(.2)','pause':"near();document.getElementById('bPause').click();d.step(.01)",'end':"near();d.openCam();for(let i=0;i<8;i++)d.step(.03);d.snap();d.endAir(true);d.finish();d.step(.03)",'quiz':"document.getElementById('bQuiz').click()"}
+ 'fly':"near();d.Drone.launch('sparrow');for(let i=0;i<60;i++)d.step(.05)",'rec':'near();d.Media.clip=0;d.rollClip();d.step(.1)','radar':'near();d.openRadar();d.step(.2)','pause':"near();document.getElementById('bPause').click();d.step(.01)",'end':"near();d.openCam();for(let i=0;i<8;i++)d.step(.03);d.snap();d.endAir(true);d.finish();d.step(.03)",'quiz':"document.getElementById('bQuiz').click()"}
 CHECK='''([st,sr,sb,sl])=>{const W=innerWidth,H=innerHeight,o=[],nm=e=>e.id?'#'+e.id:(e.closest('[id]')?'#'+e.closest('[id]').id+' ':'')+(e.textContent.trim().slice(0,18)||e.className);
  const v=document.getElementById('view'),r=v.getBoundingClientRect();if(r.left||r.top||Math.abs(r.width-W)>.6||Math.abs(r.height-H)>.6)o.push('picture is '+[r.left,r.top,r.width,r.height]+' on '+W+'x'+H);
  if(Math.abs(v.width/v.height-W/H)>.02)o.push('picture is stretched: '+v.width+'x'+v.height);
@@ -37,7 +38,7 @@ CHECK='''([st,sr,sb,sl])=>{const W=innerWidth,H=innerHeight,o=[],nm=e=>e.id?'#'+
  // words must stay inside their sign, a screen must be able to show its own top edge, and driving controls must not cover each other or Dot
  for(const e of document.querySelectorAll('.scr.on :is(.day,.go,.alt,.sign)')){if(!vis(e)||e.matches('.gantry'))continue;const q=e.getBoundingClientRect(),R=document.createRange();R.selectNodeContents(e);const t=R.getBoundingClientRect();if(t.height&&(t.bottom>q.bottom+2||t.top<q.top-2||t.right>q.right+2))o.push(nm(e)+' words leave their sign')}
  for(const s of document.querySelectorAll('.scr.on')){s.scrollTop=0;for(const e of s.children){const q=e.getBoundingClientRect();if(vis(e)&&q.height&&q.top<st-2&&getComputedStyle(e).position!=='absolute')o.push(nm(e)+' cannot be scrolled into view: '+Math.round(q.top))}}
- if(!top){const q=['#bRadar','#nav','#side','#bPause','#dot','#spd','#rig','#bGear','#fTray','#pad','#bVid','#bCam','#bDrift','#bGo','#recX','#bCamX','#shut'].map(k=>document.querySelector(k)).filter(e=>e&&vis(e)).map(e=>{const r=e.getBoundingClientRect(),d=e.id==='bCam'||e.id==='recX'?r.width*.16:0;return[e.id,r.left+d,r.top+(d?r.height*.07:0),r.right-d,r.bottom-(d?r.height*.07:0)]}).filter(r=>r[3]-r[1]>2);
+ if(!top){const q=['#bRadar','#nav','#side','#bPause','#dot','#spd','#rig','#bGear','#fTray','#pad','#bVid','#bCam','#bDrift','#bGo','#recX','#bCamX','#shut','.fTop','#fPause','#fSay'].map(k=>document.querySelector(k)).filter(e=>e&&vis(e)).map(e=>{const r=e.getBoundingClientRect(),d=e.id==='bCam'||e.id==='recX'?r.width*.16:0;return[e.id||e.className,r.left+d,r.top+(d?r.height*.07:0),r.right-d,r.bottom-(d?r.height*.07:0)]}).filter(r=>r[3]-r[1]>2);
   for(let a=0;a<q.length;a++)for(let b=a+1;b<q.length;b++){const A=q[a],B=q[b],x=Math.min(A[3],B[3])-Math.max(A[1],B[1]),y=Math.min(A[4],B[4])-Math.max(A[2],B[2]);if(x>4&&y>4&&!(A[0]==='fTray'&&['bVid','bCam'].includes(B[0])))o.push(A[0]+' and '+B[0]+' overlap by '+Math.round(x)+'x'+Math.round(y))}}
  return o}'''
 fonts={}
@@ -66,6 +67,13 @@ with sync_playwright() as p:
             except Exception as e:tell(size,scene,['could not open: '+str(e)[:200]]);continue
             g.wait_for_timeout(700);tell(size,scene,g.evaluate(CHECK,list(ins)))
             if PICS:g.evaluate('dryline.render()');g.screenshot(path=f'{PICS}/{size}_{scene}.png')
+        if min(w,h)>=600: # a tablet is held by the middle of its sides: the thumbs must reach, at every setting
+            for lift,lo,hi in((0,0,.2),(2,.36,.6),(1,.3,.5)):
+                for scene,ids in(('drive',['pad','bGo']),('cam',['shut']),('fly',['st_l','st_r']),('rec',['recX'])):
+                    g.evaluate("()=>{const d=dryline;if(d.Drone.on)d.Drone.stop?.();d.G.on=false;d.SAVE.lift=%d;d.resize();%s%s}"%(lift,NEAR,OPEN[scene]));g.wait_for_timeout(200);L=g.evaluate(CHECK,list(ins))
+                    if scene!='rec':L+=[f'{i} is {q:.0%} up the screen' for i,q in g.evaluate("a=>a.map(i=>{const r=document.getElementById(i).getBoundingClientRect();return[i,1-(r.top+r.bottom)/2/innerHeight]})",ids) if not lo<=q<=hi]
+                    tell(size+' controls '+['low','middle','high'][lift],scene,L)
+                    if PICS:g.evaluate('dryline.render()');g.screenshot(path=f'{PICS}/{size}_{scene}_{lift}.png')
         # turn the phone over on the busiest screens: everything has to follow
         for scene in('drive','cam','pause','garage'):
             g.evaluate("()=>{const d=dryline;d.G.on=false;%s%s}"%(NEAR,OPEN[scene]));t,r,bo,l=ins

@@ -180,9 +180,12 @@ def round2(P, r, k=4):
         if l < 1e-4: out.append(b); continue
         s, e = b+(a-b)/la*l, b+(c-b)/lc*l; out += [(1-t)**2*s+2*t*(1-t)*b+t*t*e for t in np.linspace(0, 1, k+1)]
     return np.array(out)
-def prism(poly, depth, bev=.006, holes=(), back=False, crease=62):
+def prism(poly, depth, bev=.006, holes=(), back=False, crease=62, grid=0):
     """extrude a 2D outline along z from 0 to depth with a chamfer on the front rim"""
-    L = [ccw(clean(np.array(poly, float)))]+[ccw(clean(np.array(h, float)))[::-1] for h in holes]; I = [loop_offset(l, bev) for l in L]; Q, F, ov = cdt(I, []); V = [np.c_[Q, np.full(len(Q), depth)]]; FF = [F]; o = len(Q)
+    L = [ccw(clean(np.array(poly, float)))]+[ccw(clean(np.array(h, float)))[::-1] for h in holes]; I = [loop_offset(l, bev) for l in L]; ex = []
+    if grid:  # points inside a large flat face, so that baked shading has somewhere to live; a close ring keeps edge shading at the edge
+        lo, hi = I[0].min(0), I[0].max(0); u, v = np.meshgrid(np.arange(lo[0]+grid/2, hi[0], grid), np.arange(lo[1]+grid/2, hi[1], grid)); ex = np.c_[u.ravel(), v.ravel()]; ex = ex[inside(ex, I)] if len(ex) else ex; ex = ex[dist_loops(ex, I) > grid*.42] if len(ex) else ex
+    Q, F, ov = cdt(I, ex); V = [np.c_[Q, np.full(len(Q), depth)]]; FF = [F]; o = len(Q)
     if back: V.append(np.c_[Q, np.zeros(len(Q))]); FF.append(F[:, ::-1]+o); o += len(Q)
     for l, i in zip(L, I):
         n = len(l); R = [np.c_[i, np.full(n, depth)], np.c_[l, np.full(n, depth-bev)], np.c_[l, np.zeros(n)]]
@@ -192,16 +195,22 @@ def prism(poly, depth, bev=.006, holes=(), back=False, crease=62):
     return Geo(np.concatenate(V), np.concatenate(FF)).shade(crease)
 def rrect(w, h, r, k=3): return round2([(-w/2, -h/2), (w/2, -h/2), (w/2, h/2), (-w/2, h/2)], r, k)
 def ngon(r, n, a=0): t = np.arange(n)*2*pi/n+math.radians(a); return np.c_[np.cos(t)*r, np.sin(t)*r]
-def plate(pts, th=.012, bev=.004, holes=(), hint=None):
+def dens(P, g):
+    """split long edges"""
+    if not g: return P
+    P = np.asarray(P, float); out = []
+    for a, b in zip(P, np.roll(P, -1, 0)): m = max(1, int(round(np.linalg.norm(b-a)/g))); out += [a+(b-a)*t/m for t in range(m)]
+    return np.array(out)
+def plate(pts, th=.012, bev=.004, holes=(), hint=None, grid=0):
     """flat plate from 3D corner points; its outer face lies on the points, `hint` is any point on the outside"""
     P = np.array(pts, float); c = P.mean(0); n = sum(np.cross(P[i]-c, P[(i+1) % len(P)]-c) for i in range(len(P))); n = unit(n)
     if hint is not None and n@(A(*hint)-c) < 0: P = P[::-1]; n = -n
     u = unit(P[1]-P[0]); u = unit(u-n*(u@n)); v = np.cross(n, u); q = np.c_[(P-c)@u, (P-c)@v]; hs = [np.c_[(np.array(h, float)-c)@u, (np.array(h, float)-c)@v] for h in holes]
-    return prism(q, th, bev, hs).frame(c-n*th, u, v, n)
+    return prism(dens(q, grid), th, bev, [dens(h, grid) for h in hs], grid=grid).frame(c-n*th, u, v, n)
 
 # ---------- body surfaces ----------
 class Surf:
-    h = .06; rows = None
+    h = .06; rows = None; arcs = ()
     def at(s, Q, off=0., nrm=False):
         Q = np.asarray(Q, float); p = s.map(Q)
         if nrm or np.any(off):
@@ -304,6 +313,11 @@ class Car:
                     tb = float(S.corners(v)); t = np.concatenate([t[(t > S.A+h*.3) & (t < tb-h*.3) | (t < -h*.3) | (t > tb+S.B+h*.3)], S.A*np.linspace(0, 1, 5), tb+S.B*np.linspace(0, 1, 5)]); t = t[(t > lo[0]) & (t < hi[0])]
                 if lo[1] < v < hi[1]: ex.append(np.c_[t, np.full(len(t), v), np.full(len(t), gp[i]*pad)])
             ex = np.concatenate(ex) if ex else np.zeros((0, 3))
+            for zc, yc, R, w in S.arcs:  # rings of points that carry a wheel-arch swelling
+                if not len(ex): break
+                y, HW, ZF, ZR, RF, RR = S.base(ex[:, 1]); d = np.hypot(ex[:, 0]-S.A+ZF+RF-zc, y-yc); ex = ex[(d > R+w*1.12) | (d < R)]; rg = []
+                for f in (.12, .36, .62, .95): q = R+w*f; t = np.arange(0, 2*pi, h*.8/q)+f; rg += [np.r_[S.T('S', zc+q*math.cos(a), yc+q*math.sin(a)), w*.09] for a in t if yc+q*math.sin(a) < S.ytop-S.rtop-.01]
+                ex = np.concatenate([ex, rg])
             if len(ex): ex = ex[inside(ex[:, :2], I)]
             if len(ex): ex = ex[dist_loops(ex[:, :2], I) > ex[:, 2]]
             ex = ex[:, :2]
@@ -375,11 +389,17 @@ class Car:
         if ground: k = 9.; ex.append(np.array([[[-k, 0, -k], [-k, 0, k], [k, 0, k]], [[-k, 0, -k], [k, 0, k], [k, 0, -k]]], float))
         sc = rs.EmbreeScene(); TriangleMesh(sc, np.concatenate(ex).astype(np.float32))
         rng = np.random.default_rng(3); i = np.arange(rays)+.5; r = np.sqrt(i/rays); th = i*2.399963; D = np.c_[r*np.cos(th), r*np.sin(th), np.sqrt(1-r*r)]
-        def ao(V, N, D=D, reach=reach):
-            u = unit(np.cross(N, np.where(np.abs(N[:, 1:2]) < .9, A(0, 1, 0), A(1, 0, 0)))); w = np.cross(N, u); out = np.zeros(len(V))
+        def ao(V, N, D=D, reach=reach, F=None):
+            u = unit(np.cross(N, np.where(np.abs(N[:, 1:2]) < .9, A(0, 1, 0), A(1, 0, 0)))); w = np.cross(N, u); out = np.zeros(len(V)); near = np.zeros(len(V))
             for k in range(0, len(V), 8000):
                 a, b, c, o = u[k:k+8000], w[k:k+8000], N[k:k+8000], V[k:k+8000]; d = (D[None, :, :1]*a[:, None]+D[None, :, 1:2]*b[:, None]+D[None, :, 2:]*c[:, None]).reshape(-1, 3); org = np.repeat(o+c*.004, len(D), 0)
-                h = sc.run(org.astype(np.float32), d.astype(np.float32), query='DISTANCE'); out[k:k+8000] = np.where(h < reach, 1-h/reach, 0).reshape(-1, len(D)).mean(1)
+                h = sc.run(org.astype(np.float32), d.astype(np.float32), query='DISTANCE'); out[k:k+8000] = np.where(h < reach, 1-h/reach, 0).reshape(-1, len(D)).mean(1); near[k:k+8000] = (h < .03).reshape(-1, len(D)).mean(1)
+            if F is not None and (near > .8).any() and (near <= .8).any():  # points hidden under a frame or badge take the shade of their open neighbours
+                bad = near > .8; e = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); e = np.concatenate([e, e[:, ::-1]])
+                for _ in range(8):
+                    s_, n_ = np.zeros(len(V)), np.zeros(len(V)); g_ = ~bad[e[:, 1]]; np.add.at(s_, e[g_, 0], out[e[g_, 1]]); np.add.at(n_, e[g_, 0], 1); fix = bad & (n_ > 0)
+                    if not fix.any(): break
+                    out[fix] = s_[fix]/n_[fix]; bad = bad & ~fix
             return 1-out
         ids = list(s.mats); out = {k: [] for k in 'VNMAD'}; idx = {}; o = 0
         for sy in (True, False):
@@ -387,7 +407,7 @@ class Car:
                 fs = []
                 for g, m, q in s.parts:
                     if q != sy or s.mats[m][6] != grp: continue
-                    use = np.unique(g.F); rm = np.full(len(g.V), -1); rm[use] = np.arange(len(use)); V, N = g.V[use], g.N[use]; a = ao(V, N) if grp != 'glass' else np.ones(len(V))
+                    use = np.unique(g.F); rm = np.full(len(g.V), -1); rm[use] = np.arange(len(use)); V, N = g.V[use], g.N[use]; a = ao(V, N, F=rm[g.F]) if grp != 'glass' else np.ones(len(V))
                     out['V'].append(V); out['N'].append(N); out['M'].append(np.full(len(V), ids.index(m))); out['A'].append(a); out['D'].append(dirt(V, N, a)); fs.append(rm[g.F]+o); o += len(V)
                 idx[sy, gi] = np.concatenate(fs).reshape(-1) if fs else np.zeros(0, int)
             if sy: ns = o
@@ -403,7 +423,7 @@ class Car:
             assert k >= 0
             while k > 127: ib.append(k & 127 | 128); k >>= 7
             ib.append(k)
-        lo, hi = V.min(0), V.max(0); q = np.round((V-lo)/(hi-lo)*65535).astype('<u2'); n = N/np.abs(N).sum(1, keepdims=True); xy = n[:, :2].copy(); neg = n[:, 2] < 0; sg = np.where(n[:, :2] >= 0, 1., -1.); xy[neg] = ((1-np.abs(n[:, 1::-1]))*sg)[neg]
+        lo, hi = V.min(0), V.max(0); hi[0] = max(hi[0], -lo[0])+.01; lo[0] = -hi[0]; q = np.round((V-lo)/(hi-lo)*65535).astype('<u2'); n = N/np.abs(N).sum(1, keepdims=True); xy = n[:, :2].copy(); neg = n[:, 2] < 0; sg = np.where(n[:, :2] >= 0, 1., -1.); xy[neg] = ((1-np.abs(n[:, 1::-1]))*sg)[neg]
         b = lambda a: base64.b64encode(a if isinstance(a, (bytes, bytearray)) else np.ascontiguousarray(a).tobytes()).decode(); u8 = lambda a: np.round(np.clip(a, 0, 1)*255).astype('u1')
         grp = np.array([s.mats[k][6] != 'trim' for k in ids])[M]; st = np.r_[0, np.flatnonzero(np.diff(M))+1, len(M)]; runs = [v for i in range(len(st)-1) for v in (int(M[st[i]]), int(st[i+1]-st[i]))]
         d = dict(lo=[round(float(v), 5) for v in lo], sz=[round(float(v), 5) for v in hi-lo], n=len(V), ns=int(ns), p=b(q), o=b(np.round(xy[grp]*32767).astype('<i2')), o8=b(np.round(xy[~grp]*127).astype('i1')), m=runs, a=b(np.concatenate([u8(AO), u8(DI)])), g=[len(idx[y, g]) for y in (True, False) for g in range(3)], i=b(ib))

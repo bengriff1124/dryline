@@ -11,7 +11,7 @@ def autobody(c, p):
         for q in (zf, zr): d = np.hypot(z-q, y-yc); f = np.maximum(f, p.flare*ss(R+p.fw, R+.015, d)*ss(y0-.1, y0+.12, y))
         g = p.slope(z)*ss(y0+.02, yb, y); x1 = x*(1-p.tf*ss(p.bh0, N0, z)-p.tr*ss(zr-.2, N1, z))+f*ss(.6, .9, k)
         return np.stack([x1, y+g+p.crown*(1-k*k)*ss(yb-.2, yb, y), z-p.bowf*(1-k*k)*ss(p.bh0+.15, N0+.25, z)+p.bowr*(1-k*k)*ss(N1-.9, N1-.2, z)], -1)
-    h = p.h or .12; B = Shell(p.zf, p.zr, p.hw, p.rf, p.rr, yb, p.rtop, ffd, h, p.rows); ang = lambda y: math.degrees(math.asin((y-yc)/R)); a0 = ang(y0+.01); yl = p.yl
+    h = p.h or .12; B = Shell(p.zf, p.zr, p.hw, p.rf, p.rr, yb, p.rtop, ffd, h, p.rows); B.arcs = [(q, yc, R, p.fw) for q in (zf, zr)] if p.flare else (); ang = lambda y: math.degrees(math.asin((y-yc)/R)); a0 = ang(y0+.01); yl = p.yl
     kw = dict(depth=.028) if HI else dict(depth=.02, seal=True)
     # nose: bumper with openings, then the lamp and grille band
     lo = B.path([('F', 0, p.gl[0]), ('F', p.gl[2], p.gl[0], .04), ('F', p.gl[2]+p.gl[3], p.gl[1], .04), ('F', 0, p.gl[1])]); holes = [lo]

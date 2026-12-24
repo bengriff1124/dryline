@@ -254,7 +254,7 @@ if(!noGL){
 
   // ===== Go =====
   resize();poster();title();
-  tap('bGfx',()=>{Boot.fall=0;try{localStorage.removeItem('dryline.fall');localStorage.removeItem('dryline.safe')}catch(e){}const k=Object.keys(GFX);setGfx(k[(k.indexOf(SAVE.gfx||'auto')+1)%3])});if(window.dryStop)K.dpr=1.75;else{setGfx(SAVE.gfx||'auto')}
+  tap('bGfx',()=>{Boot.fall=0;try{localStorage.removeItem('dryline.fall2');localStorage.removeItem('dryline.safe2')}catch(e){}const k=Object.keys(GFX);setGfx(k[(k.indexOf(SAVE.gfx||'auto')+1)%3])});if(window.dryStop)K.dpr=1.75;else{setGfx(SAVE.gfx||'auto')}
   const frame=t=>{requestAnimationFrame(frame);if(window.dryStop)return;const ms=Pace.tick(t);if(ms===false)return;
     step(Math.min(.05,ms/1000||.016));if(G.mode!=='pause'&&G.mode!=='fore'&&!K.cover)Boot.draw(render)};
   window.dryline={Boot,Family,get PLAYERS(){return PLAYERS},title,Pace,Vol,Trees,Roads,Fields,Mods,radio,goGarage,garageTab,setLook,GARAGE,RigKit,layout,G,fitGear,Career,get SAVE(){return SAVE},goHub,goShop,buy,GEAR,HIRES,priceOf,power,place5,paycheck,readFrame,P0,K,U,storms,inp,step,render,begin,openCam,snap,endAir,rollClip,Media,finish,title,goCrew,goDays,route,touch,openRadar,closeRadar,cars,turn,resize,setTier,Q,Post,Env,scene,cam,R,strike,place,populate,poster,setRig,roadAt,rx,rz,hgt,cross,SLOT,LOOK,T,marks:()=>marks,get rig(){return rig}};

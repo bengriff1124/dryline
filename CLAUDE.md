@@ -103,3 +103,6 @@ A real phone or graphics chip, sound by ear, real map extracts, iPhone Safari.
 
 ## Start here (Dec 24)
 The game is moving to its own public site. The next job is in `docs/ONLINE.md`. `tools/site.sh` builds the public site.
+
+## Shaders on phones
+Phones refuse a program whose vertex and fragment stages declare the same uniform with different precision (samplers included); desktop and the software GPU let it pass. Run `python3 tools/shader_test.py` after any shader change. This broke the 3D world on a Galaxy S25 Ultra once.

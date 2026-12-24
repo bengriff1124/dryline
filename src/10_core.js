@@ -157,7 +157,8 @@ float underRig(vec3 wp){vec2 v=wp.xz-uCar.xy;if(dot(v,v)>25.)return 1.;vec2 b=ma
 vec3 beamL(vec3 wp,vec3 N){return beam(wp)*(.3+.9*max(dot(N,normalize(uLmp-wp)),0.));}
 vec3 lightAt(vec3 wp,vec3 N,float sh){return uSunC*max(dot(N,uSun),0.)*sh*sunVis(wp.xz)+ambient(N)*mix(.5,1.,stormShade(wp.xz))*underRig(wp)+flashL(wp,N)+beamL(wp,N);}
 `;
-const mat=(vs,fs,o={},u={})=>new T.ShaderMaterial(Object.assign({uniforms:Object.assign({},U,u),vertexShader:'precision highp float;\n#define VERT\n'+COMMON+vs,fragmentShader:'precision highp float;precision highp sampler2D;\n'+COMMON+fs},o));
+// phones refuse a program whose two stages declare the same uniform with different precision, so both start alike (tools/shader_test.py checks)
+const mat=(vs,fs,o={},u={})=>new T.ShaderMaterial(Object.assign({uniforms:Object.assign({},U,u),vertexShader:'precision highp float;precision highp sampler2D;\n#define VERT\n'+COMMON+vs,fragmentShader:'precision highp float;precision highp sampler2D;\n'+COMMON+fs},o));
 // hook a built-in three.js material into the same haze, storm shade, lightning and headlights
 const world=m=>{m.fog=false;const o=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{Object.assign(s.uniforms,U);
   s.vertexShader='varying vec3 vWp;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>

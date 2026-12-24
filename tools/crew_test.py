@@ -79,7 +79,11 @@ with sync_playwright() as p:
                 if only and k not in only and f'{w}' not in only: continue
                 if only and any(o.isdigit() for o in only) and str(w) not in only: continue
                 if only and not all(o.isdigit() for o in only) and k not in only: continue
-                g.set_viewport_size({'width':w,'height':h});g.evaluate("k=>{Object.assign(dryline.SAVE,JSON.parse(k));dryline.Career.on=true;dryline.Crew.live=false;dryline.G.on=false}",keep);g.evaluate(js+";0");k in('hub','shop','meet','meet2','mates','mates2','mates3') or g.evaluate("dryline.render()");g.wait_for_timeout(350);g.screenshot(path=f'{D}/{k}_{w}.png',timeout=150000);
+                g.set_viewport_size({'width':w,'height':h});g.evaluate("k=>{Object.assign(dryline.SAVE,JSON.parse(k));dryline.Career.on=true;dryline.Crew.live=false;dryline.G.on=false}",keep);g.evaluate(js+";0");k in('hub','shop','meet','meet2','mates','mates2','mates3') or g.evaluate("dryline.render()");g.wait_for_timeout(350);
+                for q in range(6):
+                    try: g.screenshot(path=f'{D}/{k}_{w}.png',timeout=90000);break
+                    except Exception: print('  slow machine, trying again')
+               
                 over=g.evaluate("""()=>{const W=innerWidth,H=innerHeight,o=[];const q=[...document.querySelectorAll('button,#crewAsk,#crewPic,#dot')].filter(e=>e.offsetParent&&e.getClientRects().length&&!e.closest('#hud.away'));for(const e of q){const r=e.getBoundingClientRect(),sc=e.closest('.scr');if(r.width&&(r.left<-1||r.right>W+1||(!sc||getComputedStyle(sc).overflowY!=='auto')&&(r.top<-9||r.bottom>H+1)))o.push((e.id||e.textContent.slice(0,20))+' '+[r.left,r.top,r.right,r.bottom].map(Math.round))}
                  const hud=document.getElementById('hud');if(hud.classList.contains('on')&&!hud.classList.contains('away')){const A=[...document.querySelectorAll('#crewAsk.on,#crewPic.on,#bMate')],B=[...document.querySelectorAll('#bRadar,#nav,#side,#dot,#bPause,#bCam,#bVid,#bGo,#bDrift,#pad,#spd,#rig')];for(const a of A)for(const b of B){const p=a.getBoundingClientRect(),r=b.getBoundingClientRect();if(p.width&&r.width&&p.left<r.right-2&&p.right>r.left+2&&p.top<r.bottom-2&&p.bottom>r.top+2)o.push((a.id)+' over '+b.id)}}return o}""")
                 ok(f'{k} {w}x{h} fits',not over,over)

@@ -154,7 +154,7 @@ function send(id,k){const f=BY[id],p=rec(id),s=storms[k];if(!f||!here(id)||!s||i
 // what comes back: depends on the storm, on skill, on mood, and on how things went
 function outcome(f,p,s,bonus=0,D=G.day){const L=lvl(p),ok=s&&s.g>.4&&s.st!=='die';if(!ok||Math.random()<.17-.025*L-(p.mood-60)/500+.015*D-bonus*.2)return{kind:'lost',hype:40,cash:0,q:0,n:1};
   const q=cl(.30+.07*L+(p.mood-50)/400+Math.random()*.38+(p.tone==='care'?.07:0)+bonus),tor=s.tor&&s.tor.d>=1,v=tor?320:s.tor?250:s.st==='rot'?165:95,h=Math.round(v*(.55+.85*q)*(f.id==='cole'?1+.1*L:1)/5)*5;
-  return{kind:q>.55?'won':'meh',q,hype:h,cash:tor&&q>.68?20+Math.round(q*5)*5:0,n:Math.max(1,Math.min(5,Math.round(q*3.2+(tor?1.6:s.st==='rot'?.8:.2)))),s}}
+  return{kind:q>.55?'won':'meh',q,hype:h,cash:tor&&q>.68?5+Math.round(q*6)*5:0,n:Math.max(1,Math.min(5,Math.round(q*3.2+(tor?1.6:s.st==='rot'?.8:.2)))),s}}
 function stepTrips(d){
   for(const k in rest)rest[k]-=d;
   for(let i=out.length-1;i>=0;i--){const m=out[i],p=rec(m.f.id),s=storms[m.k],same=s&&s.cy===m.cy;m.t+=d;const c=cars[m.f.id];
@@ -277,14 +277,14 @@ function onShop(s){$('team').innerHTML=CREWFOLK.map((f,i)=>{const p=rec(f.id),ca
 function onBuy(kind,i){if(kind!=='h')return false;const f=CREWFOLK[i];if(f&&hired(f))goMates(f.id);else hire(i,'shop');return true}
 const back=()=>{if(G.mode==='mates'){save();goHub()}};
 function onKey(k,e,m){
-  if(m==='drive'){if(e.repeat)return false;if(asking&&/^[123]$/.test(k)){if(+k<=asking.options.length)answer(+k-1);return true}if(k==='t'&&Career.on&&active().length){mateButton();return true}return false}
-  if(m==='radar'){if(k==='t'&&active().length){openSend(!sending);return true}if((k==='Escape'||k==='r')&&sending){openSend(false);if(k==='r')return false;return true}return false}
+  if(m==='drive'){if(e.repeat)return false;if(asking&&/^[123]$/.test(k)){if(+k<=asking.options.length)answer(+k-1);return true}if(k==='e'&&Career.on&&active().length){mateButton();return true}return false}
+  if(m==='radar'){if(k==='e'&&active().length){openSend(!sending);return true}if((k==='Escape'||k==='r')&&sending){openSend(false);if(k==='r')return false;return true}return false}
   if(m==='mates'){if(k==='Escape'){back();return true}if(k==='ArrowLeft'||k==='ArrowRight'){const i=CREWFOLK.indexOf(BY[tab]);tab=CREWFOLK[(i+(k==='ArrowLeft'?4:1))%5].id;Snd.tick2();drawMates();return true}}
   if(m==='meet'&&/^[123]$/.test(k)){meetSay(+k-1);return true}return false}
 // for tools/career.py: the trips and answers a player would get from the crew in one show
 function simulate(n=3){const A=active();for(let i=0;i<Math.min(n,A.length*2);i++){const f=A[i%A.length],p=rec(f.id),tor=Math.random()<.45,r=outcome(f,p,{g:1,st:tor?'tor':'rot',tor:tor?{d:1}:null},0,1);hype(r.hype);if(r.cash)bank.push(['Picture on TV',r.cash]);use(f,2);mood(f,3)}if(A.length)for(let i=0;i<3;i++)hype(PICK([90,110,180,50,160]))}
 Mods.html(`<style>
-#crewBox{grid-column:1/-1;grid-row:4;display:grid;gap:8px;justify-items:start;pointer-events:none;width:calc(100% + 7px);margin-left:-7px;max-width:480px;justify-self:center}
+#crewBox{grid-column:1/-1;grid-row:5;display:grid;gap:8px;justify-items:start;pointer-events:none;width:calc(100% + 7px);margin-left:-7px;max-width:480px;justify-self:center}
 #crewAsk{display:none;width:100%;padding:8px 9px 9px;border-radius:11px;background:linear-gradient(#ffffff14,#fff0 2px),#11171af0;box-shadow:0 0 0 1px #000c,0 0 0 2.500px #7fb3ea,0 8px 18px #0008}
 #crewAsk.on{display:grid;gap:8px;animation:dotA .25s ease-out}
 #caQ{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;font-weight:700;font-size:16px;line-height:1.18}#caQ .face{width:44px;height:44px;border-radius:7px}#caT b,#dotT b{font-weight:900}#caT b{color:#9fcbf7}
@@ -324,7 +324,7 @@ Mods.html(`<style>
 <section id="meet" class="scr"><div class="mw"><span id="meetF"></span><div><h2 id="meetN"></h2><p id="meetR"></p></div></div><div id="meetT"></div><h3 id="meetQ"></h3><div id="meetB"></div></section>`);
 Mods.add({init(){
   document.querySelector('#hud .head').insertAdjacentHTML('beforeend','<div id="crewBox"><div id="crewAsk" role="group" aria-label="Question from your crew"><div id="caQ"><span id="caF"></span><p id="caT"></p></div><i><u id="caI"></u></i><div id="caB"></div></div><div id="crewPic"><div id="cpC"></div><div id="cpT"></div></div></div>');
-  $('hud').querySelector('.gauge').insertAdjacentHTML('beforeend','<button id="bMate" aria-label="Send your crew" hidden><span id="mbF"></span><kbd>T</kbd></button>');
+  $('hud').querySelector('.gauge').insertAdjacentHTML('beforeend','<button id="bMate" aria-label="Send your crew" hidden><span id="mbF"></span><kbd>E</kbd></button>');
   const go=$('bRX'),row=document.createElement('div');row.className='rowS';go.before(row);row.innerHTML='<button class="alt" id="bSend">Send crew</button>';row.append(go);row.insertAdjacentHTML('afterend','<div id="sendP"><div id="sWho"></div><p id="sHint"></p><div id="sTo"></div><button class="alt" id="sX">Never mind</button></div>');
   $('hubSay').insertAdjacentHTML('afterend','<button id="hubMates" hidden></button>');$('hubShop').insertAdjacentHTML('afterend','<button class="alt" id="hubCrewB">Your crew</button>');
   // pointerdown, because a second finger on the screen never makes a click

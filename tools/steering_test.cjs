@@ -19,11 +19,34 @@ for(width of [92,132,176,228]){
   win.lostpointercapture(point(.5));
   pad.touchmove({changedTouches:[point(.1)]});assert.equal(inp.ana,-1);
   pad.touchmove({changedTouches:[point(.9,1)]});assert.equal(inp.ana,-1);
-  pad.touchend({touches:[point(.1)]});assert.equal(inp.ana,-1);
+  win.touchend({touches:[point(.1)]});assert.equal(inp.ana,-1);
   pad.touchmove({changedTouches:[point(.9)]});assert.equal(inp.ana,1);
-  pad.touchcancel({touches:[point(.9,1)]});assert.equal(inp.ana,0);
+  win.touchcancel({touches:[point(.9,1)]});assert.equal(inp.ana,0);
   pad.touchstart({changedTouches:[point(.2)]});assert.equal(inp.ana,-1);
   document.hidden=true;document.visibilitychange();assert.equal(inp.ana,0);
   assert.equal(inp.go,1);
 }
 console.log('Steering checks passed at four widths');
+
+document.hidden=false;
+const gas={identifier:1,target:win,clientX:700};
+const press=t=>{
+  pad.pointerdown({...t,pointerType:'touch'});
+  pad.touchstart({touches:[gas,t],changedTouches:[t]});
+};
+for(let i=0;i<300;i++){
+  const t=point(i%2?.9:.1,i+10);
+  press(t);assert.equal(inp.ana,i%2?1:-1);
+  // The next press must recover even if both release events were missed.
+  if(i%3===0)continue;
+  if(i%3===1)win.pointerup(t);
+  else win.touchend({touches:[gas],changedTouches:[t]});
+  assert.equal(inp.ana,0);
+  assert.equal(inp.go,1);
+}
+const t=point(.9,600);
+press(t);win.touchmove({touches:[gas],changedTouches:[gas]});
+assert.equal(inp.ana,0);
+press(point(.1,601));win.pointercancel(point(.1,601));
+assert.equal(inp.ana,0);
+console.log('300 alternating turns and missed release recovery passed');

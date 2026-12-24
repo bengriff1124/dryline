@@ -255,6 +255,6 @@ vec3 livery(vec3 p,vec3 n,out float metalK){metalK=0.;float e=max(fwidth(p.x)+fw
     const u=m.userData.body.material.userData.u;u.uCol.value.set(hex);u.uSeed.value=Math.random();u.uDirt.value=rnd(.5,1.15);m.rotation.set(0,0,0);scene.add(m);return m}
   // unpack everything else in quiet moments after the start, so that changing rigs or meeting a new car never stutters
   if(!noGL){const todo=[()=>Sheet.tex,...TR.map(t=>()=>trafficGeo(t)),...Object.keys(RIGS).flatMap(k=>[()=>decode(k),()=>decode('w_'+k)])],next=()=>{const f=todo.shift();if(f){f();setTimeout(next,140)}};setTimeout(next,900)}
-  return{rig,stock,dress:()=>dress(rigNow.userData.id,rigNow),AT,lights,traffic,TR,pool,carMat,decode,D,hook,paintCut,own,glare,glareM,looks,LV,DIRT}})();
+  return{rig,stock,dress:()=>dress(rigNow.userData.id,rigNow),AT,lights,traffic,TR,pool,carMat,decode,D,hook,paintCut,own,glare,glareM,looks,LV,DIRT,kit,trafficGeo,trafficCut,LIVERY,glareT,get pics(){return pics}}})();
 const makeRig=id=>RigKit.rig(id);
 const makeTraffic=()=>RigKit.traffic();

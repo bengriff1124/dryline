@@ -5,3 +5,7 @@
 - Overpass (SIL Open Font License) is drawn into the overhead title sign picture and, with B612 (SIL Open Font License), is loaded from Google Fonts.
 
 The radar echoes in `data_radar.js` and all other interface art are original.
+
+## Maps
+The four maps in `src/13_madeup.js` are made up for this game. No map data from OpenStreetMap is included yet.
+If you add real maps with `tools/osm/convert.py`, the files `data/data_map_*.js` hold data © OpenStreetMap contributors, available under the Open Database License (https://www.openstreetmap.org/copyright). The game then shows this credit on the radar and the pause screen.

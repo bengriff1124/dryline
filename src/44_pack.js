@@ -114,10 +114,10 @@ const Pack=(()=>{
     if(v.ut){vt=Math.min(vt,5);want=h+.9;const clear=!near||(v.utT=(v.utT||0)+dt)>9||!blocked(v,75);if(v.sp<6&&Math.abs(v.lat-want)<1&&clear){v.utT=0;v.ut=false;curve(v,v.ax,v.k,v.s+v.dir*3,-v.dir,lane,5);return}if(!clear&&Math.abs(v.lat-want)<1)vt=0}
     else if(n){const d=(cd(v.ax,n)-v.s)*v.dir,m=v.path[1];let ax,dir;
       if(m){ax=m.i===n.i?'x':'z';dir=Math.sign(cd(ax,m)-cd(ax,n))}else{ax=g.ax;dir=Math.sign(g.s-cd(ax,n))||1}
-      const k=ax==='x'?n.i:n.j;turning=ax!==v.ax;const E=(turning?hw(k):h)+7.5;if(!turning&&dir!==v.dir&&d<60){v.ut=true;return}
-      if(turning)vt=Math.min(vt,Math.sqrt(90+(v.kind==='crew'?12:9)*hot*Math.max(0,d-E)));
+      const k=ax==='x'?n.i:n.j;turning=ax!==v.ax;const right=(v.ax==='x')===(v.dir===dir),E=(turning?hw(k):h)+(turning&&right?3.5:7.5);if(!turning&&dir!==v.dir&&d<60){v.ut=true;return}
+      if(turning)vt=Math.min(vt,Math.sqrt((right?62:90)+(v.kind==='crew'?12:9)*hot*Math.max(0,d-E)));
       if(near&&d<70&&d>E-6){if(busy(v,n,d,turning)&&(v.wait=(v.wait||0)+dt)<7)vt=Math.min(vt,Math.sqrt(9*Math.max(0,d-E-1.5)))}else if(d>90)v.wait=0;
-      if(turning&&d<=E&&(v.sp<14||!near)){const o=h+7.5;curve(v,ax,k,cd(ax,n)+dir*o,dir,hw(k)*.48,9.5);v.path.shift();v.wait=0;return}}
+      if(turning&&d<=E&&(v.sp<14||!near)){const o=h+(right?3.5:7.5);curve(v,ax,k,cd(ax,n)+dir*o,dir,hw(k)*.48,right?7.5:9.5);v.path.shift();v.wait=0;return}}
     else dg=(g.s-v.s)*v.dir;
     // the end of the trip: pull onto the shoulder and stop
     if(dg<1e8){if(dg<-6){v.ut=true;v.lost=(v.lost||0)+1;return}

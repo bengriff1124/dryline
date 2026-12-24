@@ -6,7 +6,7 @@ Mods.html(`<style>
 #pk.on{display:grid}#pk em{font-style:normal;font-weight:900;font-size:17px;line-height:1;min-width:38px;height:32px;padding:4px 6px 0;display:grid;place-items:center;border-radius:6px;background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
 #pk.up em{background:var(--yel)}#pk span{overflow:hidden;text-overflow:ellipsis;display:block;padding-top:2px}#pk i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--k,#fff);box-shadow:0 0 0 1.500px #000;margin-right:6px}#pk.open{color:#ffe27a}
 #pk.bump em{animation:pkb .7s}@keyframes pkb{30%{transform:scale(1.35)}}
-#pkL{position:absolute;display:none;width:min(292px,calc(100vw - 30px));padding:8px 11px 7px;pointer-events:none;font:700 14.500px/1.15 Overpass,Arial,sans-serif;z-index:4}#pkL.on{display:block}
+#pkL{position:absolute;display:none;width:min(284px,calc(100vw - 30px));padding:8px 11px 7px;pointer-events:none;font:700 14.500px/1.15 Overpass,Arial,sans-serif;z-index:4}#pkL.on{display:block}
 .pkr{display:grid;grid-template-columns:20px 12px minmax(0,1fr) auto;gap:8px;align-items:center;padding:5px 0 4px}.pkr+.pkr{border-top:1px solid #ffffff24}.pkr i{width:11px;height:11px;border-radius:50%;background:var(--k);box-shadow:0 0 0 1.500px #000}.pkr b{font-variant-numeric:tabular-nums}.pkr small{display:block;font-size:12.500px;font-weight:400;opacity:.85;line-height:1.15}.pkr.me{color:var(--yel)}
 .head{grid-template-areas:"r n p" "r s s" "d d d" "k k k"}
 #pkA{grid-column:1/-1;display:none;width:min(420px,100%);justify-self:start;margin-top:4px;padding:10px 12px;font-weight:700;font-size:15px;line-height:1.2;pointer-events:auto}#pkA.on{display:block}#pkA div{display:flex;gap:9px;margin-top:9px}#pkA button{flex:1;min-height:46px;font-size:15.500px;padding:6px 8px 3px}
@@ -18,14 +18,14 @@ body:has(#rec.on) #pk,body:has(#rec.on) #pkL{display:none}
 #pkEnd{width:min(460px,calc(100% - 36px));background:#0c0f10e0;border-radius:12px;padding:11px 15px 8px;font-weight:700;font-size:16px}#pkEnd h3{margin:0 0 3px;font-size:16.500px;font-weight:900}#pkEnd .g{display:grid;grid-template-columns:1fr;column-gap:18px}#pkEnd p{margin:5px 0 2px;font-weight:400;font-size:15px;line-height:1.25}
 @media (orientation:landscape){#pkEnd{grid-column:2;grid-row:4;width:100%}#end .row{grid-row:5!important}#bCrew{grid-row:6!important}#reel{grid-row:1/7!important}}
 @media (orientation:landscape) and (max-height:520px){#pkEnd .g{grid-template-columns:1fr 1fr}#pkEnd{padding:8px 12px 6px;font-size:14.500px}#pkEnd p,#pkEnd h3{display:none}#pkEnd .pkr{border:0;padding:3px 0}#pkEnd .pkr small{display:none}}
-</style>`,'beforeend',document.head);
+</style>`);
 Mods.html(`<button id="pk" class="panel" aria-label="Standings. Tap to see everyone."><em id="pkN"></em><span id="pkT"></span></button><div id="pkL" class="panel" role="status"></div><div id="pkA" class="panel"><p id="pkQ"></p><div></div></div>`,'beforeend',document.querySelector('#hud .head'));
 document.getElementById('endSay').insertAdjacentHTML('afterend','<div id="pkEnd" hidden></div>');
 
 const Rivals=(()=>{
   // aim: hype in a normal chase as a share of the day's third star. Drawings of the gear are in 44_pack.js.
   const CAST=[
-    {n:'Otis',i:'O',dot:'#d9b25c',skill:.08,aim:.13,v:{veh:'sedan',col:'#b89a5e',col2:'#4a3a22',pat:7,kit:['rack','chair'],dirt:1},L:{
+    {n:'Otis',i:'O',dot:'#d9b25c',skill:.08,aim:.28,v:{veh:'sedan',col:'#b89a5e',col2:'#4a3a22',pat:7,kit:['rack','chair'],dirt:1},L:{
       hello:['Morning. Or evening. I packed sandwiches for either one.','Otis here. I will be in the slow lane, both of them.'],
       claim:['Well, look at that. First one there. Must have left on Tuesday.','Got it on air. Did not even spill my coffee.'],
       beat:['You beat me to it. Most things do.','Nice one. I was still looking for my glasses.'],
@@ -36,7 +36,7 @@ const Rivals=(()=>{
       lead:['Hold on. Am I ahead of you? Somebody check that.'],
       toss:['Whoa. The chair is gone. I am fine. The chair is in Nebraska.'],
       bet:'Friendly bet? First one to film the next tornado. Loser buys pie.',won:['Peach pie. Two scoops. I will wait.'],lost:['Pie is on me. I hope you like rhubarb.']}},
-    {n:'Pip',i:'P',dot:'#35d0e0',skill:.36,aim:.25,v:{veh:'suv',col:'#18a7b5',col2:'#f3efe2',pat:9,kit:['rack',['dome',.1],'sock']},L:{
+    {n:'Pip',i:'P',dot:'#35d0e0',skill:.36,aim:.42,v:{veh:'suv',col:'#18a7b5',col2:'#f3efe2',pat:9,kit:['rack',['dome',.1],'sock']},L:{
       hello:['Hi hi hi! Pip Delgado, live from an actual road this time!','I left the porch! The porch cam is so jealous!'],
       claim:['First! I got it first! Dot, did you see? Dot?','Mine is on air! I am shaking! The camera is on a tripod, it is fine!'],
       beat:['Aw, you were already there? How are you so fast?','You got first? Okay. Okay! Next one is mine!'],
@@ -47,7 +47,7 @@ const Rivals=(()=>{
       lead:['I am ahead of you! I took a screenshot!'],
       toss:['I flew! I actually flew! Everything is fine! Again! No, not again!'],
       bet:'Bet you I film the next tornado before you do! Loser buys tacos!',won:['Tacos! Tacos! Extra salsa, please!'],lost:['Fine. Tacos on me. You earned them.']}},
-    {n:'Nadia',i:'N',dot:'#a583ff',skill:.6,aim:.42,v:{veh:'suv',col:'#5a35a8',col2:'#e9ecf2',pat:8,kit:['cage','bar',['whip','#ffe14a']],hail:true},L:{
+    {n:'Nadia',i:'N',dot:'#a583ff',skill:.6,aim:.75,v:{veh:'suv',col:'#5a35a8',col2:'#e9ecf2',pat:8,kit:['cage','bar',['whip','#ffe14a']],hail:true},L:{
       hello:['Volkova. I am here for the hail. The tornado is a bonus.','If it is not bouncing off the roof, I am not interested.'],
       claim:['First on it. A little loud in here, sorry.','That one is on air. I named the big hailstone Gregor.'],
       beat:['You were first. Fair. I stopped for a hailstone.','Good shot. Mine had more dents.'],
@@ -58,7 +58,7 @@ const Rivals=(()=>{
       lead:['I have passed you. Quietly. Except for the hail.'],
       toss:['That was not hail. That was the whole sky. I am fine.'],
       bet:'A bet. First to film the next tornado. The loser washes my car.',won:['The bucket is in the back. Mind the dents.'],lost:['You win. I will wash yours. I will leave the dents.']}},
-    {n:'The Twins',i:'T',dot:'#ff8a2e',skill:.66,aim:.5,v:{veh:'pickup',col:'#e0641a',col2:'#1f5fb8',pat:12,kit:['bar',['whip','#e0641a',-1],['whip','#1f5fb8',1],'drum']},L:{
+    {n:'The Twins',i:'T',dot:'#ff8a2e',skill:.66,aim:.75,v:{veh:'pickup',col:'#e0641a',col2:'#1f5fb8',pat:12,kit:['bar',['whip','#e0641a',-1],['whip','#1f5fb8',1],'drum']},L:{
       hello:['“We are live.” “I was going to say that.” “Then say it.” “We are live.”','“Left here.” “Right here.” “Right, left here.”'],
       claim:['“First!” “I was first.” “We are in the same truck.”','“Got it.” “I got it.” “Dot got it. Drive.”'],
       beat:['“They beat us.” “You stopped for gas.” “You wanted chips.”','“Second again.” “Your half of the truck is slow.”'],
@@ -69,7 +69,7 @@ const Rivals=(()=>{
       lead:['“We passed them!” “I passed them.” “It is one truck.”'],
       toss:['“We are fine.” “I am fine.” “We are upside right.” “Barely.”'],
       bet:'“Bet you we film the next one first.” “Loser washes the truck.” “Both halves.”',won:['“We won!” “I won.” “Start with the blue half.”'],lost:['“We lost the bet.” “You lost it. I held the map.”']}},
-    {n:'Mags',i:'M',dot:'#ff5fae',skill:.96,aim:.84,v:{veh:'suv',col:'#17181b',col2:'#ff4fa0',pat:5,kit:['bar','dome','mast',['whip','#ff4fa0'],'guard'],dirt:.35,fast:1.06},L:{
+    {n:'Mags',i:'M',dot:'#ff5fae',skill:.96,aim:1.1,v:{veh:'suv',col:'#17181b',col2:'#ff4fa0',pat:5,kit:['bar','dome','mast',['whip','#ff4fa0'],'guard'],dirt:.35,fast:1.06},L:{
       hello:['Mags Shaw. Try to keep up. Or do not. I will be parked either way.','Good evening. The pink dot on your radar is the place to be.'],
       claim:['On air. Take your time.','First one in. There is still room behind me.'],
       beat:['Huh. You got there first. Do that again and I will learn your name.','First shot is yours. It was a good one, too.'],
@@ -99,7 +99,8 @@ const Rivals=(()=>{
     const ids=cast(),s=Math.sin(P0.yaw),c=-Math.cos(P0.yaw),lead=ids[Math.random()*ids.length|0];
     for(const i of ids){const q=CAST[i],o={name:RIVALS[i][0],kind:'rival',skill:q.skill,...q.v};if(i===lead)Object.assign(o,{x:P0.x+s*64,z:P0.z+c*64,yaw:P0.yaw,sp:17}); // one is right there when the chase starts
       const r={c:q,v:Pack.add(o),h:0,clk:rnd(8,20),luck:rnd(.78,1.24),used:{},shots:0,film:0,firsts:0,owe:0,d:1e9};r.v.rival=r;R.push(r)}
-    const g=DAYS[day].goal[2];for(const r of R)r.unit=g*r.c.aim*r.luck*(Career.on?1+.12*Career.s.tier:1)/6.2;
+    // good players get better company: the bold ones keep up with your best chase here
+    const g=DAYS[day].goal[2],up=cl((SAVE.best[day]?SAVE.best[day].h:0)/g*.8-1,0,1.1);for(const r of R)r.unit=g*r.c.aim*r.luck*(1+up*r.c.skill)/6.2;
     plan={hello:rnd(15,24),bet:Math.random()<.6?rnd(48,140):1e9,stuck:Math.random()<.55?rnd(70,190):1e9,tip:store().n<2?26:1e9}}
 
   // ----- the clock: what each one is looking at, and when they send it -----
@@ -161,7 +162,7 @@ const Rivals=(()=>{
     hset('pkT',t+k,()=>{$('pkT').innerHTML=`<i style="--k:${k}"></i>${t}`});hset('pkO',o,v=>e.classList.toggle('open',!!v));
     if(pulse){pulse=0;e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump')}
     if(openT>0){const h=B.map((b,i)=>row(b,i,b.me?'':doing(b.r))).join('');hset('pkH',h,v=>$('pkL').innerHTML=v)}}
-  function toggle(){if(openT>0){openT=0;$('pkL').classList.remove('on');return}openT=8;H0.pkH=null;const L=$('pkL'),b=$('pk'),land=W>H;L.style.left=land?(H>520?290:226)+'px':'-7px';L.style.top=land?'-5px':b.offsetTop+b.offsetHeight+7+'px';L.classList.add('on');Snd.tick2();paint()}
+  function toggle(){if(openT>0){openT=0;$('pkL').classList.remove('on');return}openT=8;H0.pkH=null;const L=$('pkL'),b=$('pk'),land=W>H;L.style.left=land?(H>520?300:231)+'px':'-7px';L.style.top=land?'-5px':b.offsetTop+b.offsetHeight+7+'px';L.classList.add('on');Snd.tick2();paint()}
   const beatList=()=>R.filter(r=>r.h<G.hype).map(r=>r.c.n==='The Twins'?'the Twins':r.c.n);
   const words=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
 
@@ -180,5 +181,5 @@ const Rivals=(()=>{
       e.innerHTML=`<h3>${p===1?'You won the day':`You came ${['','','second','third','fourth','fifth'][p]}`}</h3><div class="g">${B.map((b,i)=>row(b,i,b.me?'':b.r.firsts?`First to ${b.r.firsts} tornado${b.r.firsts>1?'es':''}`:'')).join('')}</div><p>${b.length?`You beat ${words(b)}.`:'They got you today. Try for the first shot of a tornado.'}${s.wins?` Wins so far: ${s.wins}.`:''}</p>`;R=[]},
     radar(x,pt,big,u,N){for(const r of R){const[a,b]=pt(r.v.x,r.v.z),m=(big?11:5)*u;if(a<m||b<m||a>N-m||b>N-m)continue;const w=(big?8.5:3.6)*u;x.beginPath();x.arc(a,b,w,0,7);x.fillStyle=r.c.dot;x.fill();x.lineWidth=(big?1.8:1.3)*u;x.strokeStyle='#0a0d0e';x.stroke();if(big){x.font='700 '+11.5*u+'px B612,Overpass,Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#14191b';x.fillText(r.c.i,a,b+.6*u)}if(r.v.state==='stuck'){x.beginPath();x.arc(a,b,w+(2+3*(T%1))*u,0,7);x.lineWidth=1.6*u;x.strokeStyle=r.c.dot;x.stroke()}}}
   });
-  const api={get list(){return R},board,place,CAST,talk,ask,get plan(){return plan},set cast(f){}};
+  const api={get list(){return R},board,place,CAST,talk,ask,get plan(){return plan}};
   return api})();

@@ -55,8 +55,8 @@ float shape(vec3 p){
  {float f=length((q.xz-vec2(500.,-385.))*vec2(1.,1.));f=smax(f-590.+90.*smoothstep(600.,1000.,y),405.+wv.y*70.-p.y,70.);d=smin(d,smax(f,y-1110.,120.),120.);}
  // flanking line: a ridge of younger towers stepping down to the south
  vec2 fd=vec2(-.42,.907);float fs=dot(q.xz,fd),fc=dot(q.xz,vec2(fd.y,-fd.x))+60.*sin(fs*.006);
- float step_=fs+90.*sin(fs*.0195),fl=smax(abs(fc)-(215.-.085*fs),q.y-(1010.-.46*step_),70.);
- fl=smax(fl,366.+.03*fs-p.y,36.);fl=smax(fl,max(fs-1430.,-fs),60.);d=smin(d,fl,80.);
+ float step_=fs+90.*sin(fs*.0195),fl=smax(abs(fc)-(215.-.085*fs),q.y-max(1010.-.46*step_,455.),70.);
+ fl=smax(fl,366.+.03*fs-p.y,36.);fl=smax(fl,max(fs-1180.,-fs),110.);d=smin(d,fl,80.);
  float flank=smoothstep(540.,760.,fs);
  // boiling cauliflower on everything that is rising
  float b1=texture(uN3,(p+wv*160.)/1650.).b,b2=texture(uN3,p/820.+.21).b,b3=texture(uN3,p/440.+.4).r;
@@ -158,10 +158,9 @@ void main(){
   float t=t0+J*6.;vec3 c=vec3(0.);float Ts=Tr,m=0.,w=0.;
   for(int n=0;n<STEPS;n++){
    if(t>t1||Tr<.02)break;
-   vec3 p=ro+rd*t;float ds=260.,rh=0.;vec3 L=vec3(0.);
+   vec3 p=ro+rd*t;float ds=260.,rh=0.,glow=.55;vec3 L=vec3(0.);
    vec3 q=vec3(p.x/sh,p.y>340.?340.+(p.y-340.)/sv:p.y,p.z/sh);
    vec4 v=texture(uVo,toV(q));
-   float fl=uFl.w*(1.5*exp(-dot(p-Gl.xyz,p-Gl.xyz)*4e-6)+.0);
    // --- cloud
    float sd=(dec(v.r)+max(VY0-q.y,0.)+max(q.y-VY1,0.))*sm_+Sg.z;
    float fine=(12.+t*.0075)*FINE;
@@ -183,7 +182,7 @@ void main(){
      vec3 sun=uCt*1.3*vis*mix(dl,.75,ice*.6)*ph*mix(.26,1.,smoothstep(290.,640.,q.y));
      float ao=mix(.55,1.1,clamp(b*.011+.5,0.,1.));
      vec3 amb=uCd*(.5+1.15*v.b)*ao+uSkyDn*.07*(1.-smoothstep(340.,560.,q.y))*(.6+.8*clamp(b*.012+.4,0.,1.));
-     L+=ro_*(sun+amb);rh+=ro_;}
+     L+=ro_*(sun+amb);rh+=ro_;glow=.35+ao*ao;}
    }else ds=sd-60.;
    // --- funnel and debris
    if(tw&&p.y<372.){
@@ -227,13 +226,13 @@ void main(){
     if(gl<165.){ds=min(ds,46.*FINE+t*.01);
      // shafts of rain: broad ones and thin ones, drawn out along the fall
      float st=texture(uN3,vec3(g/760.,p.y/5200.+uT*.03)+Id).a*.62+texture(uN3,vec3(g/170.,p.y/3000.+uT*.1)).g*.38;
-     float x=smoothstep(170.,-260.,gl+(st-.5)*560.),ro_=x*x*.013*(.25+1.5*st)*Sg.w*smoothstep(400.,330.,p.y)*smoothstep(.35,.8,Sg.x);
+     float x=smoothstep(170.,-260.,gl+(st-.5)*560.),ro_=x*x*.013*(.25+1.5*st)*Sg.w*smoothstep(400.,330.,p.y)*smoothstep(.35,.8,Sg.x)*smoothstep(165.,40.,gl);
      vec3 rl=mix(uCd*(.5+.6*st),sky,.12)+uCt*.075*v.g*(.4+1.1*st)+bow*uCt*.11*v.g*day;
      L+=ro_*rl;rh+=ro_;}
     else ds=min(ds,(gl-150.)*sh+8.);}
    // --- add up
    if(rh>1e-5){
-    vec3 a=p-Gl.xyz;L+=rh*vec3(.72,.74,1.)*Gl.w*(1.7*exp(-dot(a,a)*7e-6)+.3*exp(-dot(a,a)*8e-7))*(1.6-v.b);
+    vec3 a=p-Gl.xyz;L+=rh*vec3(.74,.77,1.)*Gl.w*(1.25*exp(-dot(a,a)*1.5e-5)+.42*exp(-dot(a,a)*2.6e-6)+.05*exp(-dot(a,a)*5e-7))*(1.5-v.b)*glow;
     float k=exp(-rh*ds),o=Tr*(1.-k);c+=o*L/rh;m+=o*t;w+=o;Tr*=k;if(Tr<.94&&front>9e4)front=t;}
    t+=ds;}
   if(w>1e-4){float tm=m/w,f=airA(tm,max(rd.y,.05));c=mix(c,sky*w,f);C+=c;M+=m;W+=w;}
@@ -262,7 +261,7 @@ void main(){
  for(int i=0;i<4;i++){vec2 o=vec2(float(i&1),float(i>>1));vec2 u=(b+o+.5)/uRs.xy;vec4 a=texture2D(c1,u);
   float w=mix(1.-f.x,f.x,o.x)*mix(1.-f.y,f.y,o.y)*(a.y>D*.86?1.:.004)+1e-5;
   float th=max(a.z-a.x,4.),v=a.y<D*1.15?1.:smoothstep(-.3,1.6,(D-a.x)/th);
-  if(rim>.5)v=(v*2.+dot(smoothstep(-.3,1.6,(N-a.x)/th),vec4(1.)))/6.;
+  if(rim>.5)v=mix(v,dot(smoothstep(-.3,1.6,(N-a.x)/th),vec4(.25)),.9);
   s+=w*texture2D(c0,u)*v;W+=w;}
  gl_FragColor=s/W;}`;
 
@@ -311,5 +310,5 @@ function drawStorms(){
     // lightning inside the cloud: the shared flash if it belongs to this storm, else a faint flicker of its own
     const f=U.uFl.value,own=f.w>.03&&Math.hypot(f.x-q.x,f.z-q.z)<900;
     S0.gt-=dt;S0.gl*=Math.exp(-dt*6);if(S0.gt<0){S0.gt=rnd(.5,3.4)/(1+U.uNight.value);S0.gl=calm?.15:rnd(.25,.8);S0.gp.set(rnd(-200,620),rnd(480,1080),rnd(-520,200))}
-    if(own)u.uGl.value[i].set(f.x-q.x,Math.max(f.y,430),f.z-q.z,f.w*1.5);else u.uGl.value[i].set(S0.gp.x,S0.gp.y,S0.gp.z,g>.4?S0.gl*mix(.35,1,U.uNight.value):0)}
+    if(own)u.uGl.value[i].set(f.x-q.x,Math.max(f.y,430),f.z-q.z,f.w*1.25);else u.uGl.value[i].set(S0.gp.x,S0.gp.y,S0.gp.z,g>.4?S0.gl*mix(.35,1,U.uNight.value):0)}
 }

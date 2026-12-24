@@ -83,33 +83,67 @@ const U={uT:{value:0},uN:{value:noiseTex},uAmp:{value:1},uTop:{value:C(0)},uMid:
   uSunC:{value:C(0)},uSkyUp:{value:C(0)},uSkyDn:{value:C(0)}, // sun colour times strength, and soft light from above and below
   uCd:{value:C(0)},uCt:{value:C(0)},uCrop:{value:[0,1,2,3,4].map(()=>C(0))},uVerge:{value:C(0)},uDust:{value:C(0)},uNight:{value:0},
   uSt:{value:[0,1,2].map(()=>new T.Vector4())},uFl:{value:new T.Vector4(0,0,0,0)},uCar:{value:new T.Vector4()},uEye:{value:V()},uWet:{value:0},
-  uShT:{value:noiseTex},uShM:{value:new T.Matrix4()},uShOn:{value:0},uBeam:{value:0}};
+  uShT:{value:null},uShF:{value:null},uShD:{value:noiseTex},uShM:{value:new T.Matrix4()},uShG:{value:new T.Matrix4()},uShP:{value:V(1,1,1)},uShQ:{value:V(1,1,1)},uShN:{value:0},uBeam:{value:0},
+  uSH:{value:[...Array(9)].map(()=>V())},uFlk:{value:1},uEnvI:{value:1},uDusty:{value:.3},uDustL:{value:C(0)},uTw:{value:[0,1,2].map(()=>new T.Vector4(0,0,0,1))},
+  uLmp:{value:V()},uLmD:{value:V(0,0,-1)},uTail:{value:new T.Vector4()},uZ:{value:noiseTex},uRes:{value:new T.Vector2(1,1)},uZOn:{value:0}};
 const COMMON=`
 #define S ${S}.
-uniform float uT,uAmp,uNight,uWet,uShOn,uBeam;uniform sampler2D uN,uShT;uniform mat4 uShM;uniform vec3 uTop,uMid,uHor,uGlow,uSun,uSunC,uSkyUp,uSkyDn,uCd,uCt,uVerge,uDust,uEye;uniform vec3 uCrop[5];uniform vec4 uSt[3],uFl,uCar;
+uniform float uT,uAmp,uNight,uWet,uBeam,uFlk,uEnvI,uDusty;uniform sampler2D uN;uniform vec3 uTop,uMid,uHor,uGlow,uSun,uSunC,uSkyUp,uSkyDn,uCd,uCt,uVerge,uDust,uEye;uniform vec3 uCrop[5];uniform vec4 uSt[3],uFl,uCar,uTw[3],uTail;uniform vec3 uSH[9],uDustL,uLmp,uLmD;
 float wv(float t,float k){return 46.*sin(t*.0042+k*1.7)+12.*sin(t*.0125+k*3.1);}
 float hgt(vec2 p){return uAmp*(7.*sin(p.x*.0043+1.3)*cos(p.y*.0037)+3.2*sin(p.x*.011+p.y*.009)+1.1*sin(p.y*.021-p.x*.013));}
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float isHi(float k){return step(abs(mod(k+.5,3.)-.5),.25);}
 vec2 cellOf(vec2 p,out float d1,out float d2,out float i,out float j){i=floor(p.y/S+.5);d1=p.y-i*S-wv(p.x,i);j=floor(p.x/S+.5);d2=p.x-j*S-wv(p.y,j+.5);return vec2(j-step(d2,0.),i-step(d1,0.));}
 float cropId(vec2 c,vec2 p){vec2 s=step((c+.5)*S,p);float k=h1(c+7.3);if(k<.35)s.x=0.;else if(k<.7)s.y=0.;return h1(c*2.+s+.5);}
-// haze colour toward the horizon in direction d, and how much of it covers something at distance D
-vec3 hz(vec3 d){float s=max(dot(normalize(d.xz+1e-4),normalize(uSun.xz)),0.);return mix(uHor,uGlow,pow(s,5.)*.75)*(1.-.28*(1.-s)*(1.-uNight));}
-float fogA(float D){return 1.-exp(-pow(D*(.00030+.0016*uWet),1.35));}
-vec3 aerial(vec3 c,vec3 e){float D=length(e);return mix(c,hz(e/max(D,1e-3)),fogA(D));}
-// light blocked by the storms overhead
-float stormShade(vec2 p){float s=1.;for(int k=0;k<3;k++){vec2 q=p-uSt[k].xy;s*=1.-.72*exp(-dot(q,q)/1.1e6)*uSt[k].z;}return s;}
-// sun shadow map near the car
+// haze colour toward the horizon in direction d, and how much of it covers something at ground level at distance D
+vec3 hz(vec3 d){float s=max(dot(normalize(d.xz+1e-4),normalize(uSun.xz)),0.);vec3 c=mix(uHor,uGlow,pow(s,5.)*.75)*(1.-.28*(1.-s)*(1.-uNight));return mix(c,vec3(.9,1.,1.04)*dot(c,vec3(.17,.33,.11)),uWet*.8);}
+float fogA(float D){return 1.-exp(-pow(D*(.00026+.0017*uWet),1.3));}
+// haze over a colour c seen along the vector e: clear air that thins with height, a low layer of field dust, and the dust drawn in by a tornado
+vec3 aerial(vec3 c,vec3 e){float D=length(e);vec3 d=e/max(D,1e-3);
+ float k=max(e.y,1.)/320.,g=max(abs(e.y),.5)/10.;
+ float a=pow(D*(.00026+.0017*uWet),1.3)*(1.-exp(-k))/k,b=D*uDusty*.0004*(1.-exp(-g))/g;
+ for(int i=0;i<3;i++){vec4 w=uTw[i];if(w.z<=0.)continue;vec2 q=w.xy-uEye.xz;float t=clamp(dot(q,d.xz),0.,D);q-=d.xz*t;b+=w.z*exp(-dot(q,q)/(w.w*w.w)-max(uEye.y+d.y*t,0.)/(w.w*.45));}
+ return mix(c,mix(hz(d),uDustL,b/(a+b+1e-4)),1.-exp(-a-b));}
+// sky light left under the storm bases: 1 in the open
+float stormShade(vec2 p){float s=1.;for(int k=0;k<3;k++){vec2 q=p-uSt[k].xy;s*=1.-.72*exp(-dot(q,q)/9.e5)*uSt[k].z;}return s;}
+// direct sun left at p: storm towers throw long shadows away from the sun, bases dim it, small clouds drift over the fields
+float sunVis(vec2 p){float l=length(uSun.xz),tn=uSun.y/l,v=1.;vec2 s=uSun.xz/l;
+ for(int k=0;k<3;k++){if(uSt[k].z<=0.)continue;vec2 q=uSt[k].xy-p;float t=dot(q,s),lat=abs(q.x*s.y-q.y*s.x);
+  v*=1.-uSt[k].z*.94*smoothstep(760.,360.,lat)*smoothstep(-420.,240.,t)*(1.-smoothstep(900.,1700.,t*tn));}
+ float n=texture2D(uN,vec2(dot(p,s)*.00016-uT*.0006,dot(p,vec2(-s.y,s.x))*.0004)).r;
+ return v*mix(.24,1.,smoothstep(.30,.47,n));}
+// light from the sky on a matte surface facing n, from the captured sky (spherical harmonics, see Env)
+vec3 ambient(vec3 n){return max(uSH[0]+uSH[1]*n.y+uSH[2]*n.z+uSH[3]*n.x+uSH[4]*(n.x*n.y)+uSH[5]*(n.y*n.z)+uSH[6]*(3.*n.z*n.z-1.)+uSH[7]*(n.x*n.z)+uSH[8]*(n.x*n.x-n.y*n.y),vec3(0.));}
+// lightning: strength at p, and what it adds to a surface
+float flash(vec3 p){vec3 q=p-uFl.xyz;return uFl.w*uFlk*mix(.4,1.,uNight)/(1.+dot(q,q)*3.4e-7);}
+vec3 flashL(vec3 p,vec3 n){return vec3(.8,.85,1.08)*flash(p)*(.35+.9*max(dot(n,normalize(uFl.xyz-p)),0.));}
+// light of the player's rig at wp: two headlamps with a hot spot and a wide spill, and the glow of the tail lamps
+vec3 beam(vec3 wp){vec3 c=vec3(0.),r=wp-uTail.xyz;float q=dot(r,r);if(q<60.)c+=vec3(1.,.055,.02)*uTail.w/(1.+q*1.4)*(1.-q/60.);
+ if(uBeam<.01)return c;r=wp-uLmp;float f=dot(r,uLmD);if(f<.05||f>260.)return c;
+ vec3 R=normalize(vec3(-uLmD.z,0.,uLmD.x));float s=dot(r,R),y=dot(r,cross(R,uLmD))/f,a=0.;
+ for(int k=0;k<2;k++){float x=(s+(k==0?-.68:.68))/f;a+=exp(-x*x*15.-(y+.028)*(y+.028)*300.)+.2*exp(-x*x*2.8-y*y*16.);}
+ return c+vec3(1.,.93,.8)*a*uBeam*smoothstep(.1,2.5,f)/(1.+f*f*.0017);}
+#ifndef VERT
+// sun shadow: a sharp map near the car with a penumbra that widens with distance from the caster, and a coarse far map for farms and trees
+precision highp sampler2DShadow;uniform sampler2DShadow uShT,uShF;uniform sampler2D uShD;uniform mat4 uShM,uShG;uniform vec3 uShP,uShQ;uniform int uShN;
 float _ud(vec4 v){return dot(v,(255./256.)/vec4(16777216.,65536.,256.,1.));}
-float sunShadow(vec3 wp){if(uShOn<.5)return 1.;vec4 s=uShM*vec4(wp,1.);vec3 p=s.xyz/s.w;vec2 b=abs(p.xy-.5);float ed=smoothstep(.5,.42,max(b.x,b.y));if(ed<=0.||p.z>1.)return 1.;
- float r=h1(gl_FragCoord.xy)*6.283,v=0.;for(int i=0;i<6;i++){float a=r+float(i)*2.4,q=sqrt((float(i)+.5)/6.)*2.2/2048.;v+=step(p.z-.0012,_ud(texture2D(uShT,p.xy+vec2(cos(a),sin(a))*q)));}return mix(1.,v/6.,ed);}
-float flash(vec3 p){vec3 q=p-uFl.xyz;return uFl.w*exp(-dot(q,q)*1.6e-7);}
-// headlights of the player's rig on a surface at wp
-vec3 beam(vec3 wp){vec2 v=wp.xz-uCar.xy;float f=dot(v,uCar.zw),s=abs(dot(v,vec2(-uCar.w,uCar.z)));return vec3(1.,.9,.72)*smoothstep(1.5,9.,f)*exp(-f*.024)*smoothstep(1.,.12,s/(2.+max(f,0.)*.36))*uBeam;}
+float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+float sunShadow(vec3 wp){if(uShN<1)return 1.;
+ vec3 p=(uShM*vec4(wp,1.)).xyz;vec2 b=abs(p.xy-.5);float ed=smoothstep(.5,.45,max(b.x,b.y)),r=ign(gl_FragCoord.xy)*6.2832,v=1.;
+ if(ed>0.){float z=p.z-.035/uShP.x,w=.045,n=0.,m=0.;vec2 u=1./uShP.yz;
+  if(uShN>5){for(int i=0;i<4;i++){float a=r+float(i)*1.571,q=.06+.26*float(i),d=_ud(texture2D(uShD,p.xy+vec2(cos(a),sin(a))*q*u));if(d<z){m+=d;n+=1.;}}
+   if(n>0.)w=clamp((z-m/n)*uShP.x*.013,.014,.75);}
+  float c=0.;for(int i=0;i<uShN;i++){float a=r+float(i)*2.4,q=sqrt((float(i)+.5)/float(uShN))*w;c+=texture(uShT,vec3(p.xy+vec2(cos(a),sin(a))*q*u,z));}v=c/float(uShN);}
+ if(ed<1.){p=(uShG*vec4(wp,1.)).xyz;b=abs(p.xy-.5);float ef=smoothstep(.5,.42,max(b.x,b.y)),c=1.;if(ef>0.&&p.z<1.){float z=p.z-.3/uShQ.x;vec2 u=.42/uShQ.yz;c=0.;
+   for(int i=0;i<3;i++){float a=r+float(i)*2.094,q=.4+.3*float(i);c+=texture(uShF,vec3(p.xy+vec2(cos(a),sin(a))*q*u,z));}c=mix(1.,c/3.,ef);}
+  v=mix(c,v,ed);}
+ return v;}
+#endif
 // all light falling on a matte surface: albedo * lightAt(...)
-vec3 lightAt(vec3 wp,vec3 N,float sh){float st=stormShade(wp.xz);return uSunC*max(dot(N,uSun),0.)*sh*st*st+mix(uSkyDn,uSkyUp,N.y*.5+.5)*mix(.45,1.,st)+vec3(.8,.82,1.1)*flash(wp)*2.2+beam(wp);}
+vec3 beamL(vec3 wp,vec3 N){return beam(wp)*(.3+.9*max(dot(N,normalize(uLmp-wp)),0.));}
+vec3 lightAt(vec3 wp,vec3 N,float sh){return uSunC*max(dot(N,uSun),0.)*sh*sunVis(wp.xz)+ambient(N)*mix(.5,1.,stormShade(wp.xz))+flashL(wp,N)+beamL(wp,N);}
 `;
-const mat=(vs,fs,o={},u={})=>new T.ShaderMaterial(Object.assign({uniforms:Object.assign({},U,u),vertexShader:'precision highp float;\n'+COMMON.replace(/float sunShadow[^\n]*\n[^\n]*\n/,'')+vs,fragmentShader:'precision highp float;\n'+COMMON+fs},o));
+const mat=(vs,fs,o={},u={})=>new T.ShaderMaterial(Object.assign({uniforms:Object.assign({},U,u),vertexShader:'precision highp float;\n#define VERT\n'+COMMON+vs,fragmentShader:'precision highp float;\n'+COMMON+fs},o));
 // hook a built-in three.js material into the same haze, storm shade, lightning and headlights
 const world=m=>{m.fog=false;const o=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{Object.assign(s.uniforms,U);
   s.vertexShader='varying vec3 vWp;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
@@ -118,9 +152,27 @@ const world=m=>{m.fog=false;const o=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{
   w4=instanceMatrix*w4;
   #endif
   vWp=(modelMatrix*w4).xyz;}`);
-  s.fragmentShader='varying vec3 vWp;\n'+COMMON+s.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
-  {float st=stormShade(vWp.xz);reflectedLight.directDiffuse*=st*st;reflectedLight.directSpecular*=st*st;reflectedLight.indirectDiffuse*=mix(.45,1.,st);reflectedLight.indirectSpecular*=mix(.6,1.,st);
-  reflectedLight.indirectDiffuse+=diffuseColor.rgb*(vec3(.8,.82,1.1)*flash(vWp)*2.2+beam(vWp)*max(dot(normalize(vNormal),normalize(vViewPosition)),0.));}`)
+  s.fragmentShader='varying vec3 vWp;\n'+COMMON+s.fragmentShader
+  // sky light comes from the same captured sky as in the custom shaders
+  .replace('#include <lights_fragment_maps>',`vec3 wNw=inverseTransformDirection(geometryNormal,viewMatrix);
+  ${T.ShaderChunk.lights_fragment_maps.replace(/iblIrradiance \+= [^;]+;/,'')}
+  #if defined(RE_IndirectDiffuse)
+  #ifdef STANDARD
+  iblIrradiance+=PI*ambient(wNw);
+  #else
+  irradiance+=PI*ambient(wNw);
+  #endif
+  #endif
+  #if defined(RE_IndirectSpecular)
+  radiance*=uEnvI;clearcoatRadiance*=uEnvI;
+  #endif`)
+  .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+  {float st=mix(.5,1.,stormShade(vWp.xz)),sv=sunVis(vWp.xz)*sunShadow(vWp+wNw*.08);
+  reflectedLight.directDiffuse*=sv;reflectedLight.directSpecular*=sv;reflectedLight.indirectDiffuse*=st;reflectedLight.indirectSpecular*=st;
+  #ifdef USE_CLEARCOAT
+  clearcoatSpecularDirect*=sv;clearcoatSpecularIndirect*=st;
+  #endif
+  reflectedLight.indirectDiffuse+=material.diffuseColor*(flashL(vWp,wNw)+beamL(vWp,wNw));}`)
   .replace('#include <fog_fragment>','gl_FragColor.rgb=aerial(gl_FragColor.rgb,vWp-uEye);');if(o)o(s,r)};return m};
 
 // ===== Little model kit: coloured primitives merged into one geometry =====

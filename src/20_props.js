@@ -27,7 +27,7 @@ const gone=new Set();
 const stationAt=(i,j)=>HS(i,j,77)<.17&&(isHi(i)||isHi(j));
 function put(k,x,z,ry=0,s=1,y=0){const m=inst[k];if(m.count>=CAP[k])return-1;_e.set(0,ry,0);_m.compose(_v.set(x,hgt(x,z)+y,z),_q.setFromEuler(_e),_s.set(s,s,s));m.setMatrixAt(m.count,_m);return m.count++}
 function populate(px,pz){
-  built={x:px,z:pz};solids=[];marks=[];shops=[];spin=[];for(const k in inst)inst[k].count=0;pads.count=0;
+  Fields.update(px,pz);built={x:px,z:pz};solids=[];marks=[];shops=[];spin=[];for(const k in inst)inst[k].count=0;pads.count=0;
   const ci=Math.floor(px/S),cj=Math.floor(pz/S),cells=[];
   for(let a=-6;a<=6;a++)for(let b=-6;b<=6;b++)cells.push([ci+a,cj+b,a*a+b*b]);cells.sort((a,b)=>a[2]-b[2]);
   const sol=(x,z,r,t,id)=>solids.push({x,z,r,t,id}), mk=(x,z,h,t)=>marks.push({x,z,h,t});

@@ -32,16 +32,16 @@ function roadAt(x,z,yaw){
 const DAYS=[
  {name:'Smoky Hills, Kansas',risk:'Slight risk',n:2,col:'#ffe066',storms:2,hail:.5,wedge:.05,amp:1,goal:[2000,5000,9000],night:0,
   sun:[-.86,.2,.3],
-  crop:['#c9a24a','#d8b65c','#8b9a45','#6f5a3c','#a8a050'],verge:'#8a8a48',dust:'#b79b6c'},
+  crop:['#b99c66','#bda57c','#5d783c','#6d543c','#87875a'],verge:'#7f8252',dust:'#b79b6c'},
  {name:'Caprock, Texas Panhandle',risk:'Enhanced risk',n:3,col:'#ffb14d',storms:3,hail:.7,wedge:.12,amp:1.15,goal:[2500,6000,11000],night:.25,
   sun:[-.92,.1,.22],
-  crop:['#a8523a','#8c4530','#b98a4c','#6e7440','#94603c'],verge:'#8c6a40',dust:'#b0583a'},
+  crop:['#8a4c34','#5f7443','#b08f60','#80683e','#8f8458'],verge:'#938455',dust:'#b0684a'},
  {name:'Sandhills, Nebraska',risk:'Moderate risk',n:4,col:'#ff7a6b',storms:3,hail:1,wedge:.25,amp:1.7,goal:[3000,7500,13000],night:.1,
   sun:[-.7,.35,.5],
-  crop:['#5f8a3c','#74993f','#86a24a','#507a3a','#9aa256'],verge:'#6f8a42',dust:'#b9ab82'},
+  crop:['#8b9158','#587a3a','#7f8d50','#a3a068','#97935c'],verge:'#7c8a4e',dust:'#b9ab82'},
  {name:'Cross Timbers, Oklahoma',risk:'High risk, after dark',n:5,col:'#ff8df0',storms:3,hail:1,wedge:.4,amp:1.1,goal:[4000,9000,15000],night:1,
   sun:[-.8,.18,.4],
-  crop:['#5c5a3a','#4d5638','#6a5f3c','#3d3a2c','#565c40'],verge:'#454c34',dust:'#6d6552'}
+  crop:['#77804c','#a89058','#4f6d38','#70432f','#8a8452'],verge:'#71784c',dust:'#8f705a'}
 ];
 
 // ===== Renderer: everything is drawn in linear light to an HDR buffer, then developed like film in 12_light.js =====

@@ -3,6 +3,7 @@
   const url='https://qhhswsumiapjnrittlgb.supabase.co', key='sb_publishable_8PoPpPKu_9ycUVNV6jURDw__b3tFXUM'; // Set only a public project URL and sb_publishable_ key.
   if(!url || !key.startsWith('sb_publishable_'))return;
   Mods.add({init(){
+    Family.useCloud?.({url,key});
     $('mvH').insertAdjacentHTML('beforebegin',`
       <style>#cloudList{flex:1 0 100%;display:grid;gap:14px}#cloudList p{margin:0;white-space:pre-line;line-height:1.5}#cloudList .alt{display:inline-block;margin:6px 10px 0 0}</style>
       <fieldset id="cloudBox" style="display:grid;gap:10px;border:1px solid #ffffff55;border-radius:12px;padding:14px;min-width:0">
@@ -15,6 +16,7 @@
         </form>
         <div id="cloudActions" hidden style="display:flex;flex-wrap:wrap;gap:10px">
           <button class="alt" id="cloudSave">Save now</button>
+          <button class="alt" id="cloudFam">Get family link</button>
           <button class="alt" id="cloudRefresh">Refresh</button>
           <button class="alt" id="cloudExit">Sign out</button>
           <div id="cloudList"></div>
@@ -52,7 +54,7 @@
           if(r.status===401&&token){reset();status('Session expired. Sign in again.')}
           throw new Error(String(r.status));
         }
-        if(method==='GET'||path==='/auth/v1/token?grant_type=password'){
+        if(method==='GET'||path.startsWith('/rest/v1/rpc/')||path==='/auth/v1/token?grant_type=password'){
           const data=await r.json();
           if(start!==generation)throw Error('profile changed');
           return data;
@@ -114,6 +116,16 @@
       ready=false;
       await request(table,'POST',{player,payload,slot});
       await refresh();status('Backed up '+player+'.');
+    });
+    // the adult's family code: this device joins, and the link goes to the others
+    $('cloudFam').onclick=()=>run(async()=>{
+      let code;try{code=await request('/rest/v1/rpc/dryline_family_code','POST',{})}
+      catch(e){if(e.message!=='404')throw e;status('The family board is not switched on in Supabase yet.');return}
+      const said=await Family.join(code);
+      if(Family.family!==code){status(said);return}
+      const text=Family.link();let copied=false;
+      try{await navigator.clipboard.writeText(text);copied=true}catch{}
+      status((copied?'Family link copied. Send it to your family only. ':'Send this link to your family only: '+text+' ')+'Or type this code on the family board: '+Family.pretty());
     });
     $('cloudRefresh').onclick=()=>run(refresh);
     $('cloudExit').onclick=()=>run(async()=>{

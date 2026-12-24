@@ -2,6 +2,7 @@
 // ===== Family: players who log in, progress that follows them, and a shared scoreboard =====
 // A player is a first name, with no password. Everything works on one device alone. When the page has a shared database
 // (claude.use('db')) and this viewer may write, players/<id> holds names and best scores and saves/<id> a copy of progress.
+// On the public site devices share through Supabase instead, once they hold the family code (docs/CLOUD.md).
 const Family=(()=>{
   const DEV=['gfx','q','buzz','lefty','snd','mus'],esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
   const clean=s=>String(s||'').replace(/[^\p{L}\p{N} .'-]/gu,'').replace(/\s+/g,' ').trim().slice(0,12),okId=i=>/^[a-z0-9]{4,20}$/.test(i),n0=v=>Math.max(0,Math.min(500000,Math.round(+v)||0));
@@ -17,6 +18,7 @@ const Family=(()=>{
   async function login(id){
     if(P.cur&&P.cur!==id){save();push()}
     let o=local(id);const first=!o&&!Object.keys(P.list).some(k=>local(k));$('whoS').textContent='Getting your progress';
+    if(fam&&P.list[id]){await Promise.race([sync(id),new Promise(r=>setTimeout(r,6000))]);if(!P.list[id])return people();o=local(id)}
     if(db){try{const s=await Promise.race([db.doc('saves/'+id).get(),new Promise(r=>setTimeout(r,6000))]);if(s&&s.exists){const d=s.data(),r=wash(JSON.parse(d.j));if(r&&typeof r==='object'&&(!o||(+r.hype||0)>(+o.hype||0)))o=r}}catch(e){}}
     if(P.cur!==id){sure='';Mods.run('playerChanged')}
     P.cur=id;keep();load(o||(first?SAVE:{}));save();push();$('whoS').textContent='';Snd.win(3);if(back==='end'){post();goBoard('title')}else home()}
@@ -27,10 +29,48 @@ const Family=(()=>{
   // the show that just ended
   let last=null;function post(){if(!last||!P.cur)return;const b=[0,0,0,0];b[last.d]=last.h;mix(P.cur,{best:b,star:SAVE.career?power():0});last=null;keep();isDirty=true;push()}
   // one write at a time; the higher score always stays
-  async function push(){if(!db||state==='read'||busy||!P.cur||!isDirty)return;busy=true;isDirty=false;const id=P.cur,p=cur(),j=JSON.stringify(SAVE);
+  async function push(){if(fam){if(isDirty&&P.cur){isDirty=false;sync(P.cur)}return}if(!db||state==='read'||busy||!P.cur||!isDirty)return;busy=true;isDirty=false;const id=P.cur,p=cur(),j=JSON.stringify(SAVE);
     try{const r=db.doc('players/'+id),s=await r.get();if(s.exists)mix(id,s.data());await r.set({n:p.n,best:p.best,star:p.star||0,t:Date.now()});if(j.length<200000)await db.doc('saves/'+id).set({j,t:Date.now()});state='live'}
     catch(e){isDirty=true;if(e&&e.code==='invalid_argument')state='read'}
     busy=false;keep();if(G.mode==='fam')board()}
+  // ----- the family on the public site -----
+  // Each career has a revision number on the server. A device sends its copy with the number it started from; if another
+  // device was first, the server keeps what it has and sends it back, and the career with more hype wins.
+  let net=null,fam='',line=Promise.resolve();
+  const metaKey=id=>'dryline.sync.'+id,meta=id=>{try{return JSON.parse(localStorage.getItem(metaKey(id)))||{rev:0,h:''}}catch(e){return{rev:0,h:''}}},setMeta=(id,m)=>{try{localStorage.setItem(metaKey(id),JSON.stringify(m))}catch(e){}};
+  const slim=o=>JSON.stringify(Object.fromEntries(Object.entries(o).filter(([k])=>!DEV.includes(k)))),mark=j=>j.length+'.'+sum(j),MENU=['title','who','fam'];
+  async function rpc(fn,b){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);try{const r=await fetch(net.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:net.key,'Content-Type':'application/json'},body:JSON.stringify(b),signal:c.signal});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}}
+  const sync=id=>line=line.then(()=>syncOne(id)).catch(()=>{state='off';isDirty=true}).then(paint);
+  async function syncOne(id){
+    for(let n=0;n<3;n++){const p=P.list[id],code=fam;if(!p||!code)return;const o=id===P.cur?SAVE:local(id),j=o?slim(o):'',m=meta(id),h=j&&mark(j),mine=!!j&&h!==m.h&&j.length<190000;
+      const r=await rpc('dryline_family_put',{p_code:code,p_id:id,p_name:p.n,p_best:p.best,p_star:p.star||0,p_save:mine?j:null,p_rev:m.rev});if(code!==fam)return;
+      if(!r){leave();return}state='live';seen[id]=1;mix(id,r);keep();
+      if(r.save==null){setMeta(id,{rev:r.rev,h:mine?h:m.h});return}
+      let q=null;try{q=wash(JSON.parse(r.save))}catch(e){}
+      if(q&&typeof q==='object'&&(!mine||(+q.hype||0)>=(+o.hype||0))){
+        if(id===P.cur){if(!MENU.includes(G.mode))return;load(q);save();setMeta(id,{rev:r.rev,h:mark(slim(SAVE))});if(G.mode==='title')home()} // never swap a career in the middle of a chase
+        else{try{localStorage.setItem('dryline.v1.'+id,JSON.stringify(q))}catch(e){return}setMeta(id,{rev:r.rev,h:mark(slim(q))})}
+        return}
+      setMeta(id,{rev:r.rev,h:''})}} // ours is further along: send it again on top of the newest
+  // the same nickname is the same person: a player made here before joining moves over to the family's one
+  function take(L){for(const r of Array.isArray(L)?L:[]){const id=r&&r.id,n=clean(r&&r.n);if(!okId(id)||!n)continue;
+      for(const[a,p]of Object.entries(P.list))if(a!==id&&!seen[a]&&p.n.toLowerCase()===n.toLowerCase()){if(a===P.cur)save();const A=local(a),B=local(id);if(A&&(!B||(+A.hype||0)>(+B.hype||0)))try{localStorage.setItem('dryline.v1.'+id,JSON.stringify(A))}catch(e){continue}mix(id,{n,best:p.best,star:p.star});delete P.list[a];localStorage.removeItem('dryline.v1.'+a);localStorage.removeItem(metaKey(a));if(P.cur===a)P.cur=id}
+      seen[id]=1;mix(id,{...r,n})}keep()}
+  async function pulse(all){if(!fam)return;const c=fam;try{const L=await rpc('dryline_family_board',{p_code:c});if(c!==fam)return;if(!L)return leave();take(L);state='live'}catch(e){state='off';paint();return}
+    if(P.cur)sync(P.cur);if(all)for(const id in P.list)if(id!==P.cur&&(local(id)||total(P.list[id])))sync(id);paint()}
+  function leave(){fam='';state='off';seen={};try{localStorage.removeItem('dryline.family')}catch(e){}for(const id in P.list)localStorage.removeItem(metaKey(id));paint()}
+  const tidy=c=>String(c||'').replace(/^.*#family=/,'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  async function join(t){const c=tidy(t);if(c.length!==12)return 'A family code has 12 letters and numbers. Check it and try again.';
+    let L;try{L=await rpc('dryline_family_board',{p_code:c})}catch(e){return e.message==='404'?'The family board is not switched on yet.':'No connection. Try again in a moment.'}
+    if(!L)return 'No family has that code. Check it and try again.';
+    if(fam!==c){if(fam)leave();fam=c;try{localStorage.setItem('dryline.family',c)}catch(e){}}take(L);state='live';await pulse(true);return 'You’re in! Scores and careers now sync by themselves.'}
+  const pretty=()=>fam.replace(/(.{4})(?=.)/g,'$1-');
+  const link=()=>location.origin+location.pathname+'#family='+fam;
+  function useCloud(c){if(window.claude)return;net=c; // the claude.ai page cannot reach Supabase
+    fam=tidy(localStorage.getItem('dryline.family'));if(fam)state='wait';const h=/^#family=/.test(location.hash)&&tidy(location.hash);if(h)history.replaceState(null,'',location.pathname+location.search);
+    if(h&&h!==fam)join(h).then(m=>{if(MENU.includes(G.mode)){goBoard('title');$('famX').textContent=m}});else pulse(true);
+    addEventListener('hashchange',()=>{if(/^#family=/.test(location.hash)&&MENU.includes(G.mode)){const h=tidy(location.hash);history.replaceState(null,'',location.pathname+location.search);join(h).then(m=>{goBoard('title');$('famX').textContent=m})}});
+    setInterval(()=>{if(!document.hidden&&[...MENU,'hub','end'].includes(G.mode))pulse()},20000);addEventListener('online',()=>pulse(true));document.addEventListener('visibilitychange',()=>{if(!document.hidden)pulse()})}
   async function connect(){if(!window.claude||!claude.use){state='off';return}
     const slow=setTimeout(()=>{if(state==='wait'){state='off';paint()}},12000);
     try{db=await claude.use('db')}catch(e){}if(!db){clearTimeout(slow);state='off';paint();return}
@@ -41,12 +81,13 @@ const Family=(()=>{
   const chip=()=>{const p=cur();$('bWho').textContent=p?'Player: '+p.n:'Log in'};
   function goWho(b){back=b||'title';G.mode='who';show('who');$('whoN').value='';$('mvN').value='';$('mvX').textContent='';sure='';people()}
   function people(){$('whoL').innerHTML=Object.entries(P.list).map(([id,p])=>`<button class="sign" data-id="${esc(id)}" aria-pressed="${id===P.cur}"><em>${esc(p.n[0].toUpperCase())}</em><span>${esc(p.n)}</span><small>${id===P.cur?'Playing now':total(p)?total(p).toLocaleString('en-US')+' hype':'New'}</small></button>`).join('');$('whoOut').hidden=!P.cur;$('whoH2').textContent=Object.keys(P.list).length?'Who’s playing?':'What’s your name?'}
-  function goBoard(b){back=b||'title';G.mode='fam';show('fam');$('fam').scrollTop=0;board()}
+  function goBoard(b){$('famX').textContent='';if(fam)pulse();back=b||'title';G.mode='fam';show('fam');$('fam').scrollTop=0;board()}
   function board(){const t=tab,L=rows(t),un=t===5?'star power':'hype';for(const b of $('famT').children)b.setAttribute('aria-selected',+b.dataset.t===t);
     $('famL').innerHTML=L.length?L.map(([id,p],i)=>`<div class="${id===P.cur?'me':''}"><em class="r${i+1}">${i+1}</em><span>${esc(p.n)}</span><b>${val(p,t).toLocaleString('en-US')}</b></div>`).join(''):`<p>${P.cur?'No scores here yet. Go get the first one!':'Nobody has a score here yet. Log in, then finish a chase.'}</p>`;
     $('famU').textContent=t===0?'Best show on each day, added up':t===5?'Star power earned in career':'Best single show: '+DAYS[t-1].name;
     $('famS').textContent=state==='live'?'Shared live with your family.':state==='read'?'You can see the board, but your scores stay on this device. Send your score code to whoever shared the game.':state==='wait'?'Connecting to the family board.':(window.claude?'Showing scores from this device. To join the shared board, sign in to Claude or send your score code.':'Showing scores from this device. You can trade scores with a code.');
-    $('famC').hidden=!P.cur||!total(cur());$('famX').textContent=''}
+    if(net)$('famS').textContent=!fam?'Showing scores from this device. Join your family and everyone’s scores and careers show up by themselves. A grown-up can get the family code on the Log in screen.':state==='wait'?'Connecting to the family board.':state==='live'?'Shared live with your family. Careers follow each player to any device.':'No connection right now. This device will catch up by itself.';
+    $('famJ').hidden=!net||!!fam;$('famO').hidden=!fam;$('famF').hidden=!!net;$('famC').hidden=!!net||!P.cur||!total(cur())}
   // a score as a short text, for people who cannot post
   const sum=s=>{let h=7;for(const c of s)h=(h*31+c.codePointAt(0))%99991;return h.toString(36)};
   const code=()=>{const p=cur(),b=[p.n,...p.best,p.star||0].join('~');return 'DRY '+b+'~'+sum(b)};
@@ -83,6 +124,7 @@ const Family=(()=>{
 <h3 id="mvH">Move or back up progress</h3><p id="mvP">Copy your progress here, then paste it into Dryline on the other phone or browser. Keep the text somewhere safe as a backup.</p><button class="alt" id="mvC">Copy my progress</button>
 <form class="famF" id="mvF"><input id="mvN" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste progress" aria-label="Paste progress"><button class="alt" type="submit">Load</button></form><p id="mvX" role="status"></p></section>
 <section id="fam" class="scr"><div class="bar2"><h2>Family board</h2><button class="alt" id="famB">Back</button></div><div id="famT" role="tablist">${['All','Day 1','Day 2','Day 3','Day 4','Star'].map((n,i)=>`<button role="tab" data-t="${i}">${n}</button>`).join('')}</div><p id="famU"></p><div id="famL"></div><p id="famS" role="status"></p>
+<form class="famF" id="famJ" hidden><input id="famK" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Family code" aria-label="Family code"><button class="alt" type="submit">Join</button></form><div class="famF" id="famO" hidden><button class="alt" id="famU2">Copy family link</button><button class="alt" id="famQ">Leave</button></div>
 <button class="alt" id="famC">Copy my score code</button><form class="famF" id="famF"><input id="famN" type="text" autocomplete="off" spellcheck="false" placeholder="Paste a score code" aria-label="Paste a score code"><button class="alt" type="submit">Add</button></form><p id="famX" role="status"></p></section>`);
   Mods.add({
     init(){const f=$('title').querySelector('footer'),sm=f.querySelector('small');for(const[id,t]of[['bWho','Log in'],['bFam','Family board']]){const b=document.createElement('button');b.className='alt fam';b.id=id;b.textContent=t;f.insertBefore(b,sm)}
@@ -90,6 +132,9 @@ const Family=(()=>{
       tap('bWho',()=>goWho('title'));tap('bFam',()=>goBoard('title'));tap('whoB',()=>back==='end'?again():home());tap('famB',()=>back==='end'?again():home());tap('whoOut',logout);tap('endFam',()=>P.cur?goBoard('end'):goWho('end'));
       $('whoL').addEventListener('click',e=>{const b=e.target.closest('button');if(b)login(b.dataset.id)});$('whoF').addEventListener('submit',e=>{e.preventDefault();$('whoN').blur();add($('whoN').value)});
       $('famT').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tab=+b.dataset.t;board();Snd.tick2()}});$('famF').addEventListener('submit',e=>{e.preventDefault();$('famN').blur();const m=useCode($('famN').value);$('famX').textContent=m;$('famN').value=''});
+      $('famJ').addEventListener('submit',async e=>{e.preventDefault();$('famK').blur();$('famX').textContent='Joining';const m=await join($('famK').value);board();$('famX').textContent=m;if(fam)$('famK').value=''});
+      tap('famU2',async()=>{try{await navigator.clipboard.writeText(link());$('famX').textContent='Copied. Send it to your family only. The code is '+pretty()+'.'}catch(e){$('famX').textContent=link()}});
+      tap('famQ',()=>{const q=$('famQ');if(q.textContent==='Leave'){q.textContent='Tap again to leave';setTimeout(()=>q.textContent='Leave',4000);return}q.textContent='Leave';leave();$('famX').textContent='This device left the family. Its own progress is still here.'});
       tap('famC',async()=>{const c=code();try{await navigator.clipboard.writeText(c);$('famX').textContent='Copied. Now send it.'}catch(e){$('famX').textContent=c}});
       tap('mvC',async()=>{const c=pack();try{await navigator.clipboard.writeText(c);$('mvX').textContent='Copied. Paste it on the other device.'}catch(e){$('mvN').value=c;$('mvN').focus();$('mvN').select();$('mvX').textContent='Copy the text in the box.'}});
       $('mvF').addEventListener('submit',e=>{e.preventDefault();$('mvN').blur();$('mvX').textContent=unpack($('mvN').value)});
@@ -97,4 +142,4 @@ const Family=(()=>{
     ended(){last={d:G.day,h:Math.round(G.hype)};post();endChip()},key(k,e,m){if((m==='who'||m==='fam')&&k==='Escape'){$(m==='who'?'whoB':'famB').click();return true}return false}});
   const endChip=()=>{const i=rows(1+G.day).findIndex(([id])=>id===P.cur);$('endFam').textContent=!P.cur?'Put this score on the family board':i<0?'Family board':`${cur().n} is ${['1st','2nd','3rd'][i]||i+1+'th'} in the family`};
   const again=()=>{G.mode='end';show('end');endChip()};
-  return{chip,dirty(){isDirty=true},login,add,logout,useCode,code,pack,unpack,goBoard,goWho,push,get state(){return state},get db(){return db}}})();
+  return{useCloud,join,link,pretty,pulse,get family(){return fam},chip,dirty(){isDirty=true},login,add,logout,useCode,code,pack,unpack,goBoard,goWho,push,get state(){return state},get db(){return db}}})();

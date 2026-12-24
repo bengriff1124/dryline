@@ -34,3 +34,4 @@ with sync_playwright() as p:
     DB['players/pevil1234']={'n':'<img src=x onerror=alert(1)>','best':[1e99,'x',None,-5],'star':'z'};DB['saves/pevil1234']={'j':json.dumps({'hype':9,'looks':{'mudcat':{'plate':'"><img src=x>'}}})};A.wait_for_timeout(600);A.evaluate("dryline.Family.login('pevil1234')");A.wait_for_timeout(600);A.evaluate("dryline.goCrew();dryline.goGarage('crew');dryline.garageTab(5)");A.evaluate("dryline.Family.goBoard('title')");ok('hostile text stays text',A.evaluate("document.querySelectorAll('img[src=x]').length")==0)
     b.close()
 print('ALL GOOD' if not bad else f'{bad} PROBLEMS')
+sys.exit(bool(bad))

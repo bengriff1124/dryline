@@ -34,13 +34,21 @@
       login.reset();login.hidden=false;actions.hidden=true;
       $('cloudList').replaceChildren();status('Signed out on this device.');
     }
-    Mods.add({playerChanged(){
+    function signOut(){
       // Invalidate pending reads and sign-in before changing local saves.
       const previous=token;
       reset();
       if(previous)fetch(url+'/auth/v1/logout?scope=local',{method:'POST',
         headers:{apikey:key,Authorization:'Bearer '+previous}}).catch(()=>{});
-    }});
+    }
+    Mods.add({playerChanged:signOut});
+    window.addEventListener('pagehide',signOut);
+    window.addEventListener('storage',e=>{
+      if(e.key===null||(e.key==='dryline.players'&&playerDiffers(e.newValue)))signOut();
+    });
+    function playerDiffers(raw){
+      try{return JSON.parse(raw).cur!==PLAYERS.cur}catch{return true}
+    }
     async function request(path,method='GET',body){
       const start=generation;
       const headers={apikey:key,'Content-Type':'application/json'};
@@ -48,7 +56,7 @@
       const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),15000);
       active=ctrl;
       try{
-        const r=await fetch(url+path,{method,headers,body:JSON.stringify(body),signal:ctrl.signal});
+        const r=await fetch(url+path,{method,headers,cache:'no-store',redirect:'error',credentials:'omit',body:JSON.stringify(body),signal:ctrl.signal});
         if(start!==generation)throw Error('profile changed');
         if(!r.ok){
           if(r.status===401&&token){reset();status('Session expired. Sign in again.')}
@@ -113,6 +121,7 @@
       const slot=Array.from({length:10},(_,i)=>i+1).find(i=>!rows.some(r=>r.slot===i));
       if(!slot){status('Delete a backup to free a slot.');return}
       const player=PLAYERS.list[PLAYERS.cur]?.n||'Guest',payload=Family.pack();
+      if(payload.length>131072){status('Backup too large. Use Copy my progress to keep a local copy.');return}
       ready=false;
       await request(table,'POST',{player,payload,slot});
       await refresh();status('Backed up '+player+'.');

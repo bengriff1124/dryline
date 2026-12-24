@@ -18,7 +18,9 @@ function goGarage(from='crew'){garFrom=from;poster(1);G.on=false;G.mode='garage'
 // Snapshots live inside SAVE, so local profiles, transfer codes and cloud copies agree.
 const designTab=GARAGE.length;
 function rigDesign(id,i){
-  const d=SAVE.designs?.[id]?.[i];
+  return checkedRigLook(id,SAVE.designs?.[id]?.[i]);
+}
+function checkedRigLook(id,d){
   if(!d||typeof d!=='object'||Array.isArray(d))return null;
   const out=RigKit.stock(id);
   for(const tab of GARAGE)for(const r of tab.rows){

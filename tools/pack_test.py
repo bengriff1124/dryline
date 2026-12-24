@@ -32,16 +32,28 @@ JS='''([day,lev,none])=>{const d=dryline,P=d.P0,G=d.G,L={new:{go:.62,every:26,fa
 def main():
     T={};bad=dict(steps=0,n=0,off=0,ov=0,ovt=0,jump=0,park=0,stuck=0,air=0);ms=[];ex=[]
     with sync_playwright() as p:
+      def page():
         b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
         c=b.new_context(viewport={'width':240,'height':400},device_scale_factor=.4);pg=c.new_page();pg.on('pageerror',lambda e:print('PAGE ERROR',str(e)[:500],(e.stack or '')[:400]))
         pg.route('**/three.min.js',lambda r:r.fulfill(path=ROOT+'/tools/three.min.js',content_type='application/javascript'));pg.route('**fonts.g*/**',lambda r:r.abort())
         pg.add_init_script("window.dryStop=true;{let a=%d;Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}"%A.seed)
-        pg.goto(f'http://127.0.0.1:{srv.server_port}/index.html');pg.evaluate('dryline.setTier(1)')
+        pg.route('**/data_*.js',lambda r:r.fallback() if 'rigs' in r.request.url or 'map' in r.request.url else r.abort()) # the pictures are not needed
+        pg.goto(f'http://127.0.0.1:{srv.server_port}/index.html');pg.evaluate('dryline.setTier(1)');return b,pg
+      if 1:
+        b,pg=page();SD=0
         for lev in A.levels.split(','):
             P=[];H=[];W={};R={};F=0;N=0;SH=0
             for day in map(int,A.days.split(',')):
                 for _ in range(A.reps):
-                    o=pg.evaluate(JS,[day,lev,A.none]);N+=1;H.append(o['hype']);SH+=o['shots'];F+=o['first'];ms.append(o['ms']);ex+=[[day]+e for e in o['ex']]
+                    SD+=1
+                    for _t in range(4): # a busy machine can kill the page: start again
+                        try: o=pg.evaluate(JS,[day,lev,A.none]);break
+                        except Exception as e:
+                            print('  retry:',str(e)[:80])
+                            try: b.close()
+                            except Exception: pass
+                            A.seed+=100;b,pg=page()
+                    N+=1;H.append(o['hype']);SH+=o['shots'];F+=o['first'];ms.append(o['ms']);ex+=[[day]+e for e in o['ex']]
                     for k in bad: bad[k]+=o[k]
                     B=o['board'];print(f"  {lev} day {day}: "+', '.join(f'{n} {h}' for n,h in B),flush=True)
                     if len(B)>1:

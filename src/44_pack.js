@@ -8,7 +8,7 @@ const Pack=(()=>{
   // a place on a road: s metres along it, facing dir, lat metres to the driver's right of the middle
   function pose(ax,k,s,dir,lat,o){const m=on(ax,k,s),q=(on(ax,k,s+2)-on(ax,k,s-2))/4;
     if(ax==='x'){o.x=s;o.z=m+dir*lat;o.yaw=Math.atan2(dir,-q*dir)}else{o.z=s;o.x=m-dir*lat;o.yaw=Math.atan2(q*dir,-dir)}return o}
-  const isRoad=(ax,k,s)=>{const m=on(ax,k,s);if(!fin(m))return false;const r=ax==='x'?roadAt(s,m,Math.PI/2):roadAt(m,s,0);return!!r&&r.onAny};
+  const isRoad=(ax,k,s)=>{const m=on(ax,k,s);if(!fin(m))return false;const r=ax==='x'?roadAt(s,m,Math.PI/2):roadAt(m,s,0);return!!r&&r.onAny&&r.ax===ax&&r.k===k};
 
   // ----- the road map as crossings and the stretches between them, looked up once and kept for the chase -----
   function node(i,j){const key=i*8192+j;let n=graph.get(key);if(n!==undefined)return n;const c=cross(i,j);
@@ -16,7 +16,7 @@ const Pack=(()=>{
   function edges(n){if(n.to)return n.to;n.to=[];
     for(const ax of['x','z'])for(const d of[-1,1])for(let q=1;q<4;q++){const m=ax==='x'?node(n.i,n.j+d*q):node(n.i+d*q,n.j);if(!m)continue;
       const k=ax==='x'?n.i:n.j,a=cd(ax,n),b=cd(ax,m),L=Math.abs(b-a),st=Math.max(3,Math.ceil(L/70));let ok=(b-a)*d>8;for(let t=1;t<st&&ok;t++)ok=isRoad(ax,k,a+(b-a)*t/st);
-      if(ok)n.to.push({n:m,ax,k,d,L,c:L*(isHi(k)?1:1.3)});break}
+      if(ok)n.to.push({n:m,ax,k,d,L,c:L*(isHi(k,ax,(a+b)/2)?1:1.3)});break}
     return n.to}
   // the first crossing from s along a road
   function nextNode(ax,k,s,dir,gap=0){const b=Math.round(s/S);let t=null;for(let q=b-3;q<=b+3;q++){const n=ax==='x'?node(k,q):node(q,k);if(!n)continue;const a=(cd(ax,n)-s)*dir;if(a>gap&&(!t||a<t.a))t={n,a}}return t}
@@ -95,7 +95,6 @@ const Pack=(()=>{
     if(P0.air<=0){const r=P0.road;if(r&&(r.ax!==v.ax||turn&&Math.sin(P0.yaw)*Math.sin(v.yaw)+Math.cos(P0.yaw)*Math.cos(v.yaw)<0))chk(P0.x,P0.z,P0.vx,P0.vz)}return b}
 
   // ----- driving -----
-  const parkLat=k=>hw(k)+1.45;
   function curve(v,ax,k,s,dir,lat,sp){const e=pose(ax,k,s,dir,lat,{}),D=Math.hypot(e.x-v.x,e.z-v.z),back=Math.abs(angd(v.yaw,e.yaw))>2.4,h=D*(back?.95:.5);
     const t=v.turn={ax,k,s,dir,lat,sp,t:0,p:[v.x,v.z,v.x+Math.sin(v.yaw)*h,v.z-Math.cos(v.yaw)*h,e.x-Math.sin(e.yaw)*h,e.z+Math.cos(e.yaw)*h,e.x,e.z],L:0};let px=v.x,pz=v.z;for(let i=1;i<=8;i++){const q=bez(t.p,i/8);t.L+=Math.hypot(q[0]-px,q[1]-pz);px=q[0];pz=q[1]}}
   const _b=[0,0];function bez(p,t){const u=1-t,a=u*u*u,b=3*u*u*t,c=3*u*t*t,d=t*t*t;_b[0]=a*p[0]+b*p[2]+c*p[4]+d*p[6];_b[1]=a*p[1]+b*p[3]+c*p[5]+d*p[7];return _b}
@@ -105,7 +104,7 @@ const Pack=(()=>{
     const back=v.far2>.5&&(v.x-P0.x)*Math.sin(P0.yaw)-(v.z-P0.z)*Math.cos(P0.yaw)<0,hot=near&&!back?v.far2>.15?1.5:1:2.6; // out of sight, or catching up with the player: quicker on the gas, the brake and in corners
     if(v.turn){const t=v.turn;ease(v,t.sp*(near?1:1.9),4*hot,7*hot,dt);t.t=Math.min(1,t.t+Math.max(v.sp,1.5)*dt/t.L);const q=bez(t.p,t.t),x=q[0],z=q[1],w=bez(t.p,Math.min(1,t.t+.06)),dx=w[0]-x,dz=w[1]-z;if(t.t<.97&&dx*dx+dz*dz>1e-5)v.yaw=Math.atan2(dx,-dz);v.x=x;v.z=z;
       if(t.t>=1){v.ax=t.ax;v.k=t.k;v.s=t.s;v.dir=t.dir;v.lat=t.lat;v.latV=0;v.turn=null}return}
-    const h=hw(v.k),lane=h*.48,g=v.spot,ac=v.acc;let vt=(isHi(v.k)?v.vh:v.vg)*(near?1:v.rush),want=lane,lim=99;
+    const h=hw(v.k,v.ax,v.s),lane=h*.48,g=v.spot;let vt=(isHi(v.k,v.ax,v.s)?v.vh:v.vg)*(near?1:v.rush),want=lane,lim=99;
     if(v.far2>0){vt=Math.min(back||!near?92:Math.max(60,P0.sp+9),vt*(1+v.far2*1.3));}
     if(!g){v.sp=0;return}
     // the next crossing: turn there, or roll through
@@ -114,14 +113,14 @@ const Pack=(()=>{
     if(v.ut){vt=Math.min(vt,5);want=h+.9;const clear=!near||(v.utT=(v.utT||0)+dt)>9||!blocked(v,75);if(v.sp<6&&Math.abs(v.lat-want)<1&&clear){v.utT=0;v.ut=false;curve(v,v.ax,v.k,v.s+v.dir*3,-v.dir,lane,5);return}if(!clear&&Math.abs(v.lat-want)<1)vt=0}
     else if(n){const d=(cd(v.ax,n)-v.s)*v.dir,m=v.path[1];let ax,dir;
       if(m){ax=m.i===n.i?'x':'z';dir=Math.sign(cd(ax,m)-cd(ax,n))}else{ax=g.ax;dir=Math.sign(g.s-cd(ax,n))||1}
-      const k=ax==='x'?n.i:n.j;turning=ax!==v.ax;const right=(v.ax==='x')===(v.dir===dir),E=(turning?hw(k):h)+(turning&&right?3.5:7.5);if(!turning&&dir!==v.dir&&d<60){v.ut=true;return}
+      const k=ax==='x'?n.i:n.j;turning=ax!==v.ax;const right=(v.ax==='x')===(v.dir===dir),h2=turning?hw(k,ax,cd(ax,n)+dir*30):h,E=h2+(turning&&right?3.5:7.5);if(!turning&&dir!==v.dir&&d<60){v.ut=true;return}
       if(turning)vt=Math.min(vt,Math.sqrt((right?62:90)+(v.kind==='crew'?12:9)*hot*Math.max(0,d-E)));
       if(near&&d<70&&d>E-6){if(busy(v,n,d,turning)&&(v.wait=(v.wait||0)+dt)<7)vt=Math.min(vt,Math.sqrt(9*Math.max(0,d-E-1.5)))}else if(d>90)v.wait=0;
-      if(turning&&d<=E&&(v.sp<14||!near)){const o=h+(right?3.5:7.5);curve(v,ax,k,cd(ax,n)+dir*o,dir,hw(k)*.48,right?7.5:9.5);v.path.shift();v.wait=0;return}}
+      if(turning&&d<=E&&(v.sp<14||!near)){const o=h+(right?3.5:7.5);curve(v,ax,k,cd(ax,n)+dir*o,dir,h2*.48,right?7.5:9.5);v.path.shift();v.wait=0;return}}
     else dg=(g.s-v.s)*v.dir;
     // the end of the trip: pull onto the shoulder and stop
-    if(dg<1e8){if(dg<-6){v.ut=true;v.lost=(v.lost||0)+1;return}
-      if(!v.tail){if(dg<46)want=parkLat(v.k);vt=Math.min(vt,Math.sqrt(7*hot*Math.max(0,dg)));if(dg<.9||dg<4&&v.sp<.4){v.sp=0;v.state='parked';v.rest=0;v.lost=0;v.latV=0;return}}
+    if(dg<1e8){if(dg<-16){v.ut=true;v.lost=(v.lost||0)+1;return}
+      if(!v.tail){const pl=h+1.45,beside=near&&dg<46&&v.lat<h+.4&&sideBusy(v,pl,1);if(dg<46&&!beside)want=pl;const in_=Math.abs(v.lat-pl)<1||!near;vt=Math.min(vt,Math.max(in_?0:3.2,Math.sqrt(7*hot*Math.max(0,dg))));if(in_&&(dg<.9||dg<4&&v.sp<.4)){v.sp=0;v.state='parked';v.rest=0;v.lost=0;v.latV=0;return}}
       else vt=Math.min(vt,Math.max(0,v.tailSp+dg*.35))}
     // slower things ahead: queue, or pass when the other lane is free
     if(near){let gap=1e9,ls=0,lh=0,thing=null;const mine=v.pass?-lane:want;
@@ -131,7 +130,7 @@ const Pack=(()=>{
       if(v.pass){want=-lane;const o=v.pass,q=onMine(v,o.x,o.z),al=q.al,hl=o.len||(o.m?o.m.userData.len:2.7);vt=Math.max(vt,(o.v||Math.abs(o.sp||0))+7);if(al<-(hl+v.len+4)&&!sideBusy(v,lane)||Math.abs(al)>90){v.pass=null;want=lane}
         else if(al>hl+v.len&&blocked(v,120)){v.pass=null;want=lane}else if(blocked(v,60)){lim=Math.min(lim,al<0?99:0)}}
       // stuck behind something for a while: creep round it on the shoulder
-      if(v.sp<1.2&&vt>3&&lim<1.5)v.jam=(v.jam||0)+dt;else if(v.jam>0)v.jam=Math.max(0,v.jam-dt*.35);if(v.jam>5){want=h+1.2;lim=Math.max(lim,Math.abs(v.lat-want)<1.2?6:gap>1?1.5:0);v.pass=null;if(v.jam>5.2&&v.sp>4)v.jam=Math.max(5.01,v.jam)}
+      if(v.sp<1.2&&vt>3&&lim<1.5)v.jam=(v.jam||0)+dt;else if(v.jam>0)v.jam=Math.max(0,v.jam-dt*.35);if(v.jam>5){want=v.lat>h&&v.out!==undefined?lane:h+1.2;lim=Math.max(lim,Math.abs(v.lat-want)<1.2?6:gap>1?1.5:0);v.pass=null;if(v.jam>5.2&&v.sp>4)v.jam=Math.max(5.01,v.jam)}
       // leaving the shoulder: wait for a hole in the traffic
       if(v.out!==undefined&&v.out<6){v.out+=dt;if(v.lat>h&&!v.ut){if(sideBusy(v,lane)&&v.out<5.5){lim=0;want=v.lat}else v.out=6}}}
     ease(v,Math.max(0,Math.min(vt,lim)),v.ac*hot,lim<vt?11:6.5*hot,dt);
@@ -140,8 +139,8 @@ const Pack=(()=>{
     const mx=Math.min(3.4,v.sp*.24),lw=cl((want-v.lat)*1.1,-mx,mx);v.latV+=(lw-v.latV)*(1-Math.exp(-dt*3));if(Math.abs(v.latV)>mx)v.latV=Math.sign(v.latV)*mx;v.lat+=v.latV*dt;
     pose(v.ax,v.k,v.s,v.dir,v.lat,_p);v.x=_p.x;v.z=_p.z;v.yaw=_p.yaw+Math.atan2(v.latV,Math.max(v.sp,3))}
   // somebody in the oncoming lane within R metres, or no room to come back in after skip metres
-  function blocked(v,R,skip=0){const ln=hw(v.k)*.48;let b=false;others(v,R,(al,lat,sp,hl,o)=>{if(o===v.pass)return;if(al>-6&&Math.abs(lat+ln)<2.6)b=true;if(skip&&al>skip&&al<skip+20&&Math.abs(lat-ln)<2.2)b=true});return b}
-  const sideBusy=(v,lat)=>{let b=false;others(v,46,(al,q,sp,hl)=>{if(Math.abs(q-lat)<2.3&&(Math.abs(al)<hl+v.len+1.5||al<0&&al+Math.max(0,sp-v.sp-3)*3>-hl-v.len-3))b=true});return b};
+  function blocked(v,R,skip=0){const ln=hw(v.k,v.ax,v.s)*.48;let b=false;others(v,R,(al,lat,sp,hl,o)=>{if(o===v.pass)return;if(al>-6&&Math.abs(lat+ln)<2.6)b=true;if(skip&&al>skip&&al<skip+20&&Math.abs(lat-ln)<2.2)b=true});return b}
+  const sideBusy=(v,lat,still)=>{let b=false;others(v,46,(al,q,sp,hl)=>{if(Math.abs(q-lat)<2.3&&(Math.abs(al)<hl+v.len+1.5||!still&&al<0&&al+Math.max(0,sp-v.sp-3)*3>-hl-v.len-3))b=true});return b};
 
   // ----- where to stand: a point on a road at a good distance from a storm -----
   function spotFor(v,s){
@@ -151,8 +150,8 @@ const Pack=(()=>{
         const ahead=((x-cx)*s.vx+(z-cz)*s.vz),off=Math.abs((x-cx)*s.vz-(z-cz)*s.vx);
         let q=Math.abs(D-want)*1.1+(Math.abs(x-v.x)+Math.abs(z-v.z))*.3+rnd(90);if(ahead>0&&off<safe*1.1)q+=420;q+=inCore(x,z)*(v.hail?-150:420);if(v.side!==undefined)q+=Math.abs(angd(v.side,Math.atan2(z-cz,x-cx)))*160;c.push({g,q,x,z})}}
     c.sort((a,b)=>a.q-b.q);
-    for(const{g}of c.slice(0,10)){for(let t=0;t<6;t++){const d=[0,14,-14,28,-28,42][t],q={...g,s:g.s+d};if(!isRoad(q.ax,q.k,q.s))continue;let ok=true;for(const e of[-1,1]){const n=nextNode(q.ax,q.k,q.s,e,-1);if(n&&n.a<30)ok=false}
-        for(const o of list)if(o!==v&&o.spot&&o.spot.ax===q.ax&&o.spot.k===q.k&&Math.abs(o.spot.s-q.s)<12)ok=false;if(ok)return q}}
+    for(const{g}of c.slice(0,10)){for(let t=0;t<6;t++){const d=[0,18,-18,36,-36,54][t],q={...g,s:g.s+d};if(!isRoad(q.ax,q.k,q.s))continue;let ok=true;for(const e of[-1,1]){const n=nextNode(q.ax,q.k,q.s,e,-1);if(n&&n.a<30)ok=false}
+        for(const o of list)if(o!==v&&o.spot&&o.spot.ax===q.ax&&o.spot.k===q.k&&Math.abs(o.spot.s-q.s)<17)ok=false;if(ok)return q}}
     return null}
   // which storm a driver likes: close, and about to do something
   function likes(v){let b=null;for(const s of storms){if(!s||s.st==='die')continue;const o=s.tor||s,D=Math.hypot(o.x-v.x,o.z-v.z),left=s.dur-s.t;let q=D*.8+(s.st==='tor'?(left<16?1300:0):s.st==='rot'?620-v.skill*260:1500)+HS(s.k,v.id,3)*500*(1.2-v.skill)-(v.on===s.k?380:0);
@@ -161,7 +160,7 @@ const Pack=(()=>{
     v.tail=false;
     if(v.goal==='player'){ // follow: hang back a few lengths, pull over when the player stops
       const r=P0.road||roadAt(P0.x,P0.z,P0.yaw),s0=r.ax==='x'?P0.x:P0.z,dir=r.ax==='x'?(Math.sin(P0.yaw)>0?1:-1):(Math.cos(P0.yaw)>0?-1:1),D=Math.hypot(P0.x-v.x,P0.z-v.z),slow=Math.abs(P0.sp)<2.5;
-      const back=slow?17+(v.id%3)*12:34+(v.id%3)*16;let s=s0-dir*back;if(!isRoad(r.ax,r.k,s))s=s0;v.far2=cl((D-130)/260,0,1.6);
+      const back=slow?17+(v.id%3)*14:34+(v.id%3)*16;let s=s0-dir*back;if(!isRoad(r.ax,r.k,s))s=s0;v.far2=cl((D-130)/260,0,1.6);
       if(slow&&v.state==='parked'&&D<75)return;
       const onIt=v.ax===r.ax&&v.k===r.k&&v.dir===dir&&!v.turn;v.tail=!slow;v.tailSp=Math.max(0,P0.sp);
       if(!slow&&onIt&&(s-v.s)*dir<8){v.spot={ax:r.ax,k:r.k,s:v.s+v.dir*Math.max(1,(s-v.s)*dir+8)};v.path=[];v.ut=false;v.tailSp=Math.max(0,P0.sp-3);if(v.state==='parked'){v.state='driving';v.out=0}return}
@@ -175,19 +174,19 @@ const Pack=(()=>{
 
   // ----- one driver, one step -----
   function fling(v,dt){v.air-=dt;const p=1-v.air/2.3;v.x=mix(v.fx,v.tx,p);v.z=mix(v.fz,v.tz,p);v.yaw+=dt*4.6;v.rol=Math.sin(p*9)*1.1*(1-p);v.y=hgt(v.x,v.z)+Math.sin(p*Math.PI)*24;
-    if(v.air<=0){v.rol=0;v.air=0;landOn(v,v.x,v.z,v.yaw);v.lat=hw(v.k)+2.6;stick(v,14);if(v.m)for(let i=0;i<14;i++)puff(v.x,hgt(v.x,v.z)+.5,v.z,rnd(-7,7),rnd(1,5),rnd(-7,7),1,5,1.1,DAYS[G.day].dust,.6)}}
-  function landOn(v,x,z,yaw){const r=roadAt(x,z,yaw);v.ax=r.ax;v.k=r.k;v.s=r.ax==='x'?x:z;v.dir=r.ax==='x'?(Math.sin(yaw)>=0?1:-1):(Math.cos(yaw)>=0?-1:1);v.lat=hw(v.k)*.48;v.latV=0;v.turn=null;v.pass=null;v.ut=false;v.path=[];v.spot=null;pose(v.ax,v.k,v.s,v.dir,v.lat,_p);v.x=_p.x;v.z=_p.z;v.yaw=_p.yaw;v.y=hgt(v.x,v.z)}
+    if(v.air<=0){v.rol=0;v.air=0;landOn(v,v.x,v.z,v.yaw);v.lat=hw(v.k,v.ax,v.s)+2.6;stick(v,14);if(v.m)for(let i=0;i<14;i++)puff(v.x,hgt(v.x,v.z)+.5,v.z,rnd(-7,7),rnd(1,5),rnd(-7,7),1,5,1.1,DAYS[G.day].dust,.6)}}
+  function landOn(v,x,z,yaw){const r=roadAt(x,z,yaw);v.ax=r.ax;v.k=r.k;v.s=r.ax==='x'?x:z;v.dir=r.ax==='x'?(Math.sin(yaw)>=0?1:-1):(Math.cos(yaw)>=0?-1:1);v.lat=hw(v.k,v.ax,v.s)*.48;v.latV=0;v.turn=null;v.pass=null;v.ut=false;v.path=[];v.spot=null;pose(v.ax,v.k,v.s,v.dir,v.lat,_p);v.x=_p.x;v.z=_p.z;v.yaw=_p.yaw;v.y=hgt(v.x,v.z)}
   function stick(v,secs=55){v.state='stuck';v.sp=0;v.turn=null;v.pass=null;v.stuckT=secs;v.rev=0;v.revT=1.5}
-  function free(v){if(v.state!=='stuck')return;v.state='driving';v.spot=null;v.on=-1;v.pit=v.rol=0;v.lat=hw(v.k)+1.2;v.out=0;v.think=0}
+  function free(v){if(v.state!=='stuck')return;v.state='driving';v.spot=null;v.on=-1;v.pit=v.rol=0;v.lat=hw(v.k,v.ax,v.s)+1.2;v.out=0;v.think=0}
   function step1(v,dt){
     const D=Math.hypot(v.x-P0.x,v.z-P0.z),near=D<VIEW;v.dist=D;showCar(v,near);
     if(!near){v.wt+=dt;if((frameN+v.id)%10&&v.wt<.4)return;dt=v.wt;v.wt=0;if(v.goal==='player'&&D>1200){const f=P0.yaw+Math.PI,x=P0.x+Math.sin(f)*900,z=P0.z-Math.cos(f)*900;landOn(v,x,z,P0.yaw);v.sp=20}}
     if(v.bump>0)v.bump-=dt;if(v.air>0){fling(v,dt);if(v.m)drawCar(v);return}
     for(const s of storms){const t=s&&s.tor;if(!t||t.str<.5)continue;const d=Math.hypot(t.x-v.x,t.z-v.z);if(d<t.o.f[0]*.9+4){const a=Math.atan2(v.z-t.z,v.x-t.x)+1.3,r=t.o.f[0]*2.2+120;v.air=2.3;v.fx=v.x;v.fz=v.z;v.tx=t.x+Math.cos(a)*r;v.tz=t.z+Math.sin(a)*r;v.turn=null;Mods.run('packToss',v);return}}
-    if(v.state==='stuck'){v.stuckT-=dt;v.revT-=dt;if(v.revT<0){v.revT=rnd(2.5,5);v.rev=rnd(.7,1.5)}v.rev-=dt;const h=hw(v.k),l=v.air0||h+3;v.lat+=(l-v.lat)*Math.min(1,dt*3);pose(v.ax,v.k,v.s,v.dir,v.lat,_p);v.x=_p.x;v.z=_p.z;v.yaw=_p.yaw+.24;v.rol=.07;v.pit=-.05+(v.rev>0&&!calm?Math.sin(v.rev*31)*.008:0);v.y=hgt(v.x,v.z)-.14;
+    if(v.state==='stuck'){v.stuckT-=dt;v.revT-=dt;if(v.revT<0){v.revT=rnd(2.5,5);v.rev=rnd(.7,1.5)}v.rev-=dt;const h=hw(v.k,v.ax,v.s),l=v.air0||h+3;v.lat+=(l-v.lat)*Math.min(1,dt*3);pose(v.ax,v.k,v.s,v.dir,v.lat,_p);v.x=_p.x;v.z=_p.z;v.yaw=_p.yaw+.24;v.rol=.07;v.pit=-.05+(v.rev>0&&!calm?Math.sin(v.rev*31)*.008:0);v.y=hgt(v.x,v.z)-.14;
       if(v.m&&D<240&&v.rev>0&&Math.random()<dt*(Q.tier?12:5))puff(v.x-Math.sin(v.yaw)*2.3+rnd(-.7,.7),v.y+.3,v.z+Math.cos(v.yaw)*2.3,-Math.sin(v.yaw)*rnd(3,7),rnd(2,5),Math.cos(v.yaw)*rnd(3,7),.35,1,.9,'#5a4632',.75);if(v.stuckT<0)free(v)}
     else{v.tk=v.goal==='player'?.5:1.1;v.think-=dt;if(v.think<0){v.think=v.tk;think(v)}if(v.state==='driving')drive(v,dt,near);v.y=hgt(v.x,v.z);
-      if(v.m&&v.sp>9&&D<230&&!isHi(v.k)&&Math.random()<dt*(Q.tier?9:4)*cl(v.sp/20))puff(v.x-Math.sin(v.yaw)*2,v.y+.3,v.z+Math.cos(v.yaw)*2,rnd(-1.5,1.5),rnd(.6,2),rnd(-1.5,1.5),.5,4.2,rnd(.6,1.1),DAYS[G.day].dust,.34)}
+      if(v.m&&v.sp>9&&D<230&&!isHi(v.k,v.ax,v.s)&&Math.random()<dt*(Q.tier?9:4)*cl(v.sp/20))puff(v.x-Math.sin(v.yaw)*2,v.y+.3,v.z+Math.cos(v.yaw)*2,rnd(-1.5,1.5),rnd(.6,2),rnd(-1.5,1.5),.5,4.2,rnd(.6,1.1),DAYS[G.day].dust,.34)}
     if(v.m)drawCar(v);if(D<9&&P0.air<=0)touchCar(v)}
   // bumping into another chaser: a nudge, never a wreck
   function touchCar(v){const k=P0,s=Math.sin(v.yaw),c=-Math.cos(v.yaw),dx=k.x-v.x,dz=k.z-v.z,al=dx*s+dz*c,q=-dx*c+dz*s,L=v.len+2.2,w=v.wid+1.05;if(Math.abs(al)>=L||Math.abs(q)>=w)return;

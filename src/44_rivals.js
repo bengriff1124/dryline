@@ -10,7 +10,7 @@ Mods.html(`<style>
 .pkr{display:grid;grid-template-columns:20px 12px minmax(0,1fr) auto;gap:8px;align-items:center;padding:5px 0 4px}.pkr+.pkr{border-top:1px solid #ffffff24}.pkr i{width:11px;height:11px;border-radius:50%;background:var(--k);box-shadow:0 0 0 1.500px #000}.pkr b{font-variant-numeric:tabular-nums}.pkr small{display:block;font-size:12.500px;font-weight:400;opacity:.85;line-height:1.15}.pkr.me{color:var(--yel)}
 .head{grid-template-areas:"r n p" "r s s" "d d d" "k k k"}
 #pkA{grid-column:1/-1;display:none;width:min(420px,100%);justify-self:start;margin-top:4px;padding:10px 12px;font-weight:700;font-size:15px;line-height:1.2;pointer-events:auto}#pkA.on{display:block}#pkA div{display:flex;gap:9px;margin-top:9px}#pkA button{flex:1;min-height:46px;font-size:15.500px;padding:6px 8px 3px}
-body:has(#rec.on) #pk,body:has(#rec.on) #pkL{display:none}
+#hud.asking #pk,#hud.asking #pkL,body:has(#rec.on) #pk,body:has(#rec.on) #pkL{display:none}
 @media (orientation:portrait){#hud:has(#pk.on) #pop{top:calc(252px + var(--st))}}
 @media (orientation:landscape){.head{grid-template-areas:"r n . s p" "r n . d d"}#pk{position:absolute;left:0;margin:0;top:calc(var(--r) + 17px);max-width:236px}#pkA{position:absolute;left:226px;top:0;width:250px}}
 @media (orientation:landscape) and (min-height:521px){#pk{top:calc(var(--r) + 22px);font-size:16px;max-width:300px;min-height:48px}#pkA{left:290px;width:330px}#pkL{font-size:16px;width:320px}.pkr small{font-size:14px}}
@@ -120,7 +120,7 @@ const Rivals=(()=>{
     const S=R.find(r=>r.v.state==='stuck'&&!(r.v.air>0));
     if(T>plan.hello&&G.mode==='drive'){plan.hello=1e9;const r=[...R].sort((a,b)=>a.v.dist-b.v.dist)[0];if(r)talk(r,'hello',{gap:4})}
     if(T>plan.tip&&G.mode==='drive'&&msg.q.length<1){plan.tip=1e9;if(!SAVE.pack.tip){SAVE.pack.tip=1;say('Other chasers are out. The first shot of each tornado pays extra. Be first.','talk',5)}}
-    if(T>plan.stuck&&G.mode==='drive'){const c=R.filter(r=>r.v.state==='driving'&&!r.v.turn&&!isHi(r.v.k)&&r.v.dist>170&&r.v.dist<1150&&!r.film).sort((a,b)=>a.v.dist-b.v.dist)[0];if(c&&G.len-G.t>45){plan.stuck=1e9;Pack.stick(c.v,80);c.v.sp=0;c.help=0;c.told=0}}
+    if(T>plan.stuck&&G.mode==='drive'){const c=R.filter(r=>r.v.state==='driving'&&!r.v.turn&&!isHi(r.v.k,r.v.ax,r.v.s)&&r.v.dist>170&&r.v.dist<1150&&!r.film).sort((a,b)=>a.v.dist-b.v.dist)[0];if(c&&G.len-G.t>45){plan.stuck=1e9;Pack.stick(c.v,80);c.v.sp=0;c.help=0;c.told=0}}
     if(S){if(!S.told&&talk(S,'stuck',{gap:5}))S.told=1;const D=Math.hypot(S.v.x-P0.x,S.v.z-P0.z);if(D<19&&Math.abs(P0.sp)<3.5&&G.mode==='drive'&&P0.air<=0){if(!S.help){pop('Hooking up the strap');Snd.tick2()}S.help=(S.help||0)+dt;S.v.stuckT=Math.max(S.v.stuckT,5);S.v.rev=.5;
         if(S.help>2.2){Pack.free(S.v);S.owe=1;S.help=0;store().helped++;hype(200);pop(`You pulled ${S.c.n==='The Twins'?'the Twins':S.c.n} out +200`);Snd.win(4);talk(S,'thanks',{gap:0,now:1})}}else S.help=0}
     if(T>plan.bet&&!bet&&G.mode==='drive'&&G.len-G.t>70&&!Media.rec){if(storms.some(s=>s&&s.tor)||S||msg.q.length||T-talkAt<9)plan.bet=T+4;else{plan.bet=1e9;const r=pick(R);bet={r,on:0};talkAt=T;
@@ -148,7 +148,7 @@ const Rivals=(()=>{
 
   // ----- a two-button question, if the crew module has not brought its own -----
   let askT=0,askF=null;const shut=()=>{askT=0;$('pkA').classList.remove('on')};
-  function ask(o){if(typeof Crew!=='undefined'&&Crew.ask)return Crew.ask(o);radio(o.who,o.text,{d:4});$('pkQ').textContent=`${o.who}: a friendly bet?`;const d=$('pkA').lastElementChild;d.replaceChildren(...o.options.map(([l,f],i)=>{const b=document.createElement('button');b.className=i?'alt':'go';b.textContent=l;b.addEventListener('click',()=>{shut();askF=null;f()});return b}));askF=o.fallback;askT=o.seconds||8;$('pkA').classList.add('on')}
+  function ask(o){if(typeof Crew!=='undefined'&&Crew.ask){if(Crew.ask(o)===false&&o.fallback)o.fallback();return}radio(o.who,o.text,{d:4});$('pkQ').textContent=`${o.who}: a friendly bet?`;const d=$('pkA').lastElementChild;d.replaceChildren(...o.options.map(([l,f],i)=>{const b=document.createElement('button');b.className=i?'alt':'go';b.textContent=l;b.addEventListener('click',()=>{shut();askF=null;f()});return b}));askF=o.fallback;askT=o.seconds||8;$('pkA').classList.add('on')}
 
   // ----- on screen -----
   const doing=r=>{const v=r.v;return v.state==='stuck'?'Stuck in the mud':v.air>0?'In the air':r.film?`Filming ${r.sub.id}`:v.state==='parked'?'Parked, waiting':`Driving, ${mi(v.dist)} from you`};

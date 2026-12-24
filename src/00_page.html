@@ -99,7 +99,7 @@ h1{font-weight:900;font-size:clamp(58px,18vw,104px);line-height:.95;letter-spaci
 /* the day board: a storm outlook map on the studio monitor, one sign per day */
 #days{flex-direction:column;align-items:center;gap:22px;background:linear-gradient(#ffffff0a,#fff0 40%),var(--leather) 0 0/96px,#181c1e;padding-top:calc(82px + var(--st))}
 #mapBox{flex:0 1 auto;width:min(calc(100% - 14px),470px);aspect-ratio:1.24;min-height:150px;max-height:40vh}
-#days .list{flex:1 1 auto;display:grid;align-content:start;gap:13px;width:min(484px,100%);min-height:0;overflow-y:auto;touch-action:pan-y;padding:2px 2px 6px;scrollbar-width:none}
+#days .list{flex:1 1 auto;display:grid;grid-auto-rows:max-content;align-content:start;gap:13px;width:min(484px,100%);min-height:0;overflow-y:auto;touch-action:pan-y;padding:2px 2px 6px;scrollbar-width:none}
 .day{display:grid;grid-template-columns:62px 1fr auto;gap:13px;align-items:center;text-align:left;padding:11px 17px 11px 13px;min-height:80px;width:100%}
 .day[disabled]{--c:#59615f;--c1:#6b7371;--c2:#474e4c;--line:#c9cdc8;cursor:default}
 .day em{font-style:normal;display:grid;place-items:center;width:58px;height:58px;border-radius:7px;color:var(--ink);font-weight:900;font-size:25px;line-height:1;padding-top:5px;background:linear-gradient(160deg,#ffffff70,#fff0 50%),var(--k);box-shadow:inset 0 0 0 2.500px var(--ink),0 1px 3px #0006}
@@ -455,7 +455,7 @@ body:has(#rec.on) #bCam,body:has(#rec.on) #bVid{visibility:hidden}
 #pad{width:calc(132px*var(--k));height:calc(69px*var(--k))}#pad i{width:calc(48px*var(--k));height:calc(48px*var(--k));margin:calc(-24px*var(--k))}#pad>svg{display:none}#pad .kl{left:calc(12px*var(--k));top:50%;margin-top:-11px}#pad .kr{right:calc(12px*var(--k));top:50%;margin-top:-11px}
 #bRadar kbd{left:5px;bottom:5px}#bPause kbd{right:-5px;bottom:-7px}.rb>kbd{bottom:calc(3px*var(--k));left:50%;transform:translateX(-50%)}#bCam>kbd{bottom:calc(6px*var(--k))}
 .go:hover,.alt:hover,.day:not([disabled]):hover,#cells button:hover{filter:brightness(1.06)}.rb:hover,#bPause:hover{filter:brightness(1.18) drop-shadow(0 6px 7px #0008)}}
-#pause{position:fixed}#pause #mapCred{position:absolute;left:0;right:0;bottom:max(6px,env(safe-area-inset-bottom));max-width:none;font-size:13px;padding:0;margin:0;text-align:center;opacity:.9}#pause #mapCred a{color:#ffe27a}
+#pause #mapCred{max-width:none;font-size:13px;padding:0;margin:0;text-align:center;opacity:.9}#pause #mapCred a{color:#ffe27a}
 @media (max-width:360px){#pause .keys:not(#mapCred){display:none}}
 </style>
 

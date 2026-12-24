@@ -23,6 +23,7 @@ Needs Python with `playwright` and `pillow`, and Google Chrome. Both scripts hav
 python3 tools/shot.py shots/x.png near:0:1 cam:1:4     # scene screenshots, -h lists the scenes
 python3 tools/play.py bot                              # an automatic player drives all four days
 python3 tools/play.py taps                             # every screen by touch at four sizes, then by keyboard
+python3 tools/phone_test.py [picture folder]           # every screen on 16 phone sizes both ways up, with notch insets and turning
 python3 tools/handling.py dist tools/three.min.js      # how often a clumsy player leaves the road, per rig
 python3 tools/maps_test.py [data/data_map_x.js]        # hands off the wheel, dead ends, lakes and traffic on every map
 python3 tools/osm/test_convert.py                      # the OpenStreetMap converter, on made-up files

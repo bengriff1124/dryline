@@ -88,7 +88,7 @@ body:has(#hud:is(.asking,:has(#crewPic.on),:has(#dot.talk),:has(#dot.radio),:has
 #gTabs,.gr div,#reel,.gtabs{touch-action:pan-x pan-y!important}
 #gTabs button,.gr button,.gr label,#reel *,.gtabs button{touch-action:pan-x pan-y}
 /* a phone on its side with the browser's own bar still showing: as little as 300 px of height */
-@media (orientation:landscape) and (max-height:400px){#crew{gap:8px;padding-top:10px;padding-bottom:10px}#crewCard{padding:9px 14px}#crewCard .who{gap:12px;align-items:center}#crewCard .who>:first-child{width:62px!important;height:62px!important}#crewCard .who>:first-child>*{width:100%!important;height:100%!important}#days .day{min-height:50px!important;align-items:center}#days .day>span>span{display:none}#crewCard .who h3{font-size:21px}#crewCard .stats{gap:2px 10px;font-size:14px;line-height:1.2}
+@media (orientation:landscape) and (max-height:400px){#crew{gap:8px;padding-top:calc(10px + var(--st));padding-bottom:calc(10px + var(--sb))}#crewCard{padding:9px 14px}#crewCard .who{gap:12px;align-items:center}#crewCard .who>:first-child{width:62px!important;height:62px!important}#crewCard .who>:first-child>*{width:100%!important;height:100%!important}#days .day{min-height:50px!important;align-items:center}#days .day>span>span{display:none}#crewCard .who h3{font-size:21px}#crewCard .stats{gap:2px 10px;font-size:14px;line-height:1.2}
 #crew #bRig{position:absolute;left:calc(18px + var(--sl));bottom:calc(12px + var(--sb));width:auto}#title footer{gap:7px 10px}#title footer .go,#title footer .alt{min-height:44px!important;padding-top:6px;padding-bottom:3px}#title #bCareer:not([hidden]){min-height:50px;margin-bottom:0}}
 #phH{white-space:nowrap}@media (max-width:760px){#phH{font-size:clamp(15px,min(4.9vw,20px),20px)!important}#phS svg{width:17px;height:17px}}
 @media (orientation:landscape) and (max-width:760px){#days .day>span>span{display:none}#days .day{min-height:52px;align-items:center}}
@@ -96,6 +96,21 @@ body:has(#hud:is(.asking,:has(#crewPic.on),:has(#dot.talk),:has(#dot.radio),:has
 #shTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#shTabs button{font:inherit;font-weight:800;font-size:17px;min-height:46px;border:0;border-radius:9px;background:#0c0f10;color:#d9dcd4;box-shadow:inset 0 0 0 1px #ffffff2e;padding:4px 6px 1px}#shTabs [aria-selected=true]{background:var(--yel);color:var(--ink)}
 #shop[data-tab=rig]>:is(.tF,.tC),#shop[data-tab=field]>:is(.tR,.tC),#shop[data-tab=crew]>:is(.tR,.tF){display:none!important}
 #shop .bar2{position:sticky;top:calc(0px - var(--st));z-index:3;background:#181c1e;padding:6px 0}
+/* ---- every phone, both ways up (tools/phone_test.py) ---- */
+/* a screen taller than the phone starts at its top and scrolls, instead of losing its top edge */
+.sheet{justify-content:safe center}#mates,#meet,#quiz{justify-content:safe center}
+@media (orientation:landscape){#pause{align-content:safe center}#radar{align-items:safe center}#pause .tipP{flex-basis:100%;max-width:none}
+/* notch, rounded corners and home bar */
+.cbar{padding:calc(18px + var(--st)) calc(18px + var(--sr)) calc(14px + var(--sb)) 18px}
+#end.on{padding-left:var(--sl);padding-right:calc(18px + var(--sr))}}
+#air{padding:calc(16px + var(--st)) calc(16px + var(--sr)) calc(16px + var(--sb)) calc(16px + var(--sl))}
+@media (orientation:landscape) and (max-height:520px){.pol{width:min(760px,100%,196vh)}.lot{padding:6px 18px 4px 8px}.lot em{width:38px;height:38px;font-size:29px;padding-top:4px}#pause h2{font-size:25px;padding-top:4px}}
+@media (orientation:landscape) and (max-height:400px) and (min-width:640px){#pause .menu{grid-template-columns:repeat(3,1fr);width:min(660px,100%);gap:10px}#pause .menu .go{grid-column:1/-1}}
+/* a phone on its side inside a browser tab: smaller controls leave Dot's words free */
+@media (orientation:landscape) and (max-height:370px){:root{--k:.76}.art #title .gantry{width:min(38vw,36vh*1.923)}#title #rank{font-size:14.5px;line-height:1.2}
+.rcol{gap:9px}#cells{gap:8px}#cells button{min-height:46px;padding-top:4px;padding-bottom:3px}#radar .go,#radar .rcol>div>.alt{min-height:48px}}
+@media (orientation:landscape) and (max-width:660px){#fTray{grid-template-columns:repeat(3,54px)}#shut{width:88px;height:88px}#garage .top{gap:8px}#garage .top h2{font-size:17px}#garage .top .go{padding-left:26px;padding-right:26px;font-size:18px}#garage .top .arr{width:46px}#radar .go{font-size:18px;padding-left:28px;padding-right:28px}}
+@media (orientation:portrait) and (max-width:359px){#fTray{bottom:calc(100% + 60px)}.top h2{font-size:21px;white-space:nowrap}#lcd{font-size:12px;gap:6px}#ev{width:46px}#end .tot{font-size:40px;gap:12px}.day .stars svg{height:16px}}
 </style>`);
   $('shop').querySelector('.bar2').insertAdjacentHTML('afterend','<div id="shTabs" role="tablist"><button role="tab" data-t="rig">Rig</button><button role="tab" data-t="field">Field gear</button><button role="tab" data-t="crew">Crew</button></div>');
   $('gear').classList.add('tR');$('team').parentNode.classList.add('tC');

@@ -7,7 +7,7 @@ import glob,hashlib,json,os
 s=open('_site/index.html').read();a='<meta name="viewport"';assert a in s
 three='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js';assert three in s
 s=s.replace(three,'three.min.js') # same file, kept with the game so that it works offline
-s=s.replace(a,'<script src="install.js"></script><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1f3140">\n'+a,1)
+s=s.replace(a,'<script src="install.js"></script><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Dryline"><meta name="theme-color" content="#1f3140">\n'+a,1)
 open('_site/index.html','w').write(s)
 files=sorted(os.path.basename(f) for f in glob.glob('_site/*') if not f.endswith('/sw.js'))
 w=open('_site/sw.js').read();h=hashlib.sha256(w.encode())

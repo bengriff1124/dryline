@@ -107,7 +107,7 @@ const Env=(()=>{
 // ----- the lens: HDR picture, contact shading, bloom, motion, water on the glass, exposure and film -----
 const Post=(()=>{
   const V0='varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',sc=new T.Scene(),oc=new T.OrthographicCamera(-1,1,1,-1,0,1),qd=new T.Mesh(new T.PlaneGeometry(2,2));qd.frustumCulled=false;sc.add(qd);
-  const fs=(f,u,vs)=>new T.ShaderMaterial({vertexShader:vs||V0,fragmentShader:'precision highp float;precision highp sampler2D;varying vec2 vU;\n'+f,uniforms:u,depthTest:false,depthWrite:false});
+  const fs=(f,u,vs)=>new T.ShaderMaterial({vertexShader:'precision highp float;precision highp sampler2D;\n'+(vs||V0),fragmentShader:'precision highp float;precision highp sampler2D;varying vec2 vU;\n'+f,uniforms:u,depthTest:false,depthWrite:false});
   const pass=(m,t)=>{qd.material=m;R.setRenderTarget(t||null);
     if(t&&!Boot.safe&&m.blending===T.NormalBlending&&!m.transparent&&gl.invalidateFramebuffer)gl.invalidateFramebuffer(gl.FRAMEBUFFER,[gl.COLOR_ATTACHMENT0]); // about to be painted over in full: phones need not load the old picture
     R.render(sc,oc)};

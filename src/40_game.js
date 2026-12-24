@@ -108,6 +108,9 @@ function steer(dt,c,k,r,st,f){ // returns the new forward speed
       else{const s0=storms[G.target],sd=!n.l?1:!n.r?-1:k.pref?k.pref.sd:g==='r'?1:g==='l'?-1:s0&&Math.sin(angd(r.a,Math.atan2(s0.x-k.x,-(s0.z-k.z))))<0?-1:1,t=turnAhead(k,sd,60+af*2.1);if(t){t.auto=n.l&&n.r?2:1;k.tn=t}}}}
   // 1. a corner: hold the wheel over near a crossing and the rig brakes, turns in and lines up with the new road
   if(!k.tn&&Math.abs(st)>.5&&inLane&&!(k.calm>0)){const rt=route.turn&&route.turn.k===(st>0?'r':'l')&&route.turn.d<90+af*2.4;k.tn=turnAhead(k,Math.sign(st),rt?70+af*2.2:22+af*1.15)}
+  // coming in off a field: pick up the road instead of shooting across it, unless the player steers the other way
+  if(!k.tn&&!inLane&&f>5&&k.drift<.5&&Math.abs(r.e)<1.05&&Math.abs(r.d)<r.hw+4+af*Math.sin(Math.abs(r.e))*.7){const e=angd(k.yaw,r.a),closing=r.lat*Math.sin(angd(r.a,k.yaw))<0||Math.abs(r.d)<r.hw+1;if(closing&&(Math.abs(st)<.15||e*st>0)){const X=r.ax==='x';k.tn={ax:r.ax,k:r.k,s:X?(Math.sin(r.a)>0?1:-1):(Math.cos(r.a)>0?-1:1),c:{x:k.x,z:k.z},sd:0,go:true,t:0,join:Math.abs(e),by:Math.sign(e),no:0}}}
+  if(k.tn&&k.tn.join!==undefined){const T=k.tn;T.no=st*T.by<-.5?T.no+dt:0;if(T.no>.2){k.tn=null;k.cap=1e9}} // steering away breaks out of it
   // Approach the road gently without committing to an automatic turn.
   if(!k.tn&&!inLane&&f>5&&k.drift<.45&&Math.abs(st)<.12&&Math.abs(r.e)<1.05){
     const reach=r.hw+4+af*Math.abs(Math.sin(r.e))*.7;

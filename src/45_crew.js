@@ -20,13 +20,13 @@ const CREWFOLK=[
   hi:'Bev: I’m Bev. That’s Tess. I do the plan. | Tess: I do everything else!',want:'Bev: We want our own hour on Dot’s show. | Tess: With a theme song! I already wrote it! It has nine verses!',
   say:[['Let’s plan every show together.','care','Bev: Finally. A grown-up. | Tess: She’s going to make a chart!'],['Turn the speakers up.','fun','Tess: I LOVE this one! | Bev: Oh no.'],['Two vans, two storms. Go go go.','push','Bev: We can do that. | Tess: Race you, Bev!']],
   story:['Bev is one year older and says it like it’s ten. When they were small, a storm took the roof off the shed. Bev hid. Tess clapped. They have been arguing about that day ever since.','The vans are called Pickle and Relish. Bev bought Pickle. Tess won Relish at a county fair, guessing how many beans were in a jar.','They had a big fight in a parking lot in the rain. It was about a map. It wasn’t really about a map. They bought each other the same sorry card.','Bev filled in the form for a show of their own. She has not sent it. Tess found it under the seat and wrote PLEASE on it in glitter pen.','Dot gave them one hour on a Sunday. Tess sang one verse, not nine. Bev cried, and said it was dust. The theme song is stuck in the whole county’s head.']},
- {id:'nell',n:'Nell Ibarra',c:'Nell',his:'her',role:'Mechanic',c$:450,m:35,h:120,col:'#ffb63d',veh:'pickup',car:'#d9701c',d:'Tow truck, big laugh, fixes anything',
+ {id:'nell',n:'Nell Ibarra',c:'Nell',his:'her',role:'Mechanic',c$:500,m:30,h:100,col:'#ffb63d',veh:'pickup',car:'#d9701c',d:'Tow truck, big laugh, fixes anything',
   perk:'Road care',pf:l=>`Your rig mends itself, and each tow costs ${money(10*l)} less`,
   scene:'An orange tow truck is parked across two spaces. A pair of boots sticks out from under it. One boot is tapping.',
   hi:'Pass me that wrench. No, the big one. Thanks, sweetheart. I’m Nell. This is Peaches. I hear you’re hard on cars.',want:'I’ve pulled chasers out of ditches for twenty years. Just once I want to be out front, looking at the sky instead of the axle.',
   say:[['Keep us safe out there.','care','That’s the only kind of job I take.'],['Come see the sky with us.','fun','Now you’re talking. Let me wash my hands.'],['We drive hard. Keep up.','push','Ha! Honey, who do you think tows the fast ones?']],
   story:['Nell got Peaches from an old man named Earl, who cried when he handed over the keys. She sends him a photo of the truck every Christmas.','Her daughter Luz is nine and draws Peaches with wings. There are eleven drawings taped inside the cab. In one of them the truck is wearing a crown.','A storm once put a tree through her shop. Forty people she had towed came by with saws and casseroles. That’s where Dot’s dish came from.','Luz rode along today, from very far back, with a hard hat and a sandwich. She said the sky looked like it was breathing. Nell wrote that down on her arm.','There is a drawing on your dashboard. It’s your rig, with wings, next to Peaches. It says: my mom’s team. Nell says you can’t ever take it down.']},
- {id:'wendell',n:'Wendell Pike',c:'Wendell',his:'his',role:'Forecaster',c$:1100,m:85,h:360,col:'#8fe0a0',veh:'sedan',car:'#3f7f5c',d:'Retired science teacher, reads the sky',
+ {id:'wendell',n:'Wendell Pike',c:'Wendell',his:'his',role:'Forecaster',c$:1200,m:75,h:300,col:'#8fe0a0',veh:'sedan',car:'#3f7f5c',d:'Retired science teacher, reads the sky',
   perk:'Early call',pf:l=>`Warns you ${3+3*l} seconds before a tornado comes down`,
   scene:'In a basement with nine radios, a man in a bow tie holds up one finger. He is listening to the wind through a pipe.',
   hi:'Ah, a student! Wendell Pike. Thirty-one years of sixth grade science. I can tell you what a storm will do before it knows itself. About half the time.',want:'I have read about storms my whole life. My knees kept me in the basement. I’d like to see a good one, with company, before I am too old for puns.',
@@ -48,12 +48,12 @@ const mood=(f,v)=>{const p=rec(f.id||f);if(p)p.mood=Math.max(0,Math.min(100,p.mo
 const nextOne=f=>{const i=CREWFOLK.indexOf(f);return i>2||i===Career.s.hires}; // the first three join in order
 function hire(i,from='shop'){const f=CREWFOLK[i],s=Career.s;if(!f||hired(f)||!nextOne(f)||s.cash<f.c$)return false;s.cash-=f.c$;const t=team();if(i<3)s.hires++;t.m[f.id]=fresh();Snd.win(4);save();goMeet(f,from);return true}
 // ----- what they earn while you are busy -----
-const share=p=>(.62+.06*lvl(p))*(.8+.3*p.mood/100)*(1-.08*p.raise);
+const share=p=>(.55+.055*lvl(p))*(.8+.3*p.mood/100)*(1-.08*p.raise);
 function pay(add){for(const f of active())add((f.pl?'The Marsh Sisters’':f.c+'’s')+' show',f.m*share(rec(f.id)));let cost=0;for(const[t,v]of bank){if(v<0){const q=Math.max(v,-120-cost);cost+=q;if(q)add(t,q)}else add(t,v)}if(here('nell')&&G.tows)add('Nell’s tow discount',G.tows*10*lvl(rec('nell')));bank=[]}
 // once at the end of a show: returns the hype their own shows added, then settles moods and who stays
 function payday(){let h=0;const s=Career.s,won=DAYS[G.day]&&G.hype>=DAYS[G.day].goal[0];note=[];
   for(const f of active()){const p=rec(f.id),u=busy[f.id]|0;h+=f.h*share(p);p.n++;learn(f,1);
-    if(u)mood(f,3+(won?2:0));else mood(f,p.raise?-3:-5);
+    if(u){if(p.mood>70)p.mood-=(p.mood-70)*.2;mood(f,3+(won?2:0))}else mood(f,p.raise?-3:-5);
     if(p.mood<LOW){p.warn++;if(p.warn>3){const r=PICK(RIVALS)[0];p.gone=s.show+1;p.boss=r;p.said=fill(PICK(LINE[f.id].bye),{r});note.push([f,p.said])}else note.push([f,PICK(LINE[f.id].low)])}else p.warn=0}
   busy={};return Math.round(h)}
 const dinner=f=>30+10*Math.round(f.c$/400),lesson=(f,p)=>40+30*lvl(p),backPrice=f=>Math.round(f.c$*.12/10)*10;
@@ -74,18 +74,18 @@ radio.show=(who,txt,o={})=>{
   if(f&&rec(f.id)){rec(f.id).said=txt;lastWho=f.id}quiet=0;return true};
 const near=s=>{const o=s.tor||s,a=angd(P0.yaw,Math.atan2(o.x-P0.x,-(o.z-P0.z))),q=Math.abs(a);return{D:Math.hypot(o.x-P0.x,o.z-P0.z),a,w:q<.6?'ahead':q>2.25?'behind you':a>0?'on your right':'on your left'}};
 // a line nobody has said in this chase, and one you have heard least before
-function lineFor(id,ev,s){const L=(LINE[id][ev]||[]).filter(l=>!said.has(l));if(!L.length)return'';const lo=Math.min(...L.map(l=>heard.get(l)|0)),l=PICK(L.filter(q=>(heard.get(q)|0)===lo));said.add(l);heard.set(l,(heard.get(l)|0)+1);
-  const n=s&&near(s);return fill(l,{s:s?s.id:'that one',w:n?n.w:'',d:n?mi(n.D):'',p:crew().name})}
+function lineFor(id,ev,s,name){const L=(LINE[id][ev]||[]).filter(l=>!said.has(l));if(!L.length)return'';const lo=Math.min(...L.map(l=>heard.get(l)|0)),l=PICK(L.filter(q=>(heard.get(q)|0)===lo));said.add(l);heard.set(l,(heard.get(l)|0)+1);
+  const n=s&&near(s);return fill(l,{s:s?s.id:name||'that storm',w:n?n.w:'',d:n?mi(n.D):'',p:crew().name})}
 const speaker=(ev,not)=>{const A=active().filter(f=>f.id!==not&&LINE[f.id][ev]&&LINE[f.id][ev].some(l=>!said.has(l)));if(!A.length)return null;const B=A.filter(f=>f.id!==lastWho);return PICK(B.length?B:A).id};
-function talk(id,ev,s,o){const t=lineFor(id,ev,s);if(t)radio(id,t,o);return t}
+function talk(id,ev,s,o,name){const t=lineFor(id,ev,s,name);if(t)radio(id,t,o);return t}
 // ask for a reaction soon; it is dropped if the radio stays busy
-function react(ev,s,{id,wait=0,keep=7,pri=1}={}){if(!Career.on||pend&&pend.pri>pri)return;const w=id||speaker(ev);if(w)pend={ev,s,id:w,wait,keep,pri}}
+function react(ev,s,{id,wait=0,keep=7,pri=1,name}={}){if(!Career.on||pend&&pend.pri>pri)return;const w=id||speaker(ev);if(w)pend={ev,s,id:w,wait,keep,pri,name}}
 function chatter(d){
   quiet+=d;const free=!msg.q.length&&(msg.cur==='ask'||!msg.cur);
-  if(pend){pend.wait-=d;if(pend.wait<=0){pend.keep-=d;if(!msg.q.length&&quiet>(pend.pri>1?3:7)){const p=pend;pend=null;if(p.pri>2||!p.s||storms.includes(p.s))talk(p.id,p.ev,p.s,p.pri>2?{urgent:1}:{})}else if(pend.keep<0)pend=null}}
+  if(pend){pend.wait-=d;if(pend.wait<=0){pend.keep-=d;if(!msg.q.length&&quiet>(pend.pri>2?3:pend.pri>1?8:14)){const p=pend;pend=null;if(p.pri>2||!p.s||storms.includes(p.s))talk(p.id,p.ev,p.s,p.pri>2?{urgent:1}:{},p.name)}else if(pend.keep<0)pend=null}}
   for(let i=0;i<calls.length;i++)if((calls[i].t-=d)<0){const f=calls[i].f;calls.splice(i--,1);f()}
   if(scene){sceneT-=d;if(sceneT<0&&free){const l=scene.shift();if(l){radio(l[0],l[1]);sceneT=.3}if(!scene.length)scene=null}return}
-  idle-=d;if(idle<0&&free&&!pend&&!asking&&quiet>12){idle=rnd(26,44);const A=active();
+  idle-=d;if(idle<0&&free&&!pend&&!asking&&quiet>14){idle=rnd(30,52);const A=active();
     const C=CREWCHAT.filter(c=>!said.has(c)&&c.every(l=>l[0]==='dot'||here(l[0])&&!isOut(l[0])));
     if(C.length&&Math.random()<.42){const lo=Math.min(...C.map(c=>heard.get(c)|0)),c=PICK(C.filter(q=>(heard.get(q)|0)===lo));said.add(c);heard.set(c,(heard.get(c)|0)+1);scene=[...c];sceneT=0}
     else{const ev=Math.random()<.24?'dot':'idle',w=speaker(ev);if(w)talk(w,ev)}}}
@@ -150,7 +150,7 @@ let out=[],rest={},pics=[],cars={};
 const tripTime=(f,p,D)=>Math.max(11,Math.min(30,D/62))*(p.tone==='push'?.85:1)*(f.id==='june'?1-.08*lvl(p):1);
 const spotOf=s=>{const o=s.tor||s;return[o.x+(s.vx*.7-s.vz*.72)*420,o.z+(s.vz*.7+s.vx*.72)*420]}; // ahead and to the south of the storm, with a clear view
 function send(id,k){const f=BY[id],p=rec(id),s=storms[k];if(!f||!here(id)||!s||isOut(id)||out.length>1||rest[id]>0)return false;
-  const c=cars[id],x=c?c.x:P0.x-Math.sin(P0.yaw)*70,z=c?c.z:P0.z+Math.cos(P0.yaw)*70,[tx,tz]=spotOf(s),T=tripTime(f,p,Math.hypot(tx-x,tz-z));out.push({f,k,cy:s.cy,x0:x,z0:z,x,z,t:0,T,film:7,st:'go',q:0,turned:0});if(c)c.goal=k;p.trips++;use(id,1);mood(f,2);talk(id,'go',s);return true}
+  const c=cars[id],x=c?c.x:P0.x-Math.sin(P0.yaw)*70,z=c?c.z:P0.z+Math.cos(P0.yaw)*70,[tx,tz]=spotOf(s),T=tripTime(f,p,Math.hypot(tx-x,tz-z));out.push({f,k,cy:s.cy,id:s.id,x0:x,z0:z,x,z,t:0,T,film:7,st:'go',q:0,turned:0});if(c)c.goal=k;p.trips++;use(id,1);mood(f,1);talk(id,'go',s);return true}
 // what comes back: depends on the storm, on skill, on mood, and on how things went
 function outcome(f,p,s,bonus=0,D=G.day){const L=lvl(p),ok=s&&s.g>.4&&s.st!=='die';if(!ok||Math.random()<.17-.025*L-(p.mood-60)/500+.015*D-bonus*.2)return{kind:'lost',hype:40,cash:0,q:0,n:1};
   const q=cl(.30+.07*L+(p.mood-50)/400+Math.random()*.38+(p.tone==='care'?.07:0)+bonus),tor=s.tor&&s.tor.d>=1,v=tor?400:s.tor?310:s.st==='rot'?210:120,h=Math.round(v*(.55+.85*q)*(f.id==='cole'?1+.1*L:1)/5)*5;
@@ -158,32 +158,35 @@ function outcome(f,p,s,bonus=0,D=G.day){const L=lvl(p),ok=s&&s.g>.4&&s.st!=='die
 function stepTrips(d){
   for(const k in rest)rest[k]-=d;
   for(let i=out.length-1;i>=0;i--){const m=out[i],p=rec(m.f.id),s=storms[m.k],same=s&&s.cy===m.cy;m.t+=d;const c=cars[m.f.id];
-    if(m.st==='go'){const[tx,tz]=same?spotOf(s):[m.x,m.z],u=cl(m.t/m.T);m.x=c?c.x:mix(m.x0,tx,u);m.z=c?c.z:mix(m.z0,tz,u);if(!same||m.t>=m.T){m.st='film';m.t=0;if(same)react('there',s,{id:m.f.id,pri:2})}}
+    if(m.st==='go'){const[tx,tz]=same?spotOf(s):[m.x,m.z],u=cl(m.t/m.T);m.x=c?c.x:mix(m.x0,tx,u);m.z=c?c.z:mix(m.z0,tz,u);if(!same||m.t>=m.T){m.st='film';m.t=0;if(same&&Math.random()<.5)react('there',s,{id:m.f.id,pri:1,keep:4})}}
     else{if(!m.turned&&!asking&&same&&s.tor&&s.tor.d>=1&&m.t>2&&G.mode==='drive'&&msg.q.length<2){m.turned=1;const f=m.f;if(Math.random()<.5&&ask({who:f.id,text:VO.turn[f.id],seconds:9,options:[['Pull back',()=>{m.q-=.05;m.safe=1;mood(f,3);use(f);m.t=m.film-1.5}],['One more shot',()=>{use(f);if(luck(f.id,.55)){m.q+=.3}else m.bad=1;m.t=m.film-3}]],fallback:0}))m.film+=9}
-      if(m.t>=m.film&&!(asking&&asking.who===m.f.id)){out.splice(i,1);rest[m.f.id]=22;if(c)c.goal='player';finishTrip(m,p,same?s:null)}}}}
+      if(m.t>=m.film&&!(asking&&asking.who===m.f.id)){out.splice(i,1);rest[m.f.id]=32;if(c)c.goal='player';finishTrip(m,p,same?s:null)}}}}
 function finishTrip(m,p,s,quick){const f=m.f,r=m.bad?{kind:'lost',hype:60,cash:0,q:0,n:1}:outcome(f,p,s,m.q);if(m.bad){bank.push(['Dents on '+(f.pl?'Relish':f.c+'’s car'),-45]);if(!quick)hail(f.id,f.pl?'Bev: It rolled Relish into a ditch. | Tess: We’re fine! My hat is GONE!':'It pushed me sideways into a field. I’m fine. The car needs a hug.')}
-  hype(r.hype);if(r.cash)bank.push([(f.pl?'The sisters’':f.c+'’s')+' picture on TV',r.cash]);learn(f,r.kind==='won'?2:1);mood(f,r.kind==='won'?4:r.kind==='meh'?1:-1);p.best=Math.max(p.best|0,r.hype);
-  if(quick)return;if(!m.bad)react(r.kind,s,{id:f.id,pri:2,keep:12});picture(m,{...r,s})}
+  hype(r.hype);if(r.cash)bank.push([(f.pl?'The sisters’':f.c+'’s')+' picture on TV',r.cash]);learn(f,r.kind==='won'?2:1);mood(f,r.kind==='won'?2:r.kind==='meh'?1:-1);p.best=Math.max(p.best|0,r.hype);
+  if(quick)return;if(!m.bad)react(r.kind,s,{id:f.id,pri:2,keep:12,name:m.id});picture(m,{...r,s})}
 // ----- the picture they send -----
-let want=null,picT=0,shown=null;
+let want=null,picT=0,shown=null,asks0=0;
 function picture(m,r){if(r.kind==='lost'||!r.s||G.mode!=='drive'){if(r.kind!=='lost'&&r.s)want={m,r,c:0};else if(r.kind==='lost')postcard(m,r,null);return}want={m,r,c:0}}
 const HOW={cole:{y:3,D:560,f:44,a:.55},june:{y:120,D:620,f:56,a:.2},sisters:{y:2.6,D:430,f:62,a:-.35},nell:{y:5,D:640,f:46,a:.9},wendell:{y:3.5,D:980,f:58,a:.4}};
 // Draw the world once from where they stand, copy it, and put the camera back. Costs one extra frame, and nobody sees it.
 function still(m,r){const c=document.createElement('canvas');c.width=480;c.height=300;const s=r.s,x=c.getContext('2d');
   if(!Crew.live||document.hidden||Media.rec||storms[s.k]!==s){sketch(x,s);return c}
-  const p0=cam.position.clone(),q0=cam.quaternion.clone(),f0=cam.fov,mode=G.mode,vis=rig.visible,H0_=HOW[m.f.id],t=s.tor&&s.tor.d>.3,o=t?s.tor:s,far=t?Math.max(1,(o.o.f[1]||60)/110)*H0_.D:H0_.D*1.55;
-  const a=Math.atan2(s.vz,s.vx)+Math.PI/2*.8+H0_.a,X=o.x+Math.cos(a)*far,Z=o.z+Math.sin(a)*far,Y=hgt(X,Z)+(r.drone||H0_.y),h=t?CLOUD*.46:s.st==='rot'?300:520,cw=Math.min(W,H*1.6),ch=cw/1.6;
-  try{G.mode='still';rig.visible=false;cam.position.set(X,Y,Z);cam.fov=Math.min(118,2*Math.atan(Math.tan(H0_.f/114.6*(r.drone?.8:1))*H/ch)*57.3);const dx=o.x-X,dz=o.z-Z,D=Math.hypot(dx,dz);cam.rotation.set(Math.atan2(h-Y,D),-Math.atan2(dx,-dz)+(1-r.q)*.22-.05,r.kind==='meh'?.09:0,'YXZ');cam.updateProjectionMatrix();cam.updateMatrixWorld();const v=Post.view;v.p.set(0,0,0);v.q.identity();
+  const p0=cam.position.clone(),q0=cam.quaternion.clone(),f0=cam.fov,mode=G.mode,vis=rig.visible,wet=K.rain,H0_=HOW[m.f.id],t=s.tor&&s.tor.d>.3,o=t?s.tor:s,far=t?Math.max(1,(o.o.f[1]||60)/110)*H0_.D:H0_.D*1.55;
+  // stand where no rain hangs between the lens and the storm
+  let a=0,lo=1e9;for(const q of[0,.45,-.45,.9,-.9,1.5,2.2,3]){const b=Math.atan2(s.vz,s.vx)+Math.PI/2*.8+H0_.a+q;let v=Math.abs(q)*.25;for(let i=1;i<9;i++)v+=inCore(o.x+Math.cos(b)*far*i/8,o.z+Math.sin(b)*far*i/8);if(v<lo){lo=v;a=b}}
+  const X=o.x+Math.cos(a)*far,Z=o.z+Math.sin(a)*far,Y=hgt(X,Z)+(r.drone||H0_.y),h=t?CLOUD*.46:s.st==='rot'?300:520,cw=Math.min(W,H*1.6),ch=cw/1.6;
+  try{G.mode='still';K.rain=0;rig.visible=false;cam.position.set(X,Y,Z);cam.fov=Math.min(118,2*Math.atan(Math.tan(H0_.f/114.6*(r.drone?.8:1))*H/ch)*57.3);const dx=o.x-X,dz=o.z-Z,D=Math.hypot(dx,dz);cam.rotation.set(Math.atan2(h-Y,D),-Math.atan2(dx,-dz)+(1-r.q)*.22-.05,r.kind==='meh'?.09:0,'YXZ');cam.updateProjectionMatrix();cam.updateMatrixWorld();const v=Post.view;v.p.set(0,0,0);v.q.identity();
     render();const w=R.domElement,kx=w.width/W;x.drawImage(w,(W-cw)/2*kx,(H-ch)/2*kx,cw*kx,ch*kx,0,0,480,300)}
   catch(e){sketch(x,s)}
-  G.mode=mode;rig.visible=vis;cam.position.copy(p0);cam.quaternion.copy(q0);cam.fov=f0;cam.updateProjectionMatrix();cam.updateMatrixWorld();return c}
+  G.mode=mode;K.rain=wet;rig.visible=vis;cam.position.copy(p0);cam.quaternion.copy(q0);cam.fov=f0;cam.updateProjectionMatrix();cam.updateMatrixWorld();return c}
 // a plain painted stand-in, for when the storm has already gone or the page is hidden
 function sketch(x,s){const n=DAYS[G.day].night,g=x.createLinearGradient(0,0,0,300);(n>.6?['#0c1220','#26324a','#5a5560','#20221c']:['#39454d','#6d7672','#e0b878','#7a6a3a']).forEach((c,i)=>g.addColorStop([0,.45,.74,.76][i],c));x.fillStyle=g;x.fillRect(0,0,480,300);x.fillStyle=n>.6?'#121826':'#2e383e';x.beginPath();x.moveTo(0,0);x.lineTo(480,0);x.lineTo(480,84);for(let i=0;i<=24;i++)x.lineTo(480-i*20,92+22*Math.sin(i*.9)+16*Math.sin(i*2.3));x.fill();
   if(s&&s.tor){const w=Math.min(90,s.tor.o.f[1]*.6+12);x.beginPath();x.moveTo(240-w,96);x.bezierCurveTo(230-w*.3,150,232,190,236,228);x.lineTo(236+s.tor.o.f[0]*.5+4,228);x.bezierCurveTo(262,180,250+w*.4,150,240+w,96);x.fill()}x.fillStyle='#0004';x.fillRect(0,226,480,3)}
 function postcard(m,r,c){const f=m.f,b=$('crewPic');shown={f,r};if(c){pics.push({c,n:r.n,pts:r.hype,t:(r.s.tor?r.s.tor.o.n:r.s.st==='rot'?'Wall cloud':'Storm')+' by '+(f.pl?'the sisters':f.c)});if(pics.length>4)pics.shift()}
   $('cpC').replaceChildren(...(c?[c]:[]));b.classList.toggle('none',!c);$('cpT').innerHTML=`${esc(f.pl?'The sisters':f.c)}<span>+${num(r.hype)} hype${r.cash?', '+money(r.cash):''}</span>`;b.classList.add('on');picT=5.5;
-  if(c&&!r.drone&&!asking&&G.mode==='drive')ask({who:f.id,soft:1,pic:1,text:f.pl?'Bev: What do you think? | Tess: Be nice!':PICK({cole:['Well? Is it any good?','Be honest. But kindly.'],june:['Do you love it? Tell me you love it!','Good? Good, right?'],nell:['How’d I do, sweetheart?','Will that one sell?'],wendell:['Your verdict, please.','Would you hang it up?']}[f.id]),seconds:7,
-    options:[['Great work!',()=>{mood(f,5);use(f,0);talk(f.id,'thanks')}],['Closer next time',()=>{learn(f,2);use(f,0);mood(f,-1);radio('dot',PICK(['That one’s picky. I like it.','A little coaching never hurt, honey.']))}]],fallback:()=>{}})}
+  const Q=c&&!r.drone&&{sisters:['Bev: What do you think? | Tess: Be nice!','Tess: Fridge or trash? | Bev: Fridge, obviously.'],cole:['Well? Is it any good?','Be honest. But kindly.'],june:['Do you love it? Tell me you love it!','Good? Good, right?'],nell:['How’d I do, sweetheart?','Will that one sell?'],wendell:['Your verdict, please.','Would you hang it up?']}[f.id].filter(t=>!said.has(t));
+  if(Q&&Q.length&&asks0<3&&!asking&&G.mode==='drive'){const t=PICK(Q);said.add(t);asks0++;ask({who:f.id,soft:1,pic:1,text:t,seconds:7,
+    options:[['Great work!',()=>{mood(f,5);use(f,0);if(Math.random()<.6)talk(f.id,'thanks')}],['Closer next time',()=>{learn(f,2);use(f,0);mood(f,-1);radio('dot',PICK(['That one’s picky. I like it.','A little coaching never hurt, honey.']))}]],fallback:()=>{}})}}
 const hidePic=()=>{$('crewPic').classList.remove('on');picT=0};
 
 // ===== Watching the chase =====
@@ -216,7 +219,7 @@ function hudStep(dt){
   const A=active(),m=out[0],f=m?m.f:A.find(q=>!(rest[q.id]>0))||A[0];set1('mb',f?f.id:'',v=>{$('bMate').hidden=!v;if(v)$('mbF').innerHTML=faceOf(v)});
   if(f)set1('mp',m?Math.round(cl((m.st==='go'?m.t/m.T*.8:.8+.2*m.t/m.film))*40)/40:rest[f.id]>0?0:1,v=>$('bMate').style.setProperty('--m',v));if(f)set1('mo',m?1:0,v=>$('bMate').classList.toggle('out',!!v))}
 function begin(){
-  said.clear();pend=null;scene=null;calls=[];bank=[];busy={};out=[];rest={};pics=[];want=null;askSeen={};buff=null;behind={};was={tows:0};look=2;quiet=0;idle=rnd(24,34);askT=rnd(34,46);lastGreat=0;lastWho='';if(asking){asking=null}$('crewAsk').classList.remove('on');$('hud').classList.remove('asking');hidePic();
+  said.clear();pend=null;scene=null;calls=[];bank=[];busy={};out=[];rest={};pics=[];want=null;askSeen={};asks0=0;buff=null;behind={};was={tows:0};look=2;quiet=0;idle=rnd(24,34);askT=rnd(34,46);lastGreat=0;lastWho='';if(asking){asking=null}$('crewAsk').classList.remove('on');$('hud').classList.remove('asking');hidePic();
   for(const k in cars){try{cars[k].remove()}catch(e){}}cars={};const A=active();if(!A.length)return;
   if(typeof Pack!=='undefined'&&Pack.add)A.slice(0,3).forEach((f,i)=>{const b=55+i*34;try{const c=Pack.add({name:f.n,kind:'crew',veh:f.veh,col:f.car,skill:.45+.1*lvl(rec(f.id)),x:P0.x-Math.sin(P0.yaw)*b,z:P0.z+Math.cos(P0.yaw)*b});if(c){c.goal='player';cars[f.id]=c}}catch(e){}});
   const sad=A.find(f=>rec(f.id).mood<LOW);react(sad?'low':'start',null,{id:sad&&sad.id,wait:6,keep:20,pri:2})}
@@ -284,11 +287,11 @@ Mods.html(`<style>
 #crewAsk{display:none;width:100%;padding:8px 9px 9px;border-radius:11px;background:linear-gradient(#ffffff14,#fff0 2px),#11171af0;box-shadow:0 0 0 1px #000c,0 0 0 2.500px #7fb3ea,0 8px 18px #0008}
 #crewAsk.on{display:grid;gap:8px;animation:dotA .25s ease-out}
 #caQ{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;font-weight:700;font-size:16px;line-height:1.18}#caQ .face{width:44px;height:44px;border-radius:7px}#caT b,#dotT b{font-weight:900}#caT b{color:#9fcbf7}
-#caB{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:7px}#caB .alt{min-height:50px;padding:6px 7px 3px;font-size:15.500px;line-height:1.06;border-radius:10px;font-weight:900}#caB kbd{left:5px;top:-7px}
+#caB{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:7px}#caB .alt{min-height:50px;padding:7px 10px 4px;font-size:15.500px;line-height:1.06;border-radius:10px;font-weight:900}#caB kbd{left:5px;top:-7px}
 #crewAsk>i{display:block;height:4px;border-radius:2px;background:#ffffff26;overflow:hidden}#caI{display:block;height:100%;background:#7fb3ea;transform-origin:0 50%}
 #crewPic{display:none;width:148px;background:linear-gradient(160deg,#fffefa,#e9e5d8);color:var(--ink);padding:6px 6px 5px;border-radius:2px;box-shadow:0 1px 2px #0008,0 9px 16px #0009;transform:rotate(-2deg);font-weight:900;font-size:14.500px;line-height:1.15}
 #crewPic.on{display:block;animation:drop .34s cubic-bezier(.2,1.250,.4,1)}#crewPic canvas{display:block;width:100%;aspect-ratio:16/10;margin-bottom:6px}#crewPic span{display:block;font-weight:700}#crewPic.none{transform:none;padding:9px 11px 6px}
-#dot.radio{--c:#2b3f55;--tex:var(--hex);--c1:#3d5876;--c2:#213246;--line:#cfe4f8;color:#f4f8fc}#dot.radio .face{box-shadow:0 0 0 2px #cfe4f8}#dot.radio{animation:dotA .3s ease-out}#dot.radio b{color:#ffd76a;font-size:inherit;white-space:normal}
+#dot.radio{--c:#2b3f55;--tex:var(--hex);--c1:#3d5876;--c2:#213246;--line:#cfe4f8;color:#f4f8fc}#dot.radio .face{box-shadow:0 0 0 2px #cfe4f8}#dot.radio{animation:dotA .3s ease-out}#dot.radio p{padding:6px 0 4px}#dot.radio b{color:#ffd76a;font-size:inherit;white-space:normal}
 .crewMono{display:grid!important;place-items:center;background:#5b6c74;color:#fff;font-weight:900;font-size:22px;padding-top:3px;width:100%;height:100%}
 #hud.asking #pop{top:calc(312px + var(--st))}
 #bMate{position:relative;width:46px;height:46px;border-radius:50%;filter:drop-shadow(0 4px 5px #0009);background:conic-gradient(#7fb3ea calc(var(--m,1)*360deg),#2a3338 0)}#bMate.out{background:conic-gradient(var(--yel) calc(var(--m,1)*360deg),#2a3338 0)}#bMate[hidden]{display:none}
@@ -307,8 +310,8 @@ Mods.html(`<style>
 .mst{background:#0c0f10d9;border-radius:12px;padding:15px 16px 13px}.mst h3{font-size:18px;font-weight:900;margin-bottom:6px}.mst p{font-size:16px;line-height:1.42;padding:5px 0}.mst .nx{color:#b9c2be}
 #meet{justify-content:safe center;gap:18px}.mw{display:grid;grid-template-columns:132px 1fr;gap:16px;align-items:end}.mw .face{width:132px;height:132px;box-shadow:0 0 0 3px var(--paper),0 6px 16px #000a}.mw h2{font-size:29px;line-height:1.04;font-weight:900}.mw p{font-size:17px;padding:4px 0 3px}
 #meetT{display:grid;gap:9px;font-size:17.500px;line-height:1.38;font-weight:700}#meetT .sc{font-weight:400;color:#d5dbd7}#meetT .tone{font-weight:400;color:#ffd76a}#meetQ{font-size:18px;font-weight:900}#meetB{display:grid;gap:10px}
-@media (max-width:359px){#caQ{font-size:15px}#caB .alt{font-size:14px;min-height:46px}#crewPic{width:120px}#hud.asking #pop{top:calc(290px + var(--st))}#bMate{width:44px;height:44px}.mw{grid-template-columns:104px 1fr}.mw .face{width:104px;height:104px}.mw h2{font-size:25px}#meetT{font-size:16px}#bSend{font-size:15px;padding:9px 10px 5px}#radar .rowS .go{padding-left:24px;padding-right:24px;font-size:18px}.item.mate{grid-template-columns:48px 1fr auto}.item.mate .face{width:48px;height:48px}}
-@media (orientation:landscape){#crewBox{grid-column:3;grid-row:1/3;width:auto;margin:-7px 2px 0;max-width:none;justify-self:stretch;align-self:start;justify-items:center}#caQ{font-size:14.500px;grid-template-columns:38px 1fr}#caQ .face{width:38px;height:38px}#caB .alt{font-size:14px;min-height:46px;padding:5px 4px 2px}#crewPic{width:124px}#hud.asking #pop{top:calc(150px + var(--st))}#crewBox:has(#crewPic.on) #caQ{display:none}
+@media (max-width:359px){#caQ{font-size:15px}#caB .alt{font-size:14px;min-height:46px}#crewPic{width:120px}#hud.asking #pop{top:calc(290px + var(--st))}#hud .left{position:relative}#bMate{position:absolute;left:4px;bottom:calc(100% + 7px);width:46px;height:46px}#crewBox{justify-items:end}#crewBox:has(#crewPic.on) #caQ{display:none}.mw{grid-template-columns:104px 1fr}.mw .face{width:104px;height:104px}.mw h2{font-size:25px}#meetT{font-size:16px}#bSend{font-size:15px;padding:9px 10px 5px}#radar .rowS .go{padding-left:24px;padding-right:24px;font-size:18px}.item.mate{grid-template-columns:48px 1fr auto}.item.mate .face{width:48px;height:48px}}
+@media (orientation:landscape){#crewBox{grid-column:3;grid-row:1/3;width:auto;margin:-7px 2px 0;max-width:none;justify-self:stretch;align-self:start;justify-items:center}#caQ{font-size:14.500px;grid-template-columns:38px 1fr}#caQ .face{width:38px;height:38px}#caB .alt{font-size:14px;min-height:46px;padding:7px 9px 4px}#crewPic{width:124px}#hud.asking #pop{top:calc(150px + var(--st))}#crewBox:has(#crewPic.on) #caQ{display:none}
 #meet.on{display:grid;grid-template-columns:min(30vw,270px) minmax(0,540px);justify-content:center;align-content:safe center;gap:12px 28px}#meet>*{width:auto}.mw{grid-row:1/4;grid-template-columns:1fr;align-self:center}.mw .face{width:100%;height:auto;aspect-ratio:1}#meetT,#meetQ,#meetB{grid-column:2}#meetT{font-size:16px;gap:7px}#meetB .alt{min-height:46px}
 #mates>*{width:min(860px,100%)}#mTabs{grid-template-columns:repeat(5,64px);justify-content:start}#mCard{grid-template-columns:1fr 1fr;gap:12px 20px}#mCard .who,#mCard .mst{grid-column:1/3}}
 @media (orientation:landscape) and (max-width:700px){#crewBox{position:fixed;left:calc(186px + var(--sl));right:calc(206px + var(--sr));bottom:calc(12px + var(--sb));margin:0}#caB{grid-template-columns:1fr}#caQ .face{display:none}#caQ{grid-template-columns:1fr}#caB .alt{min-height:44px}}
@@ -330,4 +333,4 @@ Mods.add({init(){
   $('meetB').addEventListener('click',e=>{const b=e.target.closest('button');if(b)meetSay(+b.dataset.i)});setTimeout(()=>{if(window.dryline)dryline.Crew=Crew},0)},
   begin,step,tick,hud:hudStep,finish:onFinish,storm:onStorm,deliver:onDeliver,radar:onRadar,hub:onHub,shop:onShop,buy:onBuy,key:onKey});
 Mods.slow={...Mods.slow,still:0};
-return{live:!window.dryStop,list,ask,answer,pay,payday,hire,send,simulate,outcome,goMates,goMeet,meetSay,doMate,openSend,rec,lvl,active,LINE,ASKLIST,askSome,get asking(){return asking},get out(){return out},get pics(){return pics},get said(){return said},get bank(){return bank},get busy(){return busy},tryAsk(id,w){const a=ASKLIST.find(q=>q.id===id);w=w||a.w();if(!w)return null;const t=a.t(w);return{w,t,o:a.o(w),f:a.f}}}})();
+return{live:!window.dryStop,still,open:()=>CREWFOLK.map((f,i)=>[i,f.c$]).filter(([i])=>!hired(CREWFOLK[i])&&nextOne(CREWFOLK[i])),folk:id=>BY[id],demo:(id,k)=>picture({f:BY[id],k,cy:storms[k].cy},{kind:'won',q:.9,s:storms[k],n:5,hype:420,cash:45}),list,ask,answer,pay,payday,hire,send,simulate,outcome,goMates,goMeet,meetSay,doMate,openSend,rec,lvl,active,LINE,ASKLIST,askSome,get asking(){return asking},get out(){return out},get pics(){return pics},get said(){return said},get bank(){return bank},get busy(){return busy},tryAsk(id,w){const a=ASKLIST.find(q=>q.id===id);w=w||a.w();if(!w)return null;const t=a.t(w);return{w,t,o:a.o(w),f:a.f}}}})();

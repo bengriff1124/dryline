@@ -54,7 +54,7 @@ def load(w,fr):
     cx,cy,z=fr;M=np.float32([[z,0,N/2-cx*N*z],[0,z,N/2-cy*N*z]]);pm=cv2.warpAffine(np.dstack([c*a,a]),M,(N,N),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE);return np.clip(pm[...,3:],0,1),pm[...,:3]
 def finish(w):
     if w=='sisters': # Tess leans in behind Bev
-        a0,c0=load('tess',(.755,.50,.84));a1,c1=load('bev',(.255,.47,.86));k=1-.25*blur(a1[...,0],14)[...,None];a=a1+a0*(1-a1);c=c1+c0*k*(1-a1)
+        a0,c0=load('tess',(.83,.415,.86));a1,c1=load('bev',(.20,.40,.84));k=1-.25*blur(a1[...,0],14)[...,None];a=a1+a0*(1-a1);c=c1+c0*k*(1-a1)
     else: a,c=load(w,FR[w])
     b=place(w);b=blur(b.astype(np.float32),5)
     # the place wraps a little of its light round the person, and the person darkens the air behind them

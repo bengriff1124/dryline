@@ -100,6 +100,7 @@ Built by separate agents, each in its own files. `TEAM.md` lists the hooks they 
 
 - Tablets (touch, short side 600 px or more): `reach()` in `50_play.js` sets the class `tab` and `--lift`, which raise the driving, drone and camera controls to where thumbs rest when the sides are held. "Controls: low, middle, high" in the pause menu (`SAVE.lift`).
 
+- Steering pad (`steerAt` in `50_play.js`): the middle of the pad on screen is straight on, 7% of its width to each side does nothing, and 28% is full lock. A touch is followed by its own number, so that a missed release cannot leave it stuck. Test: `node tools/steering_test.cjs` and `tools/touch_test.py`.
 - Family board and cloud backups: `docs/CLOUD.md`. `SEEOVER` in `50_play.js` is how far the chase view is raised for each rig.
 
 ## Not checked anywhere yet

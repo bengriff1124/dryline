@@ -6,7 +6,8 @@ vec3 skyGrad(vec3 d){
  float y=max(d.y,0.),a=1.-exp(-y*7.5),b=1.-exp(-y*2.3);
  vec3 c=mix(mix(hz(d),uMid,a),uTop,b*b*1.18);
  float s=max(dot(d,uSun),0.),lo=exp(-y*1.6);
- return c+uGlow*(.16*pow(s,5.)+.34*pow(s,30.))*lo*mix(1.,.16,uNight);}
+ c+=uGlow*(.16*pow(s,5.)+.34*pow(s,30.))*lo*mix(1.,.16,uNight);
+ return mix(c,mix(uCd*1.7,hz(d)*.9,exp(-y*8.)),uWet*.9);} // inside the rain the sky closes in
 // how much air lies in front of something at distance D in direction d: thinner the higher it is
 float airA(float D,float dy){float h=max(D*dy,0.)/520.;float k=h<.02?1.:(1.-exp(-h))/h;return fogA(D*mix(k,1.,uWet*.7))*.92;}
 `;
@@ -22,13 +23,13 @@ void main(){vec3 d=normalize(vD);float y=max(d.y,0.),day=1.-uNight*.94;
  vec2 wp=vec2(texture2D(uN,w*.021+.4).r,texture2D(uN,w*.021+.9).g)-.5;
  vec2 e=vec2(w.x*.022,w.y*.092)+wp*vec2(.05,.2)+uT*vec2(.00012,0.);
  float ci=fb(e),pa=texture2D(uN,w*.011+.15).r;
- float cir=smoothstep(.36,.8,ci+(pa-.5)*.8)*smoothstep(.01,.16,y);
+ float cir=smoothstep(.36,.8,ci+(pa-.5)*.8)*smoothstep(.01,.16,y)*(1.-uWet);
  c=mix(c,mix(g*1.12,lit,.62),cir*.72);
  // a patchy deck of small cells, thick enough to have a shaded side
  vec2 m=w*.075+wp*.12+uT*.0002;float sh=.013;vec2 sd=normalize(vec2(uSun.x*.8-uSun.z*.6,uSun.x*.6+uSun.z*.8));
  float a0=texture2D(uN,m*2.1).a*.5+fb(m)*.62,a1=texture2D(uN,(m+sd*sh)*2.1).a*.5+fb(m+sd*sh)*.62;
  float pm=smoothstep(.44,.7,texture2D(uN,w*.017+.6).g+.12*wp.x);
- float ac=smoothstep(.42,.72,a0)*pm*smoothstep(.03,.16,y);
+ float ac=smoothstep(.42,.72,a0)*pm*smoothstep(.03,.16,y)*(1.-uWet);
  c=mix(c,mix(mix(uCd*1.5,g,.55),lit*1.02,clamp(.45+(a0-a1)*3.2,0.,1.)),ac*.7);
  // a far line of ordinary cumulus along the horizon, nearly lost in haze
  float az=atan(d.x,-d.z)/6.28318;float hh=0.;{float t0=texture2D(uN,vec2(az*3.,.13)).r,t1=texture2D(uN,vec2(az*11.,.57)).g;hh=(max(t0-.4,0.)*.3+(t1-.45)*.06);}
@@ -36,9 +37,9 @@ void main(){vec3 d=normalize(vD);float y=max(d.y,0.),day=1.-uNight*.94;
  float cu=smoothstep(.0,.016,hh+(lump-.5)*.03-y)*smoothstep(.006,.016,y);
  float front=dot(normalize(d.xz),normalize(uSun.xz))*.5+.5; // 0 faces the sun-lit side
  vec3 cc=mix(uCd*1.4,mix(uCt,uHor,.35),clamp(.35+(lump-l2)*2.+y*7.-front*.5,0.,1.)*mix(1.,.6,uNight));
- c=mix(c,mix(hz(d),cc,.4+2.2*min(y,.1)),cu*.85);
+ c=mix(c,mix(hz(d),cc,.4+2.2*min(y,.1)),cu*.85*(1.-uWet));
  // sun or moon
- float cover=1.-clamp(cir*.55+ac*.85+cu,0.,.96);
+ float cover=1.-clamp(cir*.55+ac*.85+cu+uWet,0.,1.);
  float disc=smoothstep(.99985,.99993,dot(d,uSun));
  c+=mix(uGlow*(pow(s,1400.)*3.+disc*22.),vec3(.75,.82,1.)*(disc*2.2*(.7+.6*texture2D(uN,d.xy*9.).r)+pow(s,900.)*.12+pow(s,60.)*.022),step(.6,uNight))*cover;
  if(uNight>.6){

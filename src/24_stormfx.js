@@ -53,18 +53,19 @@ float shape(vec3 p){
  {vec3 o=(q-vec3(ax.x,1175.,ax.y))/vec3(350.,195.,350.);d=smin(d,(length(o)-1.)*200.,110.);}
  // forward flank: the broad raining mass downwind
  {float f=length((q.xz-vec2(500.,-385.))*vec2(1.,1.));f=smax(f-590.+90.*smoothstep(600.,1000.,y),405.+wv.y*70.-p.y,70.);d=smin(d,smax(f,y-1110.,120.),120.);}
- // flanking line: younger towers stepping down to the south
- for(int i=0;i<4;i++){float k=float(i),D=640.+k*265.,rr=205.-k*32.,tp=930.-k*130.;vec2 c=vec2(-.42,.91)*D+vec2(sin(k*2.6),cos(k*3.7))*46.;
-  float e=cap(q,vec3(c.x,380.,c.y),vec3(c.x+60.,tp-rr*.7,c.y-45.),rr*1.12,rr*.72);d=smin(d,smax(e,366.+k*6.-p.y,36.),60.);}
- {vec3 s=q;s.y=(s.y-440.)*1.5+440.;d=smin(d,smax(cap(s,vec3(-150.,440.,330.),vec3(-660.,440.,1300.),150.,50.)*.75,372.-p.y,30.),90.);}
+ // flanking line: a ridge of younger towers stepping down to the south
+ vec2 fd=vec2(-.42,.907);float fs=dot(q.xz,fd),fc=dot(q.xz,vec2(fd.y,-fd.x))+60.*sin(fs*.006);
+ float step_=fs+90.*sin(fs*.0195),fl=smax(abs(fc)-(215.-.085*fs),q.y-(1010.-.46*step_),70.);
+ fl=smax(fl,366.+.03*fs-p.y,36.);fl=smax(fl,max(fs-1430.,-fs),60.);d=smin(d,fl,80.);
+ float flank=smoothstep(540.,760.,fs);
  // boiling cauliflower on everything that is rising
  float b1=texture(uN3,(p+wv*160.)/1650.).b,b2=texture(uN3,p/820.+.21).b,b3=texture(uN3,p/440.+.4).r;
  float hv=smoothstep(430.,700.,p.y+max(r0-560.,0.)*.5)*(1.-.75*smoothstep(1130.,1230.,p.y));
- d-=hv*((b1-.66)*230.+(b2-.66)*120.+(b3-.62)*46.);
+ d-=hv*((b1-.66)*230.*(1.-.45*flank)+(b2-.66)*120.+(b3-.62)*46.);
  // anvil: spreads downwind, thins to a feathered edge
  {float a=dot(p.xz,SHEAR)-260.,b=dot(p.xz,vec2(.6,.8));float fib=texture(uN3,vec3(a/4200.,.3,b/1300.)).g-.5,fb2=texture(uN3,vec3(a/5200.,.6,b/520.)).g-.5;
-  float e=length(vec2(a/(a>0.?2350.:1120.),b/1480.))+fib*.5+fb2*.2;
-  float half_=mix(118.,16.,smoothstep(.15,1.05,e)),mid=mix(1160.,1222.,smoothstep(.0,1.,e));
+  float e=length(vec2(a/(a>0.?2350.:1120.),b/1480.))+fib*.3+fb2*.14;
+  float half_=mix(122.,38.,smoothstep(.1,1.,e)),mid=mix(1155.,1215.,smoothstep(.0,1.,e));
   float s=smax(abs(p.y-mid)-half_,(e-1.)*900.,60.);d=smin(d,s,150.);}
  // wall cloud hanging below the base, its tail reaching toward the rain, and two long inflow bands
  {float a=an0*2.+r0*.01;float wr=mix(120.,232.,smoothstep(262.,345.,p.y))+(texture(uN3,p/520.).g-.5)*110.;
@@ -109,16 +110,16 @@ float bump(vec3 p,float near){
   vec4 n=texture(uN3,vec3(rot(a)*p.xz/1000.,p.y/420.+Id));
   float pl=(p.y+n.g*120.+n.a*50.)/54.;pl=fract(pl);pl=smoothstep(0.,.62,pl)*smoothstep(1.,.8,pl); // lipped plates
   vec4 m=texture(uN3,vec3(rot(a*1.6)*p.xz/330.,p.y/210.+Id));
-  float w=near>.02?texture(uN3,vec3(rot(a*.8)*p.xz,p.y*1.6)/118.+Id).r-.62:0.;o+=lam*((n.g-.5)*95.+(m.g-.5)*42.*(.5+near)+w*22.*near+(pl-.5)*30.*smoothstep(372.,420.,p.y));}
+  float w=near>.02?texture(uN3,vec3(rot(a*.8)*p.xz,p.y*1.6)/118.+Id).r-.62:0.;o+=lam*(1.-.55*smoothstep(560.,900.,r))*((n.g-.5)*95.+(m.g-.5)*42.*(.5+near)+w*22.*near+(pl-.5)*30.*smoothstep(372.,420.,p.y));}
  if(con>.01){ // boiling convection, drifting upward
   vec3 q=vec3(rot(-uT*.02)*p.xz,p.y-uT*7.)/520.+Id;float n=texture(uN3,q).r;float f=near>.02?texture(uN3,q*3.7+.3).r:.62;
   o+=con*((n-.62)*120.+(f-.62)*34.*near);}
  if(ea>.01){ // anvil: combed ice on top, hanging pouches underneath
   float a=dot(p.xz,SHEAR),b=dot(p.xz,vec2(.6,.8));
-  float un=1.-smoothstep(1130.,1190.,p.y);
+  float un=1.-smoothstep(1130.,1190.,p.y),ed=smoothstep(.55,1.,length(vec2((a-260.)/(a>260.?2350.:1120.),b/1480.)));
   vec4 n=texture(uN3,vec3(a/2600.-uT*.004,p.y/700.,b/560.)+Id);
   float m=texture(uN3,vec3(p.x/640.,p.y/1500.+Id,p.z/640.)).b,patchy=smoothstep(.4,.6,n.a);
-  o+=ea*mix((n.g-.5)*150.,(m-.62)*105.*(.35+.65*patchy)+(n.g-.5)*40.,un);}
+  o+=ea*mix((n.g-.5)*mix(45.,150.,ed),(m-.62)*95.*(.35+.65*patchy)*(1.-.6*ed)+(n.g-.5)*mix(25.,110.,ed),un);}
  return o;}
 // distance to the condensation funnel; rel is the offset from its centre line, r its radius there
 float funnel(vec3 p,out vec2 rel,out float r,out float hh){
@@ -137,6 +138,7 @@ void main(){
  // farthest solid thing inside this large pixel
  vec2 h=.3/uRs.xy;float lim=max(max(far(uv+vec2(h.x,h.y)),far(uv+vec2(-h.x,h.y))),max(far(uv+vec2(h.x,-h.y)),far(uv-h)))*vl;
  vec3 dust=mix(uDust,vec3(dot(uDust,vec3(.3,.59,.11)))*vec3(1.12,1.,.86),.62)*.8;
+ vec3 sunD=mix(uSunC,vec3(dot(uSunC,vec3(.33))),.45);
  vec3 C=vec3(0.),sky=skyGrad(normalize(vec3(rd.x,max(rd.y,.0),rd.z)));float Tr=1.,front=1e5,M=0.,W=0.;
  float cs=dot(rd,uSun),day=1.-uNight;
  float ph=.86+.55*pow(max(cs,0.),6.)+.12*cs*cs; // brighter toward the sun, a little brighter with the sun behind us
@@ -179,7 +181,7 @@ void main(){
 #endif
      float dl=clamp(nl*.55+.42,0.,1.);dl*=dl*(3.-2.*dl)*.6+.4;
      float vis=v.g;
-     vec3 sun=uCt*1.3*vis*mix(dl,.75,ice*.6)*ph*mix(.42,1.,smoothstep(300.,640.,q.y));
+     vec3 sun=uCt*1.3*vis*mix(dl,.75,ice*.6)*ph*mix(.26,1.,smoothstep(290.,640.,q.y));
      float ao=mix(.55,1.1,clamp(b*.011+.5,0.,1.));
      vec3 amb=uCd*(.5+1.15*v.b)*ao+uSkyDn*.07*(1.-smoothstep(340.,560.,q.y))*(.6+.8*clamp(b*.012+.4,0.,1.));
      L+=ro_*(sun+amb);rh+=ro_;}
@@ -193,15 +195,15 @@ void main(){
      vec2 e=rel/max(r,3.);float sp=hh*5.-uT*X.y;
      float k=texture(uN3,vec3(rot(sp)*e*.3,hh*.8-uT*.03)+Id).g*.65+texture(uN3,vec3(rot(sp*1.35+1.)*e*.62,hh*2.3-uT*.06)+Id).g*.35;
      if(t<900.)k+=(texture(uN3,vec3(rot(sp*1.2)*e*1.7,hh*7.-uT*.12)+Id).r-.62)*.34*(1.-t/900.);
-     float s=d-(k-.5)*am*3.2;
+     float s=d-(k-.5)*am*2.4;
      ds=min(ds,max(s*(.5+.3*J),ft*(.7+.6*J)));
      if(s<0.){
-      float ro_=clamp(-s/(.12*r+1.2),0.,1.)*min(3.2/(r+3.),.22)*smoothstep(372.,345.,p.y)*O.z;
+      float ro_=clamp(-s/(.2*r+1.4),0.,1.)*min(3.6/(r+3.),.24)*smoothstep(372.,345.,p.y)*O.z;
       // light has to cross the funnel from the sun side
       float ch=-cs2+sqrt(max(cs2*cs2+r*r-dot(rel,rel),0.));float sl=exp(-ch/(r+1.)*1.35);
       vec3 cw=uCt*.8*mix(1.,.5,hh)*v.g*(sl*.95+.05)*(.4+1.4*(k-.2))*ph+uCd*(.45+1.1*k);
       float du=X.w*(1.-smoothstep(.02,.5,hh+(k-.5)*.5));
-      vec3 cd=dust*(uSkyUp*.5+uSunC*.22*v.g*(sl*.9+.1)*(.6+.8*k));
+      vec3 cd=dust*(uSkyUp*.5+sunD*.22*v.g*(sl*.9+.1)*(.6+.8*k));
       L+=ro_*mix(cw,cd,du*.85);rh+=ro_;}
     }else ds=min(ds,(d-am)*.8+1.);
     if(X.z>.01){
@@ -214,18 +216,19 @@ void main(){
       float a=gl/R1*1.1-uT*X.y*.45;
       vec3 z=vec3(rot(a)*g.xz/(R1*2.1),g.y/(H1*2.6)-uT*.07)+Id;
       float k=texture(uN3,z).r*.62+texture(uN3,z*2.9+.2).r*.38;
-      float s=dd-(k-.6)*amp*2.9;ds=min(ds,max(s*.6,(R1*.07+t*.003)*FINE*(.7+.6*J)));
-      if(s<0.){float ro_=clamp(-s/(amp*.55),0.,1.)*3.6/R1*X.z*mix(1.,.55,clamp(g.y/H1,0.,1.));
+      float s=dd-(k-.7)*amp*2.7;ds=min(ds,max(s*.6,(R1*.07+t*.003)*FINE*(.7+.6*J)));
+      if(s<0.){float ro_=clamp(-s/(amp*.9),0.,1.);ro_*=ro_*(3.-2.*ro_)*4.2/R1*X.z*mix(1.,.55,clamp(g.y/H1,0.,1.));
        float sl=clamp(.42+.5*dot(g.xz,uSun.xz)/R1+(k-.6)*2.4+.25*g.y/H1,.04,1.);sl*=sl*.6+.4;
-       L+=ro_*dust*(uSkyUp*(.12+.55*k)+uSunC*.3*sl*v.g);rh+=ro_;}
+       L+=ro_*dust*(uSkyUp*(.12+.55*k)+sunD*.3*sl*v.g);rh+=ro_;}
      }else ds=min(ds,(dd-amp*.8)*.8+1.);}
    }
    // --- rain core
    if(p.y<400.){
     vec2 g=q.xz-vec2(430.,-330.)-vec2(-.12,.05)*(340.-p.y);float gl=length(g)-300.;if(gl<240.)gl+=(texture(uN3,vec3(g/1300.,Id+p.y/9000.)).g-.5)*330.;
     if(gl<165.){ds=min(ds,46.*FINE+t*.01);
-     float st=texture(uN3,vec3(g/900.,p.y/4200.+uT*.045)+Id).a*.6+texture(uN3,vec3(g/210.,p.y/2600.+uT*.11)).g*.4;
-     float ro_=smoothstep(165.,-200.,gl+(st-.5)*420.)*.017*(.1+1.8*st)*Sg.w*smoothstep(400.,330.,p.y)*smoothstep(.35,.8,Sg.x);
+     // shafts of rain: broad ones and thin ones, drawn out along the fall
+     float st=texture(uN3,vec3(g/760.,p.y/5200.+uT*.03)+Id).a*.62+texture(uN3,vec3(g/170.,p.y/3000.+uT*.1)).g*.38;
+     float x=smoothstep(170.,-260.,gl+(st-.5)*560.),ro_=x*x*.013*(.25+1.5*st)*Sg.w*smoothstep(400.,330.,p.y)*smoothstep(.35,.8,Sg.x);
      vec3 rl=mix(uCd*(.5+.6*st),sky,.12)+uCt*.075*v.g*(.4+1.1*st)+bow*uCt*.2*v.g*day;
      L+=ro_*rl;rh+=ro_;}
     else ds=min(ds,(gl-150.)*sh+8.);}

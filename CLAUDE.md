@@ -24,6 +24,8 @@ python3 tools/shot.py shots/x.png near:0:1 cam:1:4     # scene screenshots, -h l
 python3 tools/play.py bot                              # an automatic player drives all four days
 python3 tools/play.py taps                             # every screen by touch at four sizes, then by keyboard
 python3 tools/handling.py dist tools/three.min.js      # how often a clumsy player leaves the road, per rig
+python3 tools/maps_test.py [data/data_map_x.js]        # hands off the wheel, dead ends, lakes and traffic on every map
+python3 tools/osm/test_convert.py                      # the OpenStreetMap converter, on made-up files
 ```
 `window.dryline` exposes the game for debugging. Setting `window.dryStop=true` before load stops the frame loop, so scenes can be stepped with `dryline.step(dt)` and `dryline.render()`.
 
@@ -33,7 +35,8 @@ python3 tools/handling.py dist tools/three.min.js      # how often a clumsy play
 | File | What it holds |
 |---|---|
 | 00_page.html | markup, CSS, HUD |
-| 10_core.js | road and terrain maths, chase days, shared uniforms `U`, shader library `COMMON`, `mat()`, `world()` |
+| 11_roads.js, 13_madeup.js | the map of the day: which roads exist, class, names, bends, crossings, the route search, creeks, lakes, rail, towns; the four invented maps |
+| 10_core.js | road and terrain formulas (`rz`, `rx`, `hgt`, `cross`, `roadAt`, `hw`, `isHi`), chase days, shared uniforms `U`, shader library `COMMON`, `mat()`, `world()` |
 | 12_light.js | `LOOK` (sky colours) and `LENS` (sun, exposure, film grade) per day, shadows, `Post` HDR pipeline |
 | 14_sky.js, 24_stormfx.js | sky dome; ray-marched supercell, tornado, debris and rain |
 | 16_land.js, 20_props.js | ground, roads, crops; farms, trees, poles, turbines |
@@ -54,6 +57,9 @@ python3 tools/handling.py dist tools/three.min.js      # how often a clumsy play
 - **Career** (48_career.js): star power = hype / 100 + money earned / 10. It sets the contract with Dot, opens places, and ranks the player against invented paid streamers with fixed ceilings. `geared()` applies upgrades to the chaser, `paycheck()` pays at the end of a show. Saved as `career` inside `dryline.v1`; browser only. Single chase never uses gear. `tools/career.py` simulates three skill levels and walks the screens.
 - **Rare moments** (`readFrame`): tornado coming down, touchdown, tornado with lightning, tornado with a rainbow (`rainbowIn`), twins.
 - **Quality**: `Q.tier` 2, 1, 0. Auto lowers it when frames run slow. The pause menu can pin it.
+
+- **Maps** (11_roads.js): a map is up to 64 by 64 sections of `S`=420 m (one real mile) and repeats. Each stretch between two crossings has a class (0 none, 1 dirt, 2 gravel, 3 paved, 4 highway) and a name; each crossing has a sideways offset and slope per road, up to 140 m. The shaders read the same numbers: `uRd` (3 texel fetches in `cellOf`) and `uFt` (`landAt`: distance to creek, rail and lake, and height added to the ground). Never assume that a road exists: use `Roads.cls(ax,k,t)`, `Roads.exit(i,j,dir)`, `Roads.ahead(road,x,z)`, `Roads.yaw`, `Roads.find` (A* that never enters a dead end), `Roads.gap(x,z)` (metres to water or rails), `Roads.near(list,x,z,R,fn)`. `isHi(k)` and `hw(k)` with a line number alone are vague; pass `(k,ax,t)` or use `roadAt(...).hi` and `.hw`. At a T or a bend the rig turns by itself, toward the guide's side unless the player steers; at a dead end it turns around.
+- **Real maps**: `tools/osm/README.md` explains the export and `tools/osm/convert.py`. A `data/data_map_*.js` file replaces the invented map of its day, and the OpenStreetMap credit then appears on the big radar and the pause screen. None is included yet.
 
 ## Known gaps, roughly in order of value
 1. Never measured on a real GPU or phone. Profile first on a laptop and a mid-range phone, at each tier. The cloud ray march, shadows and plants are the likely costs.
@@ -80,4 +86,4 @@ python3 tools/handling.py dist tools/three.min.js      # how often a clumsy play
 - Test: `tools/field_test.py [seed]`. Money: `tools/career.py` compares careers with and without field gear (keep it within 15%).
 
 ## Ideas waiting for a decision
-Real maps from OpenStreetMap (needs an .osm export or network access, and an on-screen credit), rival chasers on the road, crew hires with a voice, weather lessons, drones and probes.
+Real OpenStreetMap extracts for the four days (someone has to press Export, see tools/osm/README.md), diagonal roads as real curves, moving trains, rival chasers on the road, crew hires with a voice, weather lessons, drones and probes.

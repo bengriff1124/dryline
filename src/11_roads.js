@@ -119,7 +119,7 @@ const Roads=(()=>{
     const a=new T.DataTexture(d,nx,nz*3,T.RGBAFormat,T.FloatType);a.magFilter=a.minFilter=T.NearestFilter;a.needsUpdate=true;U.uRd.value=a;
     const b=new T.DataTexture(tex,N,N,T.RGBAFormat,T.HalfFloatType);b.magFilter=b.minFilter=T.LinearFilter;b.wrapS=b.wrapT=T.RepeatWrapping;b.needsUpdate=true;U.uFt.value=b;U.uMap.value.set(nx,nz,1/(nx*S),1/(nz*S));
     last=new Set();stations=null;
-    $('mapCred').innerHTML=M.src==='osm'?'Map: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, open data licence (ODbL)':'Map: made up for this game';return M}
+    $('mapCred').innerHTML=M.src==='osm'?'Map: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL)':'Map: made up for this game';return M}
   // a good place to start a chase: a paved stretch that goes on straight at both ends. way: 0 east, 1 west, 2 north, 3 south
   function start(way,run){const ax=way>1?1:0,l=[];for(let i=0;i<nz;i++)for(let j=0;j<nx;j++){const c=ax?CS[i*nx+j]:CE[i*nx+j],k=ax?j:i,q=ax?i:j;if(c<3||segCls(ax,k,q-1)<3||segCls(ax,k,q+1)<3)continue;if(gap(ax?rx(k,(q+.33)*S):(q+.33)*S,ax?(q+.33)*S:rz(k,(q+.33)*S))<30)continue;l.push([HS(i,j,c+91)+(c>3?0:1),k,q])}
     if(!l.length)return ax?start(0,run):{ax:'x',k:0,t:140};l.sort((a,b)=>a[0]-b[0]);const h=l.filter(o=>o[0]<1),u=h.length>5?h:l,o=u[w_(run*5+way,u.length)];return{ax:ax?'z':'x',k:o[1],t:(o[2]+.33)*S}}

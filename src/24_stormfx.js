@@ -150,7 +150,7 @@ void main(){
   // the stretch of the ray worth looking at
   vec2 A=both(both(slab(ro.x,rd.x,-1650.*sh,2650.*sh),slab(ro.z,rd.z,-2350.*sh,2000.*sh)),slab(ro.y,rd.y,236.,top));
   vec2 lo=slab(ro.y,rd.y,-30.,372.);
-  vec2 B=both(cylI(ro.xz-vec2(430.,-330.)*sh,rd.xz,600.*sh),lo);
+  vec2 B=both(cylI(ro.xz-vec2(360.,-296.)*sh,rd.xz,660.*sh),lo);
   float RD=(F.x+9.)*1.45+34.,HD=(F.x+9.)*1.1+40.;
   vec2 E=vec2(1e6,-1e6),Eb=E;if(tw){E=both(cylI(ro.xz-O.xy*.5,rd.xz,F.y*1.4+length(O.xy)*.5+O.w+12.),lo);if(X.z>.01)Eb=both(cylI(ro.xz-O.xy,rd.xz,RD*2.2+20.),slab(ro.y,rd.y,-30.,X.x+HD*2.));}
   float t0=1e6,t1=-1e6;if(A.y>max(A.x,0.)){t0=min(t0,A.x);t1=max(t1,A.y);}if(B.y>max(B.x,0.)){t0=min(t0,B.x);t1=max(t1,B.y);}if(E.y>max(E.x,0.)){t0=min(t0,E.x);t1=max(t1,E.y);}if(Eb.y>max(Eb.x,0.)){t0=min(t0,Eb.x);t1=max(t1,Eb.y);}
@@ -222,17 +222,17 @@ void main(){
    }
    // --- rain core
    if(p.y<400.){
-    vec2 g=q.xz-vec2(430.,-330.)-vec2(-.12,.05)*(340.-p.y);float gl=length(g)-300.;if(gl<240.)gl+=(texture(uN3,vec3(g/1300.,Id+p.y/9000.)).g-.5)*330.;
+    vec2 g=q.xz-vec2(430.,-330.)-vec2(-.42,.2)*(340.-p.y);float gl=length(g)-300.;if(gl<240.)gl+=(texture(uN3,vec3(g/1300.,Id+p.y/9000.)).g-.5)*330.;
     if(gl<165.){ds=min(ds,46.*FINE+t*.01);
      // shafts of rain: broad ones and thin ones, drawn out along the fall
      float st=texture(uN3,vec3(g/760.,p.y/5200.+uT*.03)+Id).a*.62+texture(uN3,vec3(g/170.,p.y/3000.+uT*.1)).g*.38;
-     float x=smoothstep(170.,-260.,gl+(st-.5)*560.),ro_=x*x*.013*(.25+1.5*st)*Sg.w*smoothstep(400.,330.,p.y)*smoothstep(.35,.8,Sg.x)*smoothstep(165.,40.,gl);
+     float x=smoothstep(170.,-260.,gl+(st-.5)*560.),ro_=(x*x*.013+x*.0016)*(.25+1.5*st)*Sg.w*smoothstep(400.,330.,p.y)*smoothstep(.35,.8,Sg.x)*smoothstep(165.,40.,gl);
      vec3 rl=mix(uCd*(.5+.6*st),sky,.12)+uCt*.075*v.g*(.4+1.1*st)+bow*uCt*.11*v.g*day;
      L+=ro_*rl;rh+=ro_;}
     else ds=min(ds,(gl-150.)*sh+8.);}
    // --- add up
    if(rh>1e-5){
-    vec3 a=p-Gl.xyz;L+=rh*vec3(.74,.77,1.)*Gl.w*(1.25*exp(-dot(a,a)*1.5e-5)+.42*exp(-dot(a,a)*2.6e-6)+.05*exp(-dot(a,a)*5e-7))*(1.5-v.b)*glow;
+    vec3 a=p-Gl.xyz;L+=rh*vec3(.74,.77,1.)*Gl.w*(1.25*exp(-dot(a,a)*1.5e-5)+.32*exp(-dot(a,a)*2.6e-6)+.05*exp(-dot(a,a)*5e-7))*(1.5-v.b)*glow;
     float k=exp(-rh*ds),o=Tr*(1.-k);c+=o*L/rh;m+=o*t;w+=o;Tr*=k;if(Tr<.94&&front>9e4)front=t;}
    t+=ds;}
   if(w>1e-4){float tm=m/w,f=airA(tm,max(rd.y,.05));c=mix(c,sky*w,f);C+=c;M+=m;W+=w;}
@@ -336,5 +336,5 @@ function drawStorms(){
     // lightning inside the cloud: the shared flash if it belongs to this storm, else a faint flicker of its own
     const f=U.uFl.value,own=f.w>.03&&Math.hypot(f.x-q.x,f.z-q.z)<900;
     S0.gt-=dt;S0.gl*=Math.exp(-dt*6);if(S0.gt<0){S0.gt=rnd(.5,3.4)/(1+U.uNight.value);S0.gl=calm?.15:rnd(.25,.8);S0.gp.set(rnd(-200,620),rnd(480,1080),rnd(-520,200))}
-    if(own)u.uGl.value[i].set(f.x-q.x,Math.max(f.y,430),f.z-q.z,f.w*1.25);else u.uGl.value[i].set(S0.gp.x,S0.gp.y,S0.gp.z,g>.4?S0.gl*mix(.35,1,U.uNight.value):0)}
+    if(own)u.uGl.value[i].set(f.x-q.x,Math.max(f.y,430),f.z-q.z,f.w*1.05);else u.uGl.value[i].set(S0.gp.x,S0.gp.y,S0.gp.z,g>.4?S0.gl*mix(.35,1,U.uNight.value):0)}
 }

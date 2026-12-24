@@ -225,8 +225,10 @@ if(!noGL){
   $('bCam').addEventListener('pointerdown',e=>{e.preventDefault();openCam()});tap('bCam',e=>{if(e.detail===0)openCam()});
   $('bVid').addEventListener('pointerdown',e=>{e.preventDefault();rollClip()});$('recX').addEventListener('pointerdown',e=>{e.preventDefault();if(Media.rec&&Media.rec.t>.4)cutClip()});
   const hold=(id,k)=>{const b=$(id),up=e=>{if(e.pointerId!==own)return;own=null;inp[k]=0;b.classList.remove('dn')};let own=null;addEventListener('blur',()=>{own=null;b.classList.remove('dn')});b.addEventListener('pointerdown',e=>{e.preventDefault();if(own!==null)return;own=e.pointerId;b.setPointerCapture(e.pointerId);if(k==='drift')brakeDown(e.timeStamp);else inp[k]=1;b.classList.add('dn')});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,up)};hold('bDrift','drift');hold('bGo','go');$('bGo').addEventListener('pointerdown',()=>setPark(0));
-  const pad=$('pad');let pid=null,px0=0;const pm=e=>{const v=cl((e.clientX-px0)/(pad.clientWidth*.3),-1,1);inp.ana=Math.abs(v)<.1?0:v;padDot(v);pad.setAttribute('aria-valuenow',v.toFixed(1))};
-  pad.addEventListener('pointerdown',e=>{e.preventDefault();if(pid!==null)return;const r=pad.getBoundingClientRect(),mid=r.left+r.width/2;px0=Math.abs(e.clientX-mid)<r.width*.27?e.clientX:mid; /* a thumb that lands near the middle means straight on */pid=e.pointerId;pad.setPointerCapture(pid);pm(e)});pad.addEventListener('pointermove',e=>{if(e.pointerId===pid)pm(e)});for(const n of['pointerup','pointercancel'])pad.addEventListener(n,e=>{if(e.pointerId===pid){pid=null;inp.ana=0;padDot(0)}});
+  const pad=$('pad');let pid=null,px0=0;
+  const resetPad=()=>{pid=null;inp.ana=0;padDot(0);pad.setAttribute('aria-valuenow','0')};
+  const pm=e=>{const v=cl((e.clientX-px0)/(pad.clientWidth*.3),-1,1);inp.ana=Math.abs(v)<.1?0:v;padDot(v);pad.setAttribute('aria-valuenow',v.toFixed(1))};
+  pad.addEventListener('pointerdown',e=>{e.preventDefault();if(pid!==null)return;const r=pad.getBoundingClientRect(),mid=r.left+r.width/2;px0=Math.abs(e.clientX-mid)<r.width*.27?e.clientX:mid; /* a thumb that lands near the middle means straight on */pid=e.pointerId;pad.setPointerCapture(pid);pm(e)});pad.addEventListener('pointermove',e=>{if(e.pointerId===pid)pm(e)});for(const n of['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(n,e=>{if(e.pointerId===pid)resetPad()});
   // viewfinder: drag to aim, pinch or slide to zoom
   // One finger, the mouse or a trackpad swipe aims and never zooms. Zoom needs a clear pinch, the lens ring, a wheel or + and -.
   const pts=new Map(),cv=$('cam');let pd=0,pinch=0;const setZoom=z=>{K.zoom=cl(z);$('zoom').value=K.zoom*100},aim=(dx,dy)=>{const s=cam.fov/57.3/H;K.ox=cl(K.ox-dx*s,-3.1,3.1);K.oy=cl(K.oy+dy*s,-.8,.8)};
@@ -234,7 +236,7 @@ if(!noGL){
   cv.addEventListener('pointerdown',e=>{if(e.target.closest('button,input')||pts.size>1)return;if($('zoom')===document.activeElement)$('zoom').blur();cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);pinch=0;if(pts.size===2)pd=gap()});
   cv.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;
     if(pts.size===2){const d=gap();if(!pinch&&Math.abs(d-pd)>Math.max(36,pd*.16)){pinch=1;pd=d}if(pinch){setZoom(K.zoom+(d-pd)*.0032);pd=d}else aim(dx/2,dy/2)}else if(pts.size===1)aim(dx,dy)});
-  for(const n of['pointerup','pointercancel'])cv.addEventListener(n,e=>{pts.delete(e.pointerId);pinch=0});
+  for(const n of['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(n,e=>{if(pts.delete(e.pointerId))pinch=0});
   $('zoom').addEventListener('input',e=>{K.zoom=e.target.value/100});$('zoom').addEventListener('pointerup',e=>e.target.blur());
   let swipe=0;cv.addEventListener('wheel',e=>{e.preventDefault();const n=e.timeStamp;if(e.ctrlKey)return setZoom(K.zoom-e.deltaY*.006);if(e.deltaMode===0&&(e.deltaX||e.deltaY%1||Math.abs(e.deltaY)<40))swipe=n+400;if(n<swipe){swipe=n+400;aim(-e.deltaX,-e.deltaY)}else setZoom(K.zoom-Math.sign(e.deltaY)*.05)},{passive:false});
   const KEY={ArrowLeft:'l',a:'l',ArrowRight:'r',d:'r',' ':'drift',ArrowDown:'drift',s:'drift',ArrowUp:'go',w:'go'};
@@ -242,7 +244,7 @@ if(!noGL){
     else if(m==='cam'){if(k.startsWith('Arrow')){e.preventDefault();$('zoom').blur()}const s=cam.fov/57.3*.05;if(k==='ArrowLeft')K.ox-=s;else if(k==='ArrowRight')K.ox+=s;else if(k==='ArrowUp')K.oy+=s;else if(k==='ArrowDown')K.oy-=s;else if(k==='+'||k==='=')setZoom(K.zoom+.05);else if(k==='-')setZoom(K.zoom-.05);else if((k===' '||k==='c')&&!e.repeat){e.preventDefault();snap()}else if(k==='Escape')closeCam()}
     else if(m==='air'&&!e.repeat)endAir();else if(m==='radar'&&(k==='r'||k==='Escape'))closeRadar();else if(m==='pause'&&(k==='p'||k==='Escape'))park(false);else if(m==='garage'){if(e.target.id!=='gPlate')garageKey(k,e)}else if(m==='crew'){if(k==='ArrowLeft')turn(-1);if(k==='ArrowRight')turn(1)}});
   addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(KEY[k])inp[KEY[k]]=0});
-  addEventListener('blur',()=>{for(const k in inp)inp[k]=0;pid=null;padDot(0)});addEventListener('contextmenu',e=>e.preventDefault());
+  addEventListener('blur',()=>{for(const k in inp)inp[k]=0;resetPad();pts.clear();pinch=0});addEventListener('contextmenu',e=>e.preventDefault());
   document.addEventListener('visibilitychange',()=>{if(document.hidden){park(true);Snd.pause()}else if(G.on&&G.mode!=='pause'||!G.on&&K.t>1)Snd.init()});
   let rzT=0;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{resize();if(G.mode==='days')drawMap()},W===innerWidth?160:0)});document.fonts&&document.fonts.ready.then(()=>{K.ring=-1;if(G.mode==='days')drawMap()});
   $('dotF').innerHTML=DOT;

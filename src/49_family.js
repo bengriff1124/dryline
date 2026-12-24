@@ -38,7 +38,7 @@ const Family=(()=>{
       keep();paint();if(P.cur&&state==='live'&&!seen[P.cur]){isDirty=true;push()}},()=>{clearTimeout(slow);state='off';paint()})}
   const paint=()=>{chip();if(G.mode==='fam')board();if(G.mode==='who')people()};
   const chip=()=>{const p=cur();$('bWho').textContent=p?'Player: '+p.n:'Log in'};
-  function goWho(b){back=b||'title';G.mode='who';show('who');$('whoN').value='';people()}
+  function goWho(b){back=b||'title';G.mode='who';show('who');$('whoN').value='';$('mvN').value='';$('mvX').textContent='';sure='';people()}
   function people(){$('whoL').innerHTML=Object.entries(P.list).map(([id,p])=>`<button class="sign" data-id="${esc(id)}" aria-pressed="${id===P.cur}"><em>${esc(p.n[0].toUpperCase())}</em><span>${esc(p.n)}</span><small>${id===P.cur?'Playing now':total(p)?total(p).toLocaleString('en-US')+' hype':'New'}</small></button>`).join('');$('whoOut').hidden=!P.cur;$('whoH2').textContent=Object.keys(P.list).length?'Who’s playing?':'What’s your name?'}
   function goBoard(b){back=b||'title';G.mode='fam';show('fam');$('fam').scrollTop=0;board()}
   function board(){const t=tab,L=rows(t),un=t===5?'star power':'hype';for(const b of $('famT').children)b.setAttribute('aria-selected',+b.dataset.t===t);
@@ -52,6 +52,14 @@ const Family=(()=>{
   function useCode(t){const m=/DRY\s+([^~]{1,20}(?:~\d{1,6}){4}~\d{1,7})~([a-z0-9]+)/.exec(t||'');if(!m||sum(m[1])!==m[2])return 'That code does not look right. Copy the whole line, starting with DRY.';
     const q=m[1].split('~'),n=clean(q[0]);if(!n)return 'That code has no name in it.';const f=Object.entries(P.list).find(([,p])=>p.n.toLowerCase()===n.toLowerCase()),id=f?f[0]:'p'+Math.random().toString(36).slice(2,11);mix(id,{n,best:q.slice(1,5),star:q[5]});keep();
     if(db&&state!=='read')(async()=>{try{const r=db.doc('players/'+id),s=await r.get();if(s.exists)mix(id,s.data());const p=P.list[id];await r.set({n:p.n,best:p.best,star:p.star||0,t:Date.now()})}catch(e){}})();board();return n+' is on the board.'}
+  // all progress as one long text, to carry it to another phone or browser, or to keep as a backup
+  const pack=()=>{save();const p=cur(),j=JSON.stringify({n:p?p.n:'',best:p?p.best:[],star:p?p.star:0,s:SAVE});return 'DRYSAVE '+btoa(String.fromCharCode(...new TextEncoder().encode(j)))+'~'+sum(j)};
+  let sure='';function unpack(t){const bad='That code does not look right. Copy all of it, starting with DRYSAVE.',m=/DRYSAVE\s+([A-Za-z0-9+/=\s]+)~([a-z0-9]+)/.exec(t||'');let o;if(!m)return bad;
+    try{const j=new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/\s/g,'')),c=>c.charCodeAt(0)));if(sum(j)!==m[2])return bad;o=wash(JSON.parse(j))}catch(e){return bad}
+    if(!o||!o.s||typeof o.s!=='object'||Array.isArray(o.s))return bad;
+    const n=clean(o.n),f=n&&Object.entries(P.list).find(([,p])=>p.n.toLowerCase()===n.toLowerCase()),id=n?f?f[0]:'p'+Math.random().toString(36).slice(2,11):P.cur,old=id===P.cur?SAVE:local(id);
+    if(old&&(old.hype||old.career)&&sure!==m[0]){sure=m[0];return `This replaces the progress ${id?P.list[id].n+' has':'you have'} on this device. Tap Load again to do it.`}
+    sure='';if(id!==P.cur){save();push()}if(n)mix(id,{n,best:o.best,star:o.star});P.cur=id;keep();load(o.s);save();push();chip();people();$('mvN').value='';return 'Done. Your progress is on this device.'}
   Mods.html(`<style>
 #title footer .fam{width:100%;min-height:48px;font-size:16px;padding:8px 6px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #title footer #bWho{grid-column:1}#title footer #bFam{grid-column:2}
@@ -64,12 +72,15 @@ const Family=(()=>{
 #famT{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}#famT button{font:inherit;font-weight:800;font-size:15px;min-height:46px;border-radius:9px;background:#0c0f10;color:#d9dcd4;box-shadow:inset 0 0 0 1px #ffffff2e;padding:4px 2px 1px}@media (max-width:380px){#famT{gap:4px}#famT button{font-size:13px;white-space:nowrap;padding:4px 0 1px}}#famT [aria-selected=true]{background:var(--yel);color:var(--ink)}
 #famU{font-weight:700;margin:0}#famL{display:grid;gap:7px}#famL div{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;background:#0c0f10;border-radius:10px;padding:9px 16px 7px 10px;font-size:20px;font-weight:800;box-shadow:inset 0 0 0 1px #ffffff1c}
 #famL .me{box-shadow:inset 0 0 0 2px var(--yel)}#famL em{font-style:normal;display:grid;place-items:center;height:36px;width:36px;border-radius:50%;background:#39424a;padding-top:3px;font-size:18px}#famL .r1{background:#e9b52b;color:#1b1f20}#famL .r2{background:#c3cad0;color:#1b1f20}#famL .r3{background:#b87a45;color:#1b1f20}#famL p{margin:10px 0}
-#famS,#famX,#whoS,#whoP{font-size:15px;margin:0;color:#d5d8cf}#famX{color:#ffd76a;font-weight:700;min-height:20px;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
+#famS,#famX,#whoS,#whoP,#mvP,#mvX{font-size:15px;margin:0;color:#d5d8cf}#famX,#mvX{color:#ffd76a;font-weight:700;min-height:20px;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
+#mvH{margin:10px 0 0;font-size:20px}
 #endFam{min-height:48px;font-size:16px}
 </style>
 <section id="who" class="scr"><div class="bar2"><h2 id="whoH2"></h2><button class="alt" id="whoB">Back</button></div><div id="whoL"></div>
 <form class="famF" id="whoF"><input id="whoN" type="text" maxlength="12" autocomplete="off" spellcheck="false" placeholder="New player" aria-label="New player’s first name or nickname"><button class="alt" type="submit">Add</button></form><p id="whoS" role="status"></p>
-<p id="whoP">Use a first name or nickname. There is no password, so anyone in the family can pick any player.</p><button class="alt" id="whoOut">Log out</button></section>
+<p id="whoP">Use a first name or nickname. There is no password, so anyone in the family can pick any player.</p><button class="alt" id="whoOut">Log out</button>
+<h3 id="mvH">Move or back up progress</h3><p id="mvP">Copy your progress here, then paste it into Dryline on the other phone or browser. Keep the text somewhere safe as a backup.</p><button class="alt" id="mvC">Copy my progress</button>
+<form class="famF" id="mvF"><input id="mvN" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste progress" aria-label="Paste progress"><button class="alt" type="submit">Load</button></form><p id="mvX" role="status"></p></section>
 <section id="fam" class="scr"><div class="bar2"><h2>Family board</h2><button class="alt" id="famB">Back</button></div><div id="famT" role="tablist">${['All','Day 1','Day 2','Day 3','Day 4','Star'].map((n,i)=>`<button role="tab" data-t="${i}">${n}</button>`).join('')}</div><p id="famU"></p><div id="famL"></div><p id="famS" role="status"></p>
 <button class="alt" id="famC">Copy my score code</button><form class="famF" id="famF"><input id="famN" type="text" autocomplete="off" spellcheck="false" placeholder="Paste a score code" aria-label="Paste a score code"><button class="alt" type="submit">Add</button></form><p id="famX" role="status"></p></section>`);
   Mods.add({
@@ -79,8 +90,10 @@ const Family=(()=>{
       $('whoL').addEventListener('click',e=>{const b=e.target.closest('button');if(b)login(b.dataset.id)});$('whoF').addEventListener('submit',e=>{e.preventDefault();$('whoN').blur();add($('whoN').value)});
       $('famT').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tab=+b.dataset.t;board();Snd.tick2()}});$('famF').addEventListener('submit',e=>{e.preventDefault();$('famN').blur();const m=useCode($('famN').value);$('famX').textContent=m;$('famN').value=''});
       tap('famC',async()=>{const c=code();try{await navigator.clipboard.writeText(c);$('famX').textContent='Copied. Now send it.'}catch(e){$('famX').textContent=c}});
+      tap('mvC',async()=>{const c=pack();try{await navigator.clipboard.writeText(c);$('mvX').textContent='Copied. Paste it on the other device.'}catch(e){$('mvN').value=c;$('mvN').focus();$('mvN').select();$('mvX').textContent='Copy the text in the box.'}});
+      $('mvF').addEventListener('submit',e=>{e.preventDefault();$('mvN').blur();$('mvX').textContent=unpack($('mvN').value)});
       chip();connect();setInterval(()=>{if(isDirty&&G.mode!=='drive'&&G.mode!=='cam')push()},20000);document.addEventListener('visibilitychange',()=>{if(document.hidden)push()})},
     ended(){last={d:G.day,h:Math.round(G.hype)};post();endChip()},key(k,e,m){if((m==='who'||m==='fam')&&k==='Escape'){$(m==='who'?'whoB':'famB').click();return true}return false}});
   const endChip=()=>{const i=rows(1+G.day).findIndex(([id])=>id===P.cur);$('endFam').textContent=!P.cur?'Put this score on the family board':i<0?'Family board':`${cur().n} is ${['1st','2nd','3rd'][i]||i+1+'th'} in the family`};
   const again=()=>{G.mode='end';show('end');endChip()};
-  return{chip,dirty(){isDirty=true},login,add,logout,useCode,code,goBoard,goWho,push,get state(){return state},get db(){return db}}})();
+  return{chip,dirty(){isDirty=true},login,add,logout,useCode,code,pack,unpack,goBoard,goWho,push,get state(){return state},get db(){return db}}})();

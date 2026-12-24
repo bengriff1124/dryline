@@ -35,7 +35,7 @@ with sync_playwright() as p:
     g.wait_for_function("window.dryline&&navigator.serviceWorker.controller");g.wait_for_timeout(1500);g.mouse.click(5,5);newer('Three');g.evaluate(BACK);g.wait_for_function("!!document.getElementById('newV')");g.evaluate("document.dispatchEvent(new Event('visibilitychange'))");g.wait_for_function("document.title.startsWith('Three')");ok('or it switches when the game comes back on the title',True)
     # progress from one browser to another
     g.evaluate("()=>{dryline.SAVE.hype=5000;dryline.Career.s.cash=777;dryline.Family.add('Zoë')}");g.wait_for_timeout(300);code=g.evaluate("dryline.Family.pack()");print('     code length',len(code))
-    c2,h=dev(320,568);h.wait_for_function("window.dryline");h.wait_for_timeout(500);h.tap('#bWho');h.fill('#mvN',code);h.tap('#mvF button');h.wait_for_timeout(300)
+    c2,h=dev(320,568);h.wait_for_function("window.dryline");h.wait_for_timeout(500);h.tap('#bWho');h.tap('#grown summary');h.fill('#mvN',code);h.tap('#mvF button');h.wait_for_timeout(300)
     ok('progress moves',h.evaluate("[dryline.SAVE.hype,dryline.SAVE.career.cash]")==[5000,777],h.inner_text('#mvX'));ok('with its player','Zoë' in h.inner_text('#whoL'))
     if OUT:h.screenshot(path=OUT+'/move.png')
     h.evaluate("dryline.SAVE.hype=9000");m=h.evaluate("c=>dryline.Family.unpack(c)",code);ok('asks before replacing','replaces' in m and h.evaluate("dryline.SAVE.hype")==9000,m)

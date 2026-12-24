@@ -5,7 +5,7 @@ const nodes={},local=new Map();
 let id='mudcat',approve=true;
 const ctx={
   TextEncoder,TextDecoder,atob,btoa,
-  $:name=>nodes[name]??={},Mods:{html(){},add(){}},Snd:{tick2(){}},
+  $:name=>nodes[name]??={children:[],textContent:""},Mods:{html(){},add(){}},Snd:{tick2(){}},
   SAVE:{},G:{},Career:{},CREW:[{},{}],PLAYERS:{cur:'',list:{}},
   RigKit:{looks:{mudcat:{},hopper:{}},stock:()=>({plate:'',c:'#ffffff',fin:'gloss'}),dress(){}},
   crew:()=>({id}),confirm:()=>approve,

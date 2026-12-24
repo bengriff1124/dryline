@@ -14,8 +14,8 @@ Optional, manual backups for adult-managed accounts on the public site. Local sa
 Scores and careers shared by themselves between devices that hold the family code. No accounts for children: a nickname, scores and game progress are all that is stored.
 
 1. Run supabase/migrations/202612240002_dryline_family.sql once in the Supabase SQL editor.
-2. In the game: Family board, "Grown-ups: set up the family", sign in, "Get family link". That device joins, and the link is copied.
-3. Everyone else opens the link once, or types the 12-letter code on the family board. A game installed on an iPhone or iPad home screen keeps its own storage, so type the code there.
+2. In the game: "Log in", "Grown-ups: setup and backups", sign in, "Get family link". That device joins, and the link is copied.
+3. Everyone else opens the link once, or types the 12-letter code under "Have a family code?" on the Family screen. A game installed on an iPhone or iPad home screen keeps its own storage, so type the code there.
 4. Anyone with the link can see the nicknames and change that family's scores. If it gets out, run `update public.dryline_families set code = '<12 new letters and numbers>' where owner = '<the adult's user id>';` The old code stops working at once, and each device joins again with the new one.
 
 How it works: devices only call `dryline_family_board` and `dryline_family_put`; the tables are closed to everyone. Each career has a revision number. A device sends its copy with the number it started from, and a copy built on an old one is refused and gets the newest back. If both changed, the career with more hype wins. Careers are never swapped during a chase. Code: `src/49_family.js`. Test: `tools/family_sync_test.cjs` (real SQL in PGlite, several browsers).

@@ -2,10 +2,10 @@
 // ===== Light and lens: day looks, sun, shadows, reflections, HDR develop =====
 // One entry per chase day. Colours are sRGB hex. sunC and sky strengths are in scene units where 1.0 lights white paper to 1.0.
 const LOOK=[
- {top:'#3a5f86',mid:'#8fa9b8',hor:'#e6c79a',glow:'#ffc678',sky:1.0,sun:'#ffd9a8',sunI:3.2,up:'#a9bed4',upI:.62,dn:'#8a7450',dnI:.34,cd:'#4a5661',ct:'#fff0d8',expo:.82},
- {top:'#38345e',mid:'#9a6480',hor:'#f0965c',glow:'#ff8a46',sky:1.0,sun:'#ffab74',sunI:2.6,up:'#a48bb0',upI:.55,dn:'#8a5540',dnI:.3,cd:'#40384f',ct:'#ffb48c',expo:.9},
- {top:'#2b4f50',mid:'#6a9484',hor:'#cdd6b0',glow:'#e8e6b4',sky:.95,sun:'#fff0c8',sunI:2.2,up:'#9fbfb0',upI:.62,dn:'#6c7a4c',dnI:.32,cd:'#33463f',ct:'#d4e2cc',expo:.9},
- {top:'#070b1a',mid:'#121a30',hor:'#2c3450',glow:'#3c3a58',sky:.5,sun:'#9fb2e0',sunI:.12,up:'#4a5a88',upI:.1,dn:'#2c2c30',dnI:.04,cd:'#0c1018',ct:'#38425e',expo:1.5}
+ {top:'#4a79b0',mid:'#a2bcd2',hor:'#ddcdb4',glow:'#ffd090',sky:1.05,sun:'#ffd9a8',sunI:3.2,up:'#a9bed4',upI:.62,dn:'#8a7450',dnI:.34,cd:'#46525f',ct:'#ffe4bd',expo:.82},
+ {top:'#526a98',mid:'#b9a6b0',hor:'#e6b088',glow:'#ff9c50',sky:1.0,sun:'#ffab74',sunI:2.6,up:'#a48bb0',upI:.55,dn:'#8a5540',dnI:.3,cd:'#474759',ct:'#ffc08c',expo:.9},
+ {top:'#4f7d9c',mid:'#a5bfc6',hor:'#d6d8c8',glow:'#ffeec0',sky:1.0,sun:'#fff0c8',sunI:2.2,up:'#9fbfb0',upI:.62,dn:'#6c7a4c',dnI:.32,cd:'#3b4d4c',ct:'#fdf0d6',expo:.9},
+ {top:'#1b2846',mid:'#2c3c5e',hor:'#4c5772',glow:'#5a5f78',sky:.9,sun:'#9fb2e0',sunI:.12,up:'#4a5a88',upI:.1,dn:'#2c2c30',dnI:.04,cd:'#171d2a',ct:'#5a688c',expo:1.5}
 ];
 const sunL=new T.DirectionalLight(0xffffff,3);sunL.layers.enableAll();sunL.castShadow=true;sunL.shadow.mapSize.set(2048,2048);sunL.shadow.bias=-.0006;sunL.shadow.normalBias=.03;
 {const c=sunL.shadow.camera;c.left=c.bottom=-70;c.right=c.top=70;c.near=1;c.far=420;c.updateProjectionMatrix()}

@@ -22,16 +22,16 @@ void main(){vec3 d=normalize(vD);float y=max(d.y,0.),day=1.-uNight*.94;
  vec2 wp=vec2(texture2D(uN,w*.021+.4).r,texture2D(uN,w*.021+.9).g)-.5;
  vec2 e=vec2(w.x*.022,w.y*.092)+wp*vec2(.05,.2)+uT*vec2(.00012,0.);
  float ci=fb(e),pa=texture2D(uN,w*.011+.15).r;
- float cir=smoothstep(.47,.86,ci+(pa-.5)*.75)*smoothstep(.02,.2,y);
+ float cir=smoothstep(.36,.8,ci+(pa-.5)*.8)*smoothstep(.01,.16,y);
  c=mix(c,mix(g*1.12,lit,.62),cir*.72);
  // a patchy deck of small cells, thick enough to have a shaded side
  vec2 m=w*.075+wp*.12+uT*.0002;float sh=.013;vec2 sd=normalize(vec2(uSun.x*.8-uSun.z*.6,uSun.x*.6+uSun.z*.8));
  float a0=texture2D(uN,m*2.1).a*.5+fb(m)*.62,a1=texture2D(uN,(m+sd*sh)*2.1).a*.5+fb(m+sd*sh)*.62;
- float pm=smoothstep(.5,.72,texture2D(uN,w*.017+.6).g+.12*wp.x);
+ float pm=smoothstep(.44,.7,texture2D(uN,w*.017+.6).g+.12*wp.x);
  float ac=smoothstep(.42,.72,a0)*pm*smoothstep(.03,.16,y);
  c=mix(c,mix(mix(uCd*1.5,g,.55),lit*1.02,clamp(.45+(a0-a1)*3.2,0.,1.)),ac*.7);
  // a far line of ordinary cumulus along the horizon, nearly lost in haze
- float az=atan(d.x,-d.z)/6.28318;float hh=0.;{float t0=texture2D(uN,vec2(az*3.,.13)).r,t1=texture2D(uN,vec2(az*11.,.57)).g;hh=(max(t0-.42,0.)*.26+(t1-.5)*.03);}
+ float az=atan(d.x,-d.z)/6.28318;float hh=0.;{float t0=texture2D(uN,vec2(az*3.,.13)).r,t1=texture2D(uN,vec2(az*11.,.57)).g;hh=(max(t0-.4,0.)*.3+(t1-.45)*.06);}
  float lump=texture2D(uN,vec2(az*26.,y*5.)).b;float l2=texture2D(uN,vec2(az*26.+.012,y*5.+.05)).b;
  float cu=smoothstep(.0,.016,hh+(lump-.5)*.03-y)*smoothstep(.006,.016,y);
  float front=dot(normalize(d.xz),normalize(uSun.xz))*.5+.5; // 0 faces the sun-lit side

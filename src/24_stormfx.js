@@ -104,11 +104,11 @@ float bump(vec3 p,float near){
  float ea=smoothstep(1010.,1120.,p.y)*smoothstep(420.,760.,length(p.xz-SHEAR*150.));
  float con=(1.-lam)*(1.-ea);
  if(lam>.01){ // smooth rotating base and mid-level: spiral streaks and stacked plates
-  float a=1.7*log(r*.004+.35)-uT*.05*mix(1.5,1.,smoothstep(120.,330.,r))*0.-uT*.05;
+  float a=1.15*log(r*.004+.35)-uT*.05;
   vec4 n=texture(uN3,vec3(rot(a)*p.xz/1000.,p.y/420.+Id));
   float pl=(p.y+n.g*120.+n.a*50.)/54.;pl=fract(pl);pl=smoothstep(0.,.62,pl)*smoothstep(1.,.8,pl); // lipped plates
   vec4 m=texture(uN3,vec3(rot(a*1.6)*p.xz/330.,p.y/210.+Id));
-  o+=lam*((n.g-.5)*95.+(m.g-.5)*30.*(.5+near)+(pl-.5)*30.*smoothstep(372.,420.,p.y));}
+  float w=near>.02?texture(uN3,vec3(rot(a*.8)*p.xz,p.y*1.6)/118.+Id).r-.62:0.;o+=lam*((n.g-.5)*95.+(m.g-.5)*42.*(.5+near)+w*22.*near+(pl-.5)*30.*smoothstep(372.,420.,p.y));}
  if(con>.01){ // boiling convection, drifting upward
   vec3 q=vec3(rot(-uT*.02)*p.xz,p.y-uT*7.)/520.+Id;float n=texture(uN3,q).r;float f=near>.02?texture(uN3,q*3.7+.3).r:.62;
   o+=con*((n-.62)*120.+(f-.62)*34.*near);}
@@ -148,9 +148,9 @@ void main(){
   vec2 A=both(both(slab(ro.x,rd.x,-1650.*sh,2650.*sh),slab(ro.z,rd.z,-2350.*sh,2000.*sh)),slab(ro.y,rd.y,236.,top));
   vec2 lo=slab(ro.y,rd.y,-30.,372.);
   vec2 B=both(cylI(ro.xz-vec2(430.,-330.)*sh,rd.xz,470.*sh),lo);
-  float RD=(F.x+9.)*2.5+22.,HD=(F.x+9.)*1.35+20.;
-  vec2 E=tw?both(cylI(ro.xz-O.xy*.6,rd.xz,max(RD*1.9*step(.01,X.z),F.y+20.)+length(O.xy)*.45+O.w),lo):vec2(1e6,-1e6);
-  float t0=1e6,t1=-1e6;if(A.y>max(A.x,0.)){t0=min(t0,A.x);t1=max(t1,A.y);}if(B.y>max(B.x,0.)){t0=min(t0,B.x);t1=max(t1,B.y);}if(E.y>max(E.x,0.)){t0=min(t0,E.x);t1=max(t1,E.y);}
+  float RD=(F.x+9.)*2.1+20.,HD=(F.x+9.)*1.5+32.;
+  vec2 E=vec2(1e6,-1e6),Eb=E;if(tw){E=both(cylI(ro.xz-O.xy*.5,rd.xz,F.y*1.4+length(O.xy)*.5+O.w+12.),lo);if(X.z>.01)Eb=both(cylI(ro.xz-O.xy,rd.xz,RD*2.2+20.),slab(ro.y,rd.y,-30.,X.x+HD*2.));}
+  float t0=1e6,t1=-1e6;if(A.y>max(A.x,0.)){t0=min(t0,A.x);t1=max(t1,A.y);}if(B.y>max(B.x,0.)){t0=min(t0,B.x);t1=max(t1,B.y);}if(E.y>max(E.x,0.)){t0=min(t0,E.x);t1=max(t1,E.y);}if(Eb.y>max(Eb.x,0.)){t0=min(t0,Eb.x);t1=max(t1,Eb.y);}
   t0=max(t0,0.);t1=min(t1,lim);if(t0>=t1)continue;
   float t=t0+J*6.;vec3 c=vec3(0.);float Ts=Tr,m=0.,w=0.;
   for(int n=0;n<STEPS;n++){
@@ -177,7 +177,7 @@ void main(){
 #endif
      float dl=clamp(nl*.55+.42,0.,1.);dl*=dl*(3.-2.*dl)*.6+.4;
      float vis=v.g;
-     vec3 sun=uCt*1.75*vis*mix(dl,.75,ice*.6)*ph;
+     vec3 sun=uCt*1.3*vis*mix(dl,.75,ice*.6)*ph*mix(.42,1.,smoothstep(300.,640.,q.y));
      float ao=mix(.55,1.1,clamp(b*.011+.5,0.,1.));
      vec3 amb=uCd*(.5+1.15*v.b)*ao+uSkyDn*.07*(1.-smoothstep(340.,560.,q.y))*(.6+.8*clamp(b*.012+.4,0.,1.));
      L+=ro_*(sun+amb);rh+=ro_;}
@@ -196,25 +196,25 @@ void main(){
       float ro_=clamp(-s/(.12*r+1.2),0.,1.)*min(3.2/(r+3.),.22)*smoothstep(372.,345.,p.y)*O.z;
       // light has to cross the funnel from the sun side
       float ch=-cs2+sqrt(max(cs2*cs2+r*r-dot(rel,rel),0.));float sl=exp(-ch/(r+1.)*1.35);
-      vec3 cw=uCt*1.5*v.g*(sl*.95+.05)*(.7+.9*(k-.3))*ph+uCd*(.75+.7*k);
+      vec3 cw=uCt*.85*mix(.7,1.,1.-hh)*v.g*(sl*.95+.05)*(.55+1.1*(k-.2))*ph+uCd*(.6+.8*k);
       float du=X.w*(1.-smoothstep(.02,.5,hh+(k-.5)*.5));
-      vec3 cd=uDust*(uSkyUp*.8+uSkyDn*.4+uSunC*.42*v.g*(sl*.9+.1)*(.6+.8*k));
+      vec3 cd=uDust*(uSkyUp*.5+uSunC*.22*v.g*(sl*.9+.1)*(.6+.8*k));
       L+=ro_*mix(cw,cd,du*.85);rh+=ro_;}
     }else ds=min(ds,(d-am)*.8+1.);
     if(X.z>.01){
      vec3 g=vec3(p.x-O.x,p.y-X.x,p.z-O.y);float gl=length(g.xz);
      float R1=RD*(.55+.45*X.z),H1=HD*(.4+.6*X.z);
      float d1=(length(vec3(g.xz/R1,max(g.y,0.)/H1))-1.)*min(R1,H1);
-     float d2=(length(vec3(g.xz/(R1*1.8),max(g.y,0.)/(H1*.3+3.)))-1.)*(H1*.3+3.);
+     float d2=(length(vec3(g.xz/(R1*1.5),max(g.y,0.)/(H1*.3+3.)))-1.)*(H1*.3+3.);
      float dd=min(d1,d2),amp=min(R1,H1)*.75;
      if(dd<amp){
-      float a=-uT*X.y*.55*mix(1.3,.5,clamp(gl/R1,0.,1.))*0.-uT*X.y*.45+gl/R1*1.1;
+      float a=gl/R1*1.1-uT*X.y*.45;
       vec3 z=vec3(rot(a)*g.xz/(R1*2.1),g.y/(H1*2.6)-uT*.07)+Id;
       float k=texture(uN3,z).r*.62+texture(uN3,z*2.9+.2).r*.38;
       float s=dd-(k-.6)*amp*2.1;ds=min(ds,max(s*.6,(R1*.07+t*.003)*FINE*(.7+.6*J)));
       if(s<0.){float ro_=clamp(-s/(amp*.55),0.,1.)*3.6/R1*X.z*mix(1.,.55,clamp(g.y/H1,0.,1.));
        float sl=clamp(.55+.5*dot(g.xz,uSun.xz)/R1+(k-.6)*1.5+.25*g.y/H1,.08,1.);
-       L+=ro_*uDust*(uSkyUp*.75+uSkyDn*.4+uSunC*.5*sl*v.g);rh+=ro_;}
+       L+=ro_*uDust*(uSkyUp*(.35+.3*k)+uSunC*.27*sl*v.g);rh+=ro_;}
      }else ds=min(ds,(dd-amp*.8)*.8+1.);}
    }
    // --- rain core
@@ -222,8 +222,8 @@ void main(){
     vec2 g=q.xz-vec2(430.,-330.)-vec2(-.12,.05)*(340.-p.y);float gl=length(g)-300.;
     if(gl<165.){ds=min(ds,46.*FINE+t*.01);
      float st=texture(uN3,vec3(g/900.,p.y/4200.+uT*.045)+Id).a*.6+texture(uN3,vec3(g/210.,p.y/2600.+uT*.11)).g*.4;
-     float ro_=smoothstep(165.,-200.,gl+(st-.5)*420.)*.0075*(.35+1.3*st)*Sg.w*smoothstep(400.,330.,p.y)*smoothstep(.35,.8,Sg.x);
-     vec3 rl=mix(uCd*1.1,sky,.34)+uCt*.2*v.g*(.6+.8*st)+bow*uCt*.17*v.g*day;
+     float ro_=smoothstep(165.,-200.,gl+(st-.5)*420.)*.014*(.25+1.5*st)*Sg.w*smoothstep(400.,330.,p.y)*smoothstep(.35,.8,Sg.x);
+     vec3 rl=mix(uCd*(.75+.5*st),sky,.16)+uCt*.12*v.g*(.4+1.1*st)+bow*uCt*.17*v.g*day;
      L+=ro_*rl;rh+=ro_;}
     else ds=min(ds,(gl-150.)*sh+8.);}
    // --- add up
@@ -231,9 +231,18 @@ void main(){
     vec3 a=p-Gl.xyz;L+=rh*vec3(.72,.74,1.)*Gl.w*(1.7*exp(-dot(a,a)*7e-6)+.3*exp(-dot(a,a)*8e-7))*(1.6-v.b);
     float k=exp(-rh*ds),o=Tr*(1.-k);c+=o*L/rh;m+=o*t;w+=o;Tr*=k;if(Tr<.94&&front>9e4)front=t;}
    t+=ds;}
-  if(w>1e-4){float tm=m/w,f=airA(tm,rd.y);c=mix(c,sky*w,f);C+=c;M+=m;W+=w;}
+  if(w>1e-4){float tm=m/w,f=airA(tm,max(rd.y,.05));c=mix(c,sky*w,f);C+=c;M+=m;W+=w;}
  }
  o0=vec4(C,1.-Tr);o1=vec4(front,min(lim,6e4),W>0.?M/W:6e4,1.);}`;
+// averages the noisy march with what was on screen before, moved to where it is now
+const resF=`uniform sampler2D c0,c1,hist;uniform mat4 uPv;uniform mat3 uCw;uniform vec4 uPj,uRs;uniform vec3 uMv;uniform float uKeep;
+void main(){vec2 px=1./uRs.xy;vec4 c=texture2D(c0,vU),m=c*.25,m1=c,m2=c*c;
+ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){if(x==0&&y==0)continue;vec4 a=texture2D(c0,vU+vec2(float(x),float(y))*px);m+=a*((x==0||y==0)?.125:.0625);m1+=a;m2+=a*a;}
+ m1/=9.;vec4 sd=sqrt(max(m2/9.-m1*m1,0.))*1.4+.002;
+ float z=min(texture2D(c1,vU).b,2e4);vec3 p=uCw*(vec3((vU*2.-1.)*uPj.xy,-1.)*(z/length(vec3((vU*2.-1.)*uPj.xy,1.))))+uMv;
+ vec4 q=uPv*vec4(p,1.);vec2 u=q.xy/q.w*.5+.5;float ok=step(0.,q.w)*step(abs(u.x-.5),.5)*step(abs(u.y-.5),.5)*uKeep;
+ vec4 h=clamp(texture2D(hist,u),m1-sd,m1+sd);float mv=length((u-vU)*uRs.xy);
+ gl_FragColor=mix(m,h,ok*mix(.88,.72,clamp(mv*.25,0.,1.)));}`;
 const compF=`uniform sampler2D c0,c1,uDep;uniform vec4 uPj,uRs;
 float lin(float z){return z>=.99999?1e5:uPj.z*uPj.w/(uPj.w-z*(uPj.w-uPj.z));}
 void main(){
@@ -251,18 +260,24 @@ const Clouds=(()=>{
   const mk=(f,u)=>mat('varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}','precision highp sampler3D;varying vec2 vU;\n'+f,{glslVersion:T.GLSL3,depthTest:false,depthWrite:false},u);
   const march=mk(marchF,stormU);march.defines=Object.assign({},defs[Q.tier]);
   const comp=Post.fs(compF,{c0:{value:null},c1:{value:null},uDep:stormU.uDep,uPj:stormU.uPj,uRs:stormU.uRs});
+  const res=Post.fs(resF,{c0:{value:null},c1:{value:null},hist:{value:null},uPv:{value:new T.Matrix4()},uCw:stormU.uCw,uPj:stormU.uPj,uRs:stormU.uRs,uMv:{value:V()},uKeep:{value:0}});
+  let hA=null,hB=null;const pv=new T.Matrix4(),pe=V(),nv=new T.Matrix4();
   Object.assign(comp,{transparent:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendEquation:T.AddEquation});
   let lo=null,W0=2,H0=2,fr=0;
   Q.on.push(n=>{march.defines=Object.assign({},defs[n]);march.needsUpdate=true});
   return{march,
     size(w,h){W0=w;H0=h;if(lo)lo.dispose();const k=scale[Q.tier],a=Math.max(8,Math.round(w*k)),b=Math.max(8,Math.round(h*k));
-      lo=new T.WebGLMultipleRenderTargets(a,b,2,{type:T.HalfFloatType,format:T.RGBAFormat,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false});stormU.uRs.value.set(a,b,0,1)},
+      lo=new T.WebGLMultipleRenderTargets(a,b,2,{type:T.HalfFloatType,format:T.RGBAFormat,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false});if(hA){hA.dispose();hB.dispose()}hA=Post.rtO(a,b);hB=Post.rtO(a,b);res.uniforms.uKeep.value=0;stormU.uRs.value.set(a,b,0,1)},
     render(main,pass){
       if(!lo)this.size(main.width,main.height);
-      Vol.ready();if(!storms.some(s=>s&&s.g>.01))return;
+      Vol.ready();if(!storms.some(s=>s&&s.g>.01)){res.uniforms.uKeep.value=0;return}
       const u=stormU;u.uDep.value=main.depthTexture;u.uCw.value.setFromMatrix4(cam.matrixWorld);const th=Math.tan(cam.fov/114.59156);u.uPj.value.set(th*cam.aspect,th,cam.near,cam.far);
-      u.uRs.value.z=calm?0:fr++%64;u.uRs.value.w=0;
-      pass(march,lo);comp.uniforms.c0.value=lo.texture[0];comp.uniforms.c1.value=lo.texture[1];pass(comp,main)}}})();
+      u.uRs.value.z=calm?0:fr++%64;u.uRs.value.w=calm?0:1;
+      pass(march,lo);
+      // positions are kept relative to the eye so far-off coordinates lose nothing
+      const r=res.uniforms;r.c0.value=lo.texture[0];r.c1.value=lo.texture[1];r.hist.value=hA.texture;r.uMv.value.copy(cam.position).sub(pe);if(r.uMv.value.length()>40)r.uKeep.value=0;r.uPv.value.copy(pv);pass(res,hB);[hA,hB]=[hB,hA];
+      nv.copy(cam.matrixWorld).setPosition(0,0,0).invert();pv.multiplyMatrices(cam.projectionMatrix,nv);pe.copy(cam.position);r.uKeep.value=1;
+      comp.uniforms.c0.value=hA.texture;comp.uniforms.c1.value=lo.texture[1];pass(comp,main)}}})();
 Post.clouds=Clouds;
 
 // ----- flying boards and branches around the funnel: solid bits drawn after the cloud -----

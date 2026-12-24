@@ -101,7 +101,7 @@ function hud(dt){
       else{hset('na','s',v=>A.setAttribute('d',NAV[v]));hset('nr',Math.round(angd(P0.yaw,Math.atan2(o.x-P0.x,-(o.z-P0.z)))*57.3),v=>A.parentNode.style.transform=`rotate(${v}deg)`);hset('nd',mi(D),v=>$('navD').textContent=v);hset('nt',s.id+(s.st==='tor'?' tornado':s.st==='rot'?' rotating':' storm'),v=>$('navT').textContent=v)}}
     let hot=false;for(const q of storms){if(!q)continue;const t=q.tor,D=Math.hypot((t||q).x-P0.x,(t||q).z-P0.z);if(t&&t.d>.5&&D<1000||q.st==='rot'&&D<620)hot=true}hset('hot',hot&&Media.photo<=0,v=>$('bCam').classList.toggle('hot',v));
     for(const[id,t,T,n]of[['bCam',Media.photo,Media.PHOTO_WAIT,'Camera'],['bVid',Media.clip,Media.CLIP_WAIT,'Video']])hset(id,Math.ceil(cl(t/T)*40)/40,v=>{const b=$(id);b.style.setProperty('--cd',v);if(b.classList.contains('cool')!==v>0){b.classList.toggle('cool',v>0);b.querySelector('.lb').textContent=v>0?'Sending':n}})}
-  rT-=dt;if(rT<0){rT=.1;drawRadar($('mini'),2000*radarX(),false)}
+  rT-=dt;if(rT<0){rT=.15;drawRadar($('mini'),2000*radarX(),false)}
 }
 
 // ===== Camera readouts, focus bracket and the zoom ring =====
@@ -146,7 +146,7 @@ function step(dt){ // dt is real time
 }
 
 // ===== Screens =====
-const show=id=>{for(const s of document.querySelectorAll('.scr'))s.classList.toggle('on',s.id===id);$('hud').classList.toggle('away',!!id)};
+const show=id=>{for(const s of document.querySelectorAll('.scr'))s.classList.toggle('on',s.id===id);$('hud').classList.toggle('away',!!id);K.cover=/^(hub|shop|days|end|guide|quiz|mates|meet|fore)$/.test(id)};
 function poster(q){ // the scene behind the menus; q puts the storm behind the parked rig
   const d=Math.min(DAYS.length-1,0);place(d);P0.sp=0;const s=newStorm(0,P0.x+760,P0.z-150,'tor',30);s.dur=1e9;touch(s,1,1e9);Object.assign(s.tor,{d:1,str:1,x:P0.x+715,z:P0.z-150,down:true});if(q){s.x=P0.x+430;s.z=P0.z-600;s.tor.x=s.x-30;s.tor.z=s.z+20}s.t=40;s.g=1;setRig()}
 function title(){Career.on=false;G.on=false;G.mode='title';show('title');$('hud').classList.remove('on');$('cam').classList.remove('on');$('rank').textContent=SAVE.hype?`${rankOf(SAVE.hype)}, ${SAVE.hype.toLocaleString('en-US')} career hype`:'Pick a chaser, race to the storm, get the shot';$('bStart').textContent='Single chase';$('bCareer').hidden=false;$('bCareer').textContent=SAVE.career?(SAVE.career.fav?'Career: Dot’s favorite':`Career: show ${SAVE.career.show+1}`):'Start career'}
@@ -196,8 +196,8 @@ function cells(){const l=storms.filter(Boolean).map(s=>({s,D:Math.hypot(s.x-P0.x
 function openRadar(){if(G.mode!=='drive'||Media.rec)return;G.mode='radar';cellKey='';show('radar');cells();rT=0;Snd.tick2()}
 function closeRadar(){if(G.mode!=='radar')return;G.mode='drive';show('');plan()}
 // graphics: auto lowers detail when frames run slow and remembers it; the player can pin it either way
-const GFX={auto:'auto',full:'best looking',light:'fastest'},gfxLabel=()=>$('bGfx').textContent='Graphics: '+GFX[SAVE.gfx||'auto'];
-function setGfx(v){SAVE.gfx=v;const t=v==='full'?2:v==='light'?0:SAVE.tier??2;K.dpr=v==='full'?1.75:v==='light'?1.1:SAVE.dpr||1.75;if(Q.tier!==t)setTier(t);save();resize();gfxLabel()}
+const GFX={auto:'auto',full:'best',light:'battery saver'},gfxLabel=()=>$('bGfx').textContent='Graphics: '+GFX[SAVE.gfx||'auto'];
+function setGfx(v){SAVE.gfx=v;save();if(v==='auto')Pace.start();else Pace.pin(v==='full'?2:0,v==='full'?1.75:1.2);gfxLabel()}
 function park(on){if(on){if(G.mode!=='drive')return;G.mode='pause';$('bSnd').textContent='Sound: '+(G.snd?'on':'off');$('bMus').textContent='Music: '+(G.mus?'on':'off');gfxLabel();$('bQuit').textContent=Career.on?'End the show':'Quit to crew';show('pause')}else if(G.mode==='pause'){G.mode='drive';show('');Snd.init()}}
 
 // ===== Controls =====
@@ -242,17 +242,19 @@ if(!noGL){
   addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(KEY[k])inp[KEY[k]]=0});
   addEventListener('blur',()=>{for(const k in inp)inp[k]=0;pid=null;padDot(0)});addEventListener('contextmenu',e=>e.preventDefault());
   document.addEventListener('visibilitychange',()=>{if(document.hidden){park(true);Snd.pause()}else if(G.on&&G.mode!=='pause'||!G.on&&K.t>1)Snd.init()});
-  addEventListener('resize',()=>{resize();if(G.mode==='days')drawMap()});document.fonts&&document.fonts.ready.then(()=>{K.ring=-1;if(G.mode==='days')drawMap()});
+  let rzT=0;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{resize();if(G.mode==='days')drawMap()},W===innerWidth?160:0)});document.fonts&&document.fonts.ready.then(()=>{K.ring=-1;if(G.mode==='days')drawMap()});
   $('dotF').innerHTML=DOT;
 
   // ===== Go =====
   resize();poster();title();
-  let last=0,slowF=0;tap('bGfx',()=>{const k=Object.keys(GFX);setGfx(k[(k.indexOf(SAVE.gfx||'auto')+1)%3])});if(window.dryStop)K.dpr=1.75;else setGfx(SAVE.gfx||'auto');
-  const frame=t=>{if(!window.dryStop){const dt=Math.min(.05,(t-last)/1000||.016),raw=t-last;last=t;step(dt);if(G.mode!=='pause'&&G.mode!=='fore')render();
-      // drop the resolution a notch if the phone is struggling
-      if(raw>24&&raw<200)slowF++;else if(raw<20)slowF=Math.max(0,slowF-1);if((SAVE.gfx||'auto')==='auto'&&slowF>45&&(Q.tier>0||K.dpr>1.05)){slowF=-60;if(K.dpr>1.3)K.dpr*=.82;else if(Q.tier>0)setTier(Q.tier-1);else K.dpr*=.88;SAVE.tier=Q.tier;SAVE.dpr=K.dpr;save();resize()}}requestAnimationFrame(frame)};
-  window.dryline={Roads,Fields,Mods,radio,goGarage,garageTab,setLook,GARAGE,RigKit,layout,G,fitGear,Career,SAVE,goHub,goShop,buy,GEAR,HIRES,priceOf,power,place5,paycheck,readFrame,P0,K,U,storms,inp,step,render,begin,openCam,snap,endAir,rollClip,Media,finish,title,goCrew,goDays,route,touch,openRadar,closeRadar,cars,turn,resize,setTier,Q,Post,Env,scene,cam,R,strike,place,populate,poster,setRig,roadAt,rx,rz,hgt,cross,SLOT,LOOK,T,marks:()=>marks,get rig(){return rig}};
-  requestAnimationFrame(frame);
+  tap('bGfx',()=>{const k=Object.keys(GFX);setGfx(k[(k.indexOf(SAVE.gfx||'auto')+1)%3])});if(window.dryStop)K.dpr=1.75;else{R.debug.checkShaderErrors=false;setGfx(SAVE.gfx||'auto')}
+  const frame=t=>{requestAnimationFrame(frame);if(window.dryStop)return;const ms=Pace.tick(t);if(ms===false)return;
+    step(Math.min(.05,ms/1000||.016));if(G.mode!=='pause'&&G.mode!=='fore'&&!K.cover)render()};
+  window.dryline={Pace,Vol,Trees,Roads,Fields,Mods,radio,goGarage,garageTab,setLook,GARAGE,RigKit,layout,G,fitGear,Career,SAVE,goHub,goShop,buy,GEAR,HIRES,priceOf,power,place5,paycheck,readFrame,P0,K,U,storms,inp,step,render,begin,openCam,snap,endAir,rollClip,Media,finish,title,goCrew,goDays,route,touch,openRadar,closeRadar,cars,turn,resize,setTier,Q,Post,Env,scene,cam,R,strike,place,populate,poster,setRig,roadAt,rx,rz,hgt,cross,SLOT,LOOK,T,marks:()=>marks,get rig(){return rig}};
+  // the ground and plant pictures are half the download, and nothing waits for them: the grass comes in when they do
+  const land=()=>{const e=document.createElement('script');e.src='data_land.js';e.onload=()=>LandTex.start();document.head.appendChild(e)};
+  if(window.dryStop){land();requestAnimationFrame(frame)}
+  else{let on=false;const go=()=>{if(on)return;on=true;requestAnimationFrame(frame);setTimeout(land,300)};setTimeout(go,9000);R.compileAsync?R.compileAsync(scene,cam).then(go,go):go()} // let the phone build its shaders without freezing the page
 }
 </script>
 </body>

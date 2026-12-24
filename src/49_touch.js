@@ -39,6 +39,7 @@ img{-webkit-touch-callout:none;-webkit-user-drag:none}
     finish(){cruise(0)},deliver(){buzz([12,40,12])}});
   // a call, another app or the notification shade: stop safely, whatever was on the screen
   const away=()=>{if(!G.on)return;if(G.mode==='cam'&&!Media.rec)closeCam();if(G.mode==='fly'&&typeof Drone!=='undefined'&&Drone.pause)Drone.pause();park(true)};
-  let out=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){out=performance.now();away()}else if(out){if(G.mode==='air')K.air+=performance.now()-out;out=0}});
+  let out=0,wake=0;addEventListener('pointerdown',()=>{if(wake){wake=0;Snd.init()}},true);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){out=performance.now();away()}else if(out){wake=1;if(G.mode==='air')K.air+=performance.now()-out;out=0}});
   if(coarse)addEventListener('blur',()=>setTimeout(()=>{if(!document.hasFocus()&&!(document.activeElement&&document.activeElement.tagName==='INPUT'))away()},250));
   return{buzz,cruise,coarse}})();

@@ -217,7 +217,7 @@ const Trees=(()=>{
   const depthM=mat(LANDLIB+sway+`attribute vec4 ax;varying vec2 vU;varying float vA,vZ;void main(){mat4 M=modelMatrix*instanceMatrix;vec3 p=swayT((M*vec4(position,1.)).xyz,M[3].xyz,ax);vU=uv;vA=ax.x;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);vZ=gl_Position.z/gl_Position.w*.5+.5;}`,`#include <packing>
     uniform sampler2D uPl;varying vec2 vU;varying float vA,vZ;void main(){if(vA>.5&&texture2D(uPl,vU).a<.4)discard;gl_FragColor=packDepthToRGBA(vZ);}`,{side:T.DoubleSide},Object.assign({},LandTex.u,Fields.u));
   // far trees: one instanced card per tree that turns toward the camera and picks one of four views
-  const imp=new T.WebGLRenderTarget(1024,1280,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,samples:4});
+  const imp=new T.WebGLRenderTarget(1024,1280,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter});
   const near=[],items=KIND.map(()=>[]),MD={};
   KIND.forEach((k,i)=>{const b=MD[k]=build(k,977+i*31),m=new T.InstancedMesh(b.g,nearM(k),64);m.count=0;m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);caster(m);m.customDepthMaterial=depthM;scene.add(m);near.push(m)});
   const fg=new T.InstancedBufferGeometry(),fa=new T.InstancedBufferAttribute(new Float32Array(FC*4),4),fb=new T.InstancedBufferAttribute(new Float32Array(FC*2),2);fg.setAttribute('position',new T.Float32BufferAttribute([-.5,0,0,.5,0,0,.5,1,0,-.5,1,0],3));fg.setIndex([0,1,2,0,2,3]);fg.setAttribute('a',fa);fg.setAttribute('b',fb);fg.instanceCount=0;
@@ -226,13 +226,15 @@ const Trees=(()=>{
     LANDLIB+LIT+`uniform sampler2D uIm;uniform float uA2C,uFar;varying vec3 vP;varying vec2 vU,vQ,vI;void main(){if(smoothstep(uFar*.86,uFar,vI.y)<=h1(gl_FragCoord.xy))discard;vec4 t=texture2D(uIm,vU);vec2 q=fwidth(vU)*vec2(1024.,1280.);float a=t.a*(1.+max(0.,log2(max(q.x,q.y)))*.35);if(uA2C>.5){a=clamp((a-.4)/max(fwidth(a),.12)+.5,0.,1.);if(a<.08)discard;}else if(a<.4)discard;
      vec3 e=vP-uEye,v=normalize(e),s=normalize(vec3(-v.z,0.,v.x));vec3 N=normalize(s*vQ.x*1.9+vec3(0.,(vQ.y-.45)*1.7,0.)-vec3(v.x,0.,v.z)*.75);vec3 c=t.rgb*t.rgb*(.84+.32*vI.x);gl_FragColor=vec4(aerial(c*treeLight(vP,N,v,mix(.75,1.,vQ.y),.9),e),a);}`,{side:T.DoubleSide,alphaToCoverage:true},Object.assign({uIm:{value:imp.texture},uSz:{value:KIND.map(k=>new T.Vector2(MD[k].W,MD[k].H))},uA2C:{value:1},uFar:{value:R0}},LandTex.u,Fields.u));
   const far=new T.Mesh(fg,farM);far.frustumCulled=false;scene.add(far);
-  function snap(){const sc=new T.Scene(),c=new T.OrthographicCamera(-1,1,1,-1,1,200),cc=R.getClearColor(C(0)).clone(),ca=R.getClearAlpha(),ey=U.uEye.value.clone();R.setRenderTarget(imp);R.setClearColor(C(0).setRGB(.27,.3,.17),0);R.clear();
+  function snap(){const out=imp;{const imp=new T.WebGLRenderTarget(1024,1280,{samples:4});const sc=new T.Scene(),c=new T.OrthographicCamera(-1,1,1,-1,1,200),cc=R.getClearColor(C(0)).clone(),ca=R.getClearAlpha(),ey=U.uEye.value.clone();R.setRenderTarget(imp);R.setClearColor(C(0).setRGB(.27,.3,.17),0);R.clear();
     KIND.forEach((k,i)=>{const b=MD[k],m=nearM(k);m.alphaToCoverage=false;m.uniforms.uBake.value=1;const o=new T.InstancedMesh(b.g,m,1);o.setMatrixAt(0,new T.Matrix4());o.frustumCulled=false;sc.add(o);c.left=-b.W/2;c.right=b.W/2;c.top=b.H;c.bottom=0;c.updateProjectionMatrix();
       for(let v=0;v<4;v++){const a=v*Math.PI/2;c.position.set(Math.sin(a)*60,0,Math.cos(a)*60);c.lookAt(0,0,0);c.updateMatrixWorld();imp.viewport.set(v*256+3,i*256+2,250,252);imp.scissor.copy(imp.viewport);imp.scissorTest=true;R.setRenderTarget(imp);R.render(sc,c)}sc.remove(o);m.dispose()});
-    imp.scissorTest=false;imp.viewport.set(0,0,1024,1280);R.setRenderTarget(null);R.setClearColor(cc,ca);U.uEye.value.copy(ey)}
+    imp.scissorTest=false;imp.viewport.set(0,0,1024,1280);R.setRenderTarget(null);R.setClearColor(cc,ca);U.uEye.value.copy(ey);
+    // smooth edges are needed once, so the big working copy is thrown away after it is shrunk into the kept one
+    const cm=new T.ShaderMaterial({uniforms:{t:{value:imp.texture}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'uniform sampler2D t;varying vec2 v;void main(){gl_FragColor=texture2D(t,v);}',depthTest:false,depthWrite:false,blending:T.NoBlending}),qs=new T.Scene(),qm=new T.Mesh(new T.PlaneGeometry(2,2),cm);qm.frustumCulled=false;qs.add(qm);R.setRenderTarget(out);R.render(qs,new T.OrthographicCamera(-1,1,1,-1,0,1));R.setRenderTarget(null);qm.geometry.dispose();cm.dispose();imp.dispose()}}
   LandTex.ready.push(snap);
   const q3=n=>{const a=n>0;for(const m of[...near.map(o=>o.material),farM]){m.alphaToCoverage=a;m.uniforms.uA2C.value=a?1:0;m.uniforms.uFar.value=[60,100,R0][n]}};q3(Q.tier);Q.on.push(n=>{q3(n);api.dirty=true});
-  const api={KIND,MD,L:Object.fromEntries(KIND.map((k,i)=>[k,items[i]])),dirty:true,clear(){for(const l of items)l.length=0},
+  const api={snap,KIND,MD,L:Object.fromEntries(KIND.map((k,i)=>[k,items[i]])),dirty:true,clear(){for(const l of items)l.length=0},
     add(k,x,z,ry,s){items[KIND.indexOf(k)].push({x,z,ry,s})},
     lod(px,pz){let RR=[60,100,R0][Q.tier]+32;
       // among many trees (a town, a creek) the detailed ones end closer by, so that the cost stays even

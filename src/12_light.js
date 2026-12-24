@@ -94,7 +94,7 @@ const Env=(()=>{
     pbo=pbo||gl.createBuffer();gl.bindBuffer(gl.PIXEL_PACK_BUFFER,pbo);gl.bufferData(gl.PIXEL_PACK_BUFFER,144,gl.STREAM_READ);gl.readPixels(0,0,9,1,gl.RGBA,gl.FLOAT,0);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush()};
   const over=(x,z)=>{let s=1;for(const o of U.uSt.value){const a=x-o.x,b=z-o.y;s*=1-.72*Math.exp(-(a*a+b*b)/9e5)*o.z}return s};
   const mixSky=()=>{const h=U.uSH.value,f=(a,s)=>Math.max(0,h[0][a]+s*h[1][a]-h[6][a]-h[8][a]),k=(u,s)=>u.value.setRGB(f('x',s),f('y',s),f('z',s));k(U.uSkyUp,1);k(U.uSkyDn,-1)};
-  return{dirty:true,scene:sc,get rt(){return rt},goal,
+  return{dirty:true,scene:sc,get rt(){return rt},goal,reset(){gen=rt=pbo=fence=null;step=0;this.dirty=true},
     // everything at once, for a new day
     update(){const w=U.uFl.value.w;U.uFl.value.w=0;for(let p=0;p<2;p++){for(let i=0;i<6;i++)face(i);soft(true)}blur();U.uFl.value.w=w;this.dirty=false;step=0;wait=2;last=over(U.uEye.value.x,U.uEye.value.z);mixSky()},
     // while driving: one small job per frame, sooner when a storm base slides overhead
@@ -108,7 +108,9 @@ const Env=(()=>{
 const Post=(()=>{
   const V0='varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',sc=new T.Scene(),oc=new T.OrthographicCamera(-1,1,1,-1,0,1),qd=new T.Mesh(new T.PlaneGeometry(2,2));qd.frustumCulled=false;sc.add(qd);
   const fs=(f,u,vs)=>new T.ShaderMaterial({vertexShader:vs||V0,fragmentShader:'precision highp float;precision highp sampler2D;varying vec2 vU;\n'+f,uniforms:u,depthTest:false,depthWrite:false});
-  const pass=(m,t)=>{qd.material=m;R.setRenderTarget(t||null);R.render(sc,oc)};
+  const pass=(m,t)=>{qd.material=m;R.setRenderTarget(t||null);
+    if(t&&m.blending===T.NormalBlending&&!m.transparent&&gl.invalidateFramebuffer)gl.invalidateFramebuffer(gl.FRAMEBUFFER,[gl.COLOR_ATTACHMENT0]); // about to be painted over in full: phones need not load the old picture
+    R.render(sc,oc)};
   const rtO=(w,h,o={})=>new T.WebGLRenderTarget(w,h,Object.assign({type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false},o));
   const vec=(...a)=>({value:a.length===2?new T.Vector2(...a):a.length===3?V(...a):new T.Vector4(...a)}),tex=()=>({value:null});
   const pr=vec(1,1,.3,14000),px=vec(1,1); // lens shape for turning depth back into metres; size of a half-resolution pixel
@@ -196,7 +198,7 @@ const Post=(()=>{
       const d=new T.DepthTexture(w,h,T.UnsignedIntType);
       // solid things are drawn with multisampling and resolved once; everything after that works on the plain picture
       main=rtO(w,h,{depthBuffer:true,depthTexture:d});
-      if(Q.tier>0){ms=rtO(w,h,{depthBuffer:true,depthTexture:d,samples:4});ms.texture=main.texture;R.setRenderTarget(ms)}
+      if(Q.tier>0){ms=rtO(w,h,{depthBuffer:true,depthTexture:d,samples:Q.tier>1?4:2});ms.texture=main.texture;R.setRenderTarget(ms)}
       R.setRenderTarget(main);R.setRenderTarget(null);
       chain=[];let a=w,b=h;for(let i=0;i<6;i++){a=Math.max(2,a>>1);b=Math.max(2,b>>1);chain.push(rtO(a,b))}
       aoA=aoB=mo=air=gls=null;if(Q.tier>0){aoA=rtO(hw,hh,{minFilter:T.NearestFilter,magFilter:T.LinearFilter});aoB=rtO(hw,hh,{minFilter:T.NearestFilter,magFilter:T.LinearFilter});mo=rtO(hw,hh);air=rtO(hw>>1,hh>>1)}
@@ -207,7 +209,7 @@ const Post=(()=>{
       const th=Math.tan(cam.fov/114.592);pr.value.set(th*cam.aspect,th,cam.near,cam.far);
       Env.tick(Math.min(dt,.1));Shade.update();
       if(!warm){warm=true;R.compile(scene,cam);for(const m of[mist,shaft,glass,mot,occ,occB])pass(m,met)} // build every shader now, not when the first bolt or raindrop appears
-      cam.layers.set(0);R.setRenderTarget(ms||main);R.clear(true,true,true);R.render(scene,cam);
+      cam.layers.set(0);R.setRenderTarget(ms||main);R.autoClear=true;R.render(scene,cam);R.autoClear=false; // clears by itself, after the shadow maps
       if(ms&&gl.invalidateFramebuffer){R.setRenderTarget(ms);gl.invalidateFramebuffer(gl.FRAMEBUFFER,[gl.COLOR_ATTACHMENT0,gl.DEPTH_ATTACHMENT])} // the samples are not needed again
       const dz=main.depthTexture;
       if(mid){const u=occ.uniforms;u.d.value=dz;u.n.value=full?9:5;pass(occ,aoA);occB.uniforms.t.value=aoA.texture;pass(occB,aoB);occA.uniforms.t.value=aoB.texture;pass(occA,main);U.uZ.value=aoB.texture;U.uZOn.value=1}else U.uZOn.value=0;
@@ -235,4 +237,4 @@ const Post=(()=>{
       u.expo.value=this.expo;u.tm.value=calm?0:U.uT.value;u.res.value.set(w,h);
       u.k.value.set(full?.011:0,full?.9:mid?.6:0,blur,lit);u.sh.value.set(hy,full&&!calm&&day>.7&&U.uWet.value<.1?2.6*tele:0,gl2?1:0,photo?.022:.015);
       pass(dev,null)}}})();
-Q.on.push(()=>Post.size());
+Q.on.push(()=>Post.lock||Post.size());

@@ -1,5 +1,5 @@
 // ===== Setup =====
-const $=id=>document.getElementById(id), T=window.THREE;
+const $=id=>document.getElementById(id), T=window.DRY_FAIL?undefined:window.THREE; // without the models there is only a Try again button
 const cl=(v,a=0,b=1)=>v<a?a:v>b?b:v, mix=(a,b,t)=>a+(b-a)*t, sm=(a,b,v)=>{v=cl((v-a)/(b-a));return v*v*(3-2*v)};
 const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a), pick=a=>a[Math.random()*a.length|0];
 const angd=(a,b)=>{let d=(b-a)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return d};
@@ -38,8 +38,8 @@ const DAYS=[
 // Quality level: 2 full, 1 medium, 0 light. The frame loop lowers it on slow phones; every effect must respect it.
 const Q={tier:2,on:[]};const setTier=n=>{Q.tier=n;for(const f of Q.on)f(n)};
 let R,cam=null,scene=null,W=innerWidth,H=innerHeight,DPR=1;
-const noGL=!T||(()=>{try{R=new T.WebGLRenderer({canvas:$('view'),antialias:false,powerPreference:'high-performance'});return !R.capabilities.isWebGL2}catch(e){return true}})();
-if(noGL)$('bStart').textContent='3D is off in this browser';
+const noGL=!T||(()=>{try{R=new T.WebGLRenderer({canvas:$('view'),antialias:false,powerPreference:'high-performance'});const g=R.getContext();return !R.capabilities.isWebGL2||!g.getExtension('EXT_color_buffer_float')&&!g.getExtension('EXT_color_buffer_half_float')}catch(e){return true}})();
+if(noGL)$('bStart').textContent=T?'3D is off in this browser':'Could not load. Tap to try again';if(!T)$('bStart').addEventListener('click',()=>location.reload());
 R.outputColorSpace=T.LinearSRGBColorSpace;R.toneMapping=T.NoToneMapping;R.autoClear=false;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;R.shadowMap.autoUpdate=false;
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z), C=h=>new T.Color(h); // hex colours become linear automatically
 scene=new T.Scene();cam=new T.PerspectiveCamera(70,1,.3,14000);

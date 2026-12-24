@@ -19,8 +19,7 @@ const LandTex=(()=>{
     const w=c.width,h=c.height,p=px(c,w,h),q=px(al,w,h),o=new Uint8Array(p.buffer.slice(0));for(let i=0;i<o.length;i+=4)o[i+3]=q[i];
     const t=new T.DataTexture(o,w,h,T.RGBAFormat);t.colorSpace=T.SRGBColorSpace;tex(t);t.wrapS=t.wrapT=T.ClampToEdgeWrapping;u.uPl.value=t;await rest();
     for(const f of ready)f();if(window.dryStop&&window.dryline)window.dryline.render()}
-  start().catch(e=>console.warn('land textures',e));
-  return{u,ready}})();
+  return{u,ready,start(){start().catch(e=>console.warn('land textures',e))}}})();
 
 // Field map: which crop grows in every quarter cell, and what stands in every cell. The same tables feed the shaders and the prop placement.
 // kinds: 0 wheat, 1 stubble, 2 corn, 3 ploughed, 4 pasture, 5 sorghum, 6 prairie, 7 low row crop

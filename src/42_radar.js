@@ -19,7 +19,7 @@ function drawRadar(cv,range,big){
   // map: section roads, highways and dashed county lines
   const I0=Math.round(P0.z/S),J0=Math.round(P0.x/S),far=range*(big?1.42:1.6),n=Math.ceil(far/S);
   // one path for each class of road, stretch by stretch: gaps and dead ends show as they are
-  const ways=[,[],[],[],[]];for(let ax=0;ax<2;ax++)for(let a=-n;a<=n;a++)for(let b=-n;b<=n;b++){const k=(ax?J0:I0)+a,q=(ax?I0:J0)+b,c_=Roads.segCls(ax,k,q);if(c_)ways[c_].push(ax,k,q)}
+  const wk=I0+','+J0+','+n+','+(G.day|0),W0=drawRadar.w??={};let ways=W0[big]&&W0[big].k===wk&&W0[big].v;if(!ways){ways=[,[],[],[],[]];W0[big]={k:wk,v:ways};for(let ax=0;ax<2;ax++)for(let a=-n;a<=n;a++)for(let b=-n;b<=n;b++){const k=(ax?J0:I0)+a,q=(ax?I0:J0)+b,c_=Roads.segCls(ax,k,q);if(c_)ways[c_].push(ax,k,q)}}
   const draw=l=>{for(let q=0;q<l.length;q+=3){const ax=l[q],k_=l[q+1],m=l[q+2],A=ax?cross(m,k_):cross(k_,m),B=ax?cross(m+1,k_):cross(k_,m+1);x.moveTo(A.x,A.z);for(const u of[.35,.65]){const t=ax?mix(A.z,B.z,u):mix(A.x,B.x,u);ax?x.lineTo(rx(k_,t),t):x.lineTo(t,rz(k_,t))}x.lineTo(B.x,B.z)}};
   // water under the roads
   x.fillStyle='#1d3d52';x.strokeStyle='#24506a';Roads.near(Roads.lakePts,P0.x,P0.z,far+400,(o,X,Z)=>{x.beginPath();for(let q=0;q<o.p.length;q+=2)x.lineTo(X+o.p[q]-o.x,Z+o.p[q+1]-o.z);x.closePath();x.fill()});

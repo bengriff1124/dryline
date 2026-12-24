@@ -85,7 +85,7 @@ void main(){vec3 p=frV(vec3(vU,uZ3));float d=D(p);vec3 s=normalize(uSun);
   let made=false,key='';
   // rebuilds only what changed: the shape once, the light when the sun moves
   const ready=()=>{if(!made){fill(noise,N3);fill(shape,V0);made=true}const k=U.uSun.value.toArray().map(v=>v.toFixed(3)).join();if(k!==key){key=k;fill(light,V1)}};
-  return{N3,V1,ready}})();
+  return{N3,V1,ready,reset(){made=false;key=''}}})();
 
 // ----- the march -----
 const stormU={uVo:{value:Vol.V1.texture},uN3:{value:Vol.N3.texture},uDep:{value:null},uCw:{value:new T.Matrix3()},uPj:{value:new T.Vector4()},uRs:{value:new T.Vector4()},

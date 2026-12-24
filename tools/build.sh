@@ -5,7 +5,7 @@ python3 - <<'P'
 import glob,os
 parts=sorted(glob.glob('src/*'))
 s=''.join(open(p).read() for p in parts)
-d=''.join(f'<script src="{os.path.basename(p)}"></script>\n' for p in sorted(glob.glob('data/data_*.js')))
+d=''.join(f'<script src="{os.path.basename(p)}" onerror="window.DRY_FAIL=1"></script>\n' for p in sorted(glob.glob('data/data_*.js')) if 'data_land' not in p) # data_land.js is fetched later, by the page itself
 s=s.replace('<!--DATA-->\n',d)
 open('dist/index.html','w').write(s)
 js=s.rsplit('<script>',1)[1].split('</script>')[0]

@@ -27,4 +27,4 @@ const Pace=(()=>{
       if((SAVE.gfx||'auto')==='auto'&&d<250&&(mode==='drive'||mode==='cam'||mode==='fly'))judge(d);return d}}})();
 // after the graphics chip drops everything (a call, too many tabs), rebuild what was drawn once and kept
 if(R)$('view').addEventListener('webglcontextrestored',()=>setTimeout(()=>{Boot.lost=0;if((SAVE.gfx||'auto')!=='auto')SAVE.gfx='auto';Pace.fell();Vol.reset();Trees.snap();Env.reset();Shade.far.stale=true;Post.size();rT=0},0));
-window.Pace_i=()=>`level ${Pace.i}, ${Math.round(Pace.hz)} Hz`;
+window.Pace_i=()=>`level ${Pace.i}, ${Math.round(Pace.hz)} Hz${window.dryVersion?', version '+window.dryVersion:''}`;

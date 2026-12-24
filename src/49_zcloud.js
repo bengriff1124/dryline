@@ -7,8 +7,8 @@
     $('mvH').insertAdjacentHTML('beforebegin',`
       <style>#cloudList{flex:1 0 100%;display:grid;gap:14px}#cloudList p{margin:0;white-space:pre-line;line-height:1.5}#cloudList .alt{display:inline-block;margin:6px 10px 0 0}</style>
       <fieldset id="cloudBox" style="display:grid;gap:10px;border:1px solid #ffffff55;border-radius:12px;padding:14px;min-width:0">
-        <legend>Cloud backups</legend>
-        <p>Adult account only. Save the current player’s nickname, scores and progress privately. Sign out on shared devices.</p>
+        <legend>Family link and backups</legend>
+        <p>For grown-ups. Sign in to get your family link, or to save a private copy of this player’s progress. Sign out on shared devices.</p>
         <form class="famF" id="cloudLogin" method="post" style="display:grid;grid-template-columns:minmax(0,1fr);gap:8px">
           <input aria-label="Adult email" placeholder="Adult email" type="email" required autocomplete="username">
           <input aria-label="Dryline password" placeholder="Dryline password" type="password" required autocomplete="current-password">

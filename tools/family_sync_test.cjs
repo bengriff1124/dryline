@@ -48,7 +48,7 @@ let bad=0,down=false;const ok=(n,c,x='')=>{if(!c)bad++;console.log(c?'ok  ':'BAD
   // dad plays as a guest first, then as Ben, then makes the family
   const A=await dev(820,1180);await A.log('Ben');await A.show(0,9000);await A.evaluate('dryline.Career.s.cash=777;dryline.Family.dirty()');await A.home();
   await A.board();await A.fit('board before joining','#fam button,#fam input');await A.pic('before');ok('no score codes to copy',!await A.isVisible('#famC')&&!await A.isVisible('#famF')&&await A.isVisible('#famJ'));
-  await A.evaluate("dryline.Family.goWho('title')");await A.fill('#cloudLogin input[type=email]','a@example.invalid');await A.fill('#cloudLogin input[type=password]','x');await A.tap('#cloudLogin button');await wait(500);
+  await A.tap('#famG');await wait(300);ok('the board leads to the grown-up sign-in',await A.evaluate("dryline.G.mode==='who'&&document.getElementById('cloudLogin').getBoundingClientRect().bottom<innerHeight"));await A.fill('#cloudLogin input[type=email]','a@example.invalid');await A.fill('#cloudLogin input[type=password]','x');await A.tap('#cloudLogin button');await wait(500);
   api.off=true;await A.tap('#cloudFam');await wait(400);ok('says so when the SQL has not been run',/not switched on/.test(await A.innerText('#cloudStatus')),await A.innerText('#cloudStatus'));api.off=false;
   await A.tap('#cloudFam');await wait(900);const link=await A.evaluate('dryline.Family.link()');ok('dad gets the link',link===base+'#family='+code&&/Family link copied/.test(await A.innerText('#cloudStatus')),[link,await A.innerText('#cloudStatus')]);await A.pic('link');
   ok('Ben is on the shared board',(await as('','select dryline_family_board($1) r',[code]))[0].r.some(p=>p.n==='Ben'&&p.best[0]===9000));
@@ -71,7 +71,7 @@ let bad=0,down=false;const ok=(n,c,x='')=>{if(!c)bad++;console.log(c?'ok  ':'BAD
   const C=await dev(320,568);await C.log('Sam');await C.show(3,20000);await C.home();await C.board();await C.fill('#famK','wrong');await C.tap('#famJ button');await wait(300);ok('a short code is explained',/12 letters/.test(await C.innerText('#famX')));
   await C.fill('#famK','AAAA-BBBB-CCCC');await C.tap('#famJ button');await wait(400);ok('a wrong code is explained',/No family/.test(await C.innerText('#famX')));
   await C.fill('#famK',code.toLowerCase().replace(/(.{4})(?=.)/g,'$1-'));await C.tap('#famJ button');await wait(1200);const L=(await as('','select dryline_family_board($1) r',[code]))[0].r;ok('a typed code joins, and one Sam stays one Sam',L.filter(p=>p.n==='Sam').length===1&&L.find(p=>p.n==='Sam').best.join()==='0,12000,0,20000',L);await C.fit('small phone board','#fam button,#fam input');await C.pic('small');
-  await C.reload();await wait(1500);ok('still joined after a restart',await C.evaluate('dryline.Family.family')===code&&/Player: Sam/.test(await C.innerText('#bWho')));
+  await C.reload();await wait(1500);ok('still joined after a restart',await C.evaluate('dryline.Family.family')===code&&/Logged in as Sam/.test(await C.innerText('#bWho')));
   // hostile text from the shared board
   await db.query('update dryline_family_players set name=$1,save=$2,rev=rev+1 where name=$3',['<img src=x>',JSON.stringify({hype:9e9,looks:{mudcat:{plate:'"><img src=x>'}}}),'Sam']);await C.sync();await C.board();await C.evaluate("dryline.goCrew();dryline.goGarage('crew');dryline.garageTab(5)");ok('hostile text stays text',await C.evaluate("document.querySelectorAll('img[src=x]').length")===0);
   // a new code shuts the old one out, and progress stays on the device

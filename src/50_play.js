@@ -15,21 +15,33 @@ function openCam(){if(G.mode!=='drive'||P0.air>0)return;G.mode='cam';K.ox=K.oy=0
   if(K.sub){const[h,D]=subjFill(K.sub),a=2*Math.atan(h/2/D),want=a/.6;K.zoom=fovZoom(cl(2*Math.atan(Math.tan(Math.min(want,2.4)/2)/(K.fr.h/H))*57.3,8,108))}else K.zoom=.2;$('zoom').value=K.zoom*100;
   $('cam').classList.add('on');$('hud').classList.remove('on');rig.visible=false;Snd.tick2()}
 function closeCam(){G.mode='drive';$('cam').classList.remove('on');$('hud').classList.add('on');rig.visible=true}
+const _cp=V(),_cq=new T.Quaternion();
+// smooth hand-held wobble instead of random jumps; s picks an independent track
+const wob=(t,s)=>Math.sin(t*2.1+s)*.45+Math.sin(t*5.3+s*2.3)*.3+Math.sin(t*13.1+s*4.1)*.17+Math.sin(t*29+s*7.7)*.08;
 function setCam(dt){
+  _cp.copy(cam.position);_cq.copy(cam.quaternion);
   const k=P0,fx=Math.sin(k.yaw),fz=-Math.cos(k.yaw),pt=portrait();
   if(G.mode==='cam'||G.mode==='air'){
     const ex=k.x,ez=k.z,ey=k.y+2.7;cam.position.set(ex,ey,ez);cam.fov=zoomFov(K.zoom);let a=k.yaw,p=.05;
     if(K.sub&&storms[K.sub.k]===K.sub){subjPoint(K.sub,_v);a=Math.atan2(_v.x-ex,-(_v.z-ez));p=Math.atan2(_v.y-ey,Math.hypot(_v.x-ex,_v.z-ez))}
-    const th=Math.tan(cam.fov/114.6);a+=K.ox;p=cl(p+K.oy,-.5,1.25)-Math.atan((H/2-K.fr.cy)/(H/2)*th);const sh=calm?0:cl(1-(k.near||999)/260)*.004;cam.rotation.set(p+rnd(-sh,sh),-a+rnd(-sh,sh),0,'YXZ')}
-  else if(G.mode==='title'||G.mode==='days'){const t=calm?0:Math.sin(K.t*.18)*.05;const a=k.yaw+t,sx=Math.sin(a),sz=-Math.cos(a);cam.fov=pt?72:46;cam.position.set(k.x-sx*9-sz*3.2,k.y+1.7,k.z-sz*9+sx*3.2);cam.position.y=Math.max(cam.position.y,hgt(cam.position.x,cam.position.z)+.9);cam.rotation.set(pt?.03:.1,-(k.yaw-.17+t*.5),0,'YXZ')}
+    const th=Math.tan(cam.fov/114.6);a+=K.ox;p=cl(p+K.oy,-.5,1.25)-Math.atan((H/2-K.fr.cy)/(H/2)*th);const sh=calm?0:.0012+cl(1-(k.near||999)/260)*.005;cam.rotation.set(p+wob(K.t,1)*sh,-a+wob(K.t*.9,5)*sh,wob(K.t*.7,3)*sh*.8,'YXZ')}
+  else if(G.mode==='title'||G.mode==='days'){const t=calm?0:Math.sin(K.t*.18)*.05;const a=k.yaw+t,sx=Math.sin(a),sz=-Math.cos(a);cam.fov=pt?72:46;cam.position.set(k.x-sx*9-sz*3.2,k.y+1.7,k.z-sz*9+sx*3.2);cam.position.y=Math.max(cam.position.y,hgt(cam.position.x,cam.position.z)+.9);cam.rotation.set(pt?.03:.1,-(k.yaw-(pt?.30:.17)+t*.5),0,'YXZ')}
   else if(G.mode==='crew'){const a=-.62+(calm?0:Math.sin(K.t*.3)*.3),rr=pt?10.5:8.6;cam.fov=pt?70:42;cam.position.set(k.x+Math.sin(a)*rr,k.y+2.3,k.z+Math.cos(a)*rr);const L=Math.atan2(k.x-cam.position.x+(pt?0:3.1),-(k.z-cam.position.z));cam.rotation.set(pt?-.3:-.2,-L,0,'YXZ')}
-  else{const sp=Math.abs(k.sp),ta=k.air>0?K.yaw+dt*.8:k.yaw+cl(Math.atan2(k.slip||0,Math.max(sp,8)),-.5,.5)*.45;K.yaw+=angd(K.yaw,ta)*(1-Math.exp(-dt*(k.air>0?3:5.2)));
-    const bx=Math.sin(K.yaw),bz=-Math.cos(K.yaw),d=(pt?9.6:8)+(k.boosting?1.1:0)+(k.air>0?16:0),h=(pt?4:3.1)+(crew().id==='skillet'||crew().id==='kingfisher'?.5:0);
-    K.d=mix(K.d||d,d,1-Math.exp(-dt*4));let X=k.x-bx*K.d,Z=k.z-bz*K.d,Y=Math.max((k.air>0?k.y*.6+hgt(X,Z)*.4:k.y)+h,hgt(X,Z)+1.6);K.y=mix(K.y,Y,1-Math.exp(-dt*12));if(Math.abs(K.y-Y)>6)K.y=Y;
-    k.shake=Math.max(0,(k.shake||0)-dt*2.2);const s=calm?0:(k.shake||0)*.35+cl(1-(k.near||999)/320)*.16+(k.boosting?.035:0)+cl(sp/90)*.012+(k.hail||0)*.05;
-    cam.position.set(X+rnd(-s,s),K.y+rnd(-s,s),Z+rnd(-s,s));const f=(pt?76:60)+cl(sp/90)*8+(k.boosting&&!calm?9:0);K.fov=mix(K.fov,f,1-Math.exp(-dt*4));cam.fov=K.fov;
-    const ly=k.y+(pt?1.7:1.6),lx=k.x+bx*11,lz=k.z+bz*11;cam.rotation.set(Math.atan2(ly-K.y,Math.hypot(lx-X,lz-Z))+(k.air>0?.1:0),-Math.atan2(lx-X,-(lz-Z)),calm?0:-k.steer*cl(sp/50)*.03,'YXZ')}
+  else{ // chase view: low and close behind the rig, wider as it speeds up
+    const sp=Math.abs(k.sp),v=cl(sp/85),air=k.air>0,big=crew().id==='skillet'||crew().id==='kingfisher';
+    const ta=air?K.yaw+dt*.8:k.yaw+cl(Math.atan2(k.slip||0,Math.max(sp,8)),-.5,.5)*.45;K.yaw+=angd(K.yaw,ta)*(1-Math.exp(-dt*(air?3:5.2)));
+    const bx=Math.sin(K.yaw),bz=-Math.cos(K.yaw),d=(pt?9.5:8.5)+(big?1:0)-v*.7+(k.boosting?.9:0)+(air?16:0),h=(pt?3.3:2.5)+(big?.65:0)-v*.25;
+    K.d=mix(K.d||d,d,1-Math.exp(-dt*3.2));const X=k.x-bx*K.d,Z=k.z-bz*K.d,Y=Math.max((air?k.y*.6+hgt(X,Z)*.4:k.y)+h,hgt(X,Z)+1.3);
+    K.y=mix(K.y,Y,1-Math.exp(-dt*9));if(Math.abs(K.y-Y)>6)K.y=Y;
+    k.shake=Math.max(0,(k.shake||0)-dt*2.2);const q=K.t,s=calm?0:(k.shake||0)*.4+cl(1-(k.near||999)/320)*.17+(k.boosting?.045:0)+v*v*.022+(k.hail||0)*.05+(k.road&&!k.road.onAny?.05*cl(sp/25):0)+.006;
+    cam.position.set(X+wob(q*2.2,1)*s,K.y+wob(q*2.7,4)*s*.8,Z+wob(q*2.2,7)*s);
+    const f=(pt?70:52)+v*v*9+(k.boosting&&!calm?10:0);K.fov=mix(K.fov,f,1-Math.exp(-dt*(k.boosting?5:3)));cam.fov=K.fov;
+    // look a little ahead of the rig, and with the land when it rises or falls
+    const ax=k.x+bx*13,az=k.z+bz*13,ly=(air?k.y:mix(k.y,hgt(ax,az),.55))+(pt?2.25:2.7);
+    cam.rotation.set(Math.atan2(ly-K.y,Math.hypot(ax-X,az-Z))+(air?.1:0)+wob(q*1.7,2)*s*.05,-Math.atan2(ax-X,-(az-Z))+wob(q*1.5,9)*s*.05,(calm?0:-k.steer*cl(sp/50)*.035)+wob(q*1.3,6)*s*.06,'YXZ')}
   cam.updateProjectionMatrix();cam.updateMatrixWorld();
+  // how the camera moved in this step, seen from where it was: drives the motion blur
+  {const w=Post.view;w.dt=Math.max(dt,.001);_cq.invert();w.p.copy(cam.position).sub(_cp);if(w.p.lengthSq()>400)w.p.set(0,0,0);w.p.applyQuaternion(_cq);w.q.copy(_cq).multiply(cam.quaternion)}
 }
 
 // ===== Photos =====
@@ -67,8 +79,17 @@ function snap(){
 function endAir(now){if(G.mode!=='air'||now!==true&&performance.now()-K.air<450)return;$('air').classList.remove('on');G.mode='cam';closeCam();msg.t=0}
 
 // ===== Frame =====
-function render(){const e=cam.position;U.uEye.value.copy(e);sky.position.copy(e);const k=P0;U.uCar.value.set(k.x,k.z,Math.sin(k.yaw),-Math.cos(k.yaw));const v=G.mode==='drive'?1:.12;RU.uVel.value.set(k.vx*v,0,k.vz*v);HU.uVel.value.copy(RU.uVel.value);RU.uQ.value=K.rain||0;HU.uQ.value=cl((k.hail||0)*1.4);drops.visible=RU.uQ.value>.02;hail.visible=HU.uQ.value>.02;U.uWet.value=K.rain||0;
-  drawStorms();if(G.on)drawRoute();else chev.count=0;poseRig();Post.render()}
+function render(){
+  const e=cam.position,k=P0,sn=Math.sin(k.yaw),cs=-Math.cos(k.yaw),wet=K.rain||0,L=RIGS[crew().id].ax[0]+1;
+  U.uEye.value.copy(e);sky.position.copy(e);U.uCar.value.set(k.x,k.z,sn,cs);U.uWet.value=wet;
+  // lamps of the rig, for the road, props, rain and dust
+  const gp=k.gp||0,brake=inp.drift&&G.mode==='drive'?1:.4;U.uLmp.value.set(k.x+sn*(L-.1),k.y+.95+gp*L,k.z+cs*(L-.1));U.uLmD.value.set(sn*Math.cos(gp),Math.sin(gp)-.012,cs*Math.cos(gp)).normalize();
+  U.uTail.value.set(k.x-sn*(L+.35),rig&&rig.visible?k.y+.95:-99,k.z-cs*(L+.35),rig&&rig.visible?brake*(.12+.75*U.uNight.value):0);
+  // dust drawn in around each tornado, and what sunlit dust looks like from here
+  for(let i=0;i<3;i++){const t=storms[i]&&storms[i].tor,w=U.uTw.value[i];if(t&&t.str>.01)w.set(t.x,t.z,t.str*.6,(t.o.f[0]+9)*2.2+55);else w.z=0}
+  const F=U.uSun.value,look=cl(-(F.x*Math.sin(-cam.rotation.y)*-1+F.z*-Math.cos(cam.rotation.y))*.5+.5),u=U.uSkyUp.value,c=U.uSunC.value,d=U.uDust.value;
+  {const g=.16+.3*look*look,m=(d.r+d.g+d.b)*.13+.03,f=(d,u,c)=>(d*.6+m)*(u*1.1+c*g);U.uDustL.value.setRGB(f(d.r,u.r,c.r),f(d.g,u.g,c.g),f(d.b,u.b,c.b))}
+  weather();drawStorms();if(G.on)drawRoute();else chev.count=0;poseRig();Post.render()}
 let hudT=0,rT=0,qT=0,pT=0;
 const NAV={s:'M24 44V10M11 22 24 8l13 14',l:'M36 44V25q0-9-9-9H11M21 4 9 16l12 12',r:'M12 44V25q0-9 9-9h16M27 4l12 12-12 12',u:'M37 44V19q0-11-12-11T13 19v17M2 26l11 12 11-12'};
 function hud(dt){

@@ -58,7 +58,7 @@ const Family=(()=>{
     try{const j=new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/\s/g,'')),c=>c.charCodeAt(0)));if(sum(j)!==m[2])return bad;o=wash(JSON.parse(j))}catch(e){return bad}
     if(!o||!o.s||typeof o.s!=='object'||Array.isArray(o.s))return bad;
     const n=clean(o.n),f=n&&Object.entries(P.list).find(([,p])=>p.n.toLowerCase()===n.toLowerCase()),id=n?f?f[0]:'p'+Math.random().toString(36).slice(2,11):P.cur,old=id===P.cur?SAVE:local(id);
-    if(old&&(old.hype||old.career)&&sure!==m[0]){sure=m[0];return `This replaces the progress ${id?P.list[id].n+' has':'you have'} on this device. Tap Load again to do it.`}
+    if(old&&(old.hype||old.career||old.looks||old.designs)&&sure!==m[0]){sure=m[0];return `This replaces the progress ${id?P.list[id].n+' has':'you have'} on this device. Tap Load again to do it.`}
     sure='';if(id!==P.cur){save();push()}if(n)mix(id,{n,best:o.best,star:o.star});P.cur=id;keep();load(o.s);save();push();chip();people();$('mvN').value='';return 'Done. Your progress is on this device.'}
   Mods.html(`<style>
 #title footer .fam{width:100%;min-height:48px;font-size:16px;padding:8px 6px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

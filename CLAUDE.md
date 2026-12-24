@@ -68,7 +68,7 @@ python3 tools/osm/test_convert.py                      # the OpenStreetMap conve
 3. A clip is replayed in the game as still frames at about 5 per second. It is not a real video file and cannot be saved or shared.
 4. All storms share one base shape. The night wedge is mostly a silhouette between lightning flashes.
 5. Reflections on the rigs show the sky but not the storm itself.
-6. Handling, from `tools/handling.py`: a clumsy simulated player is off the road 4% of the time in Mudcat and Skillet, 14% in Hopper and 11% in Kingfisher. The first version was 36 to 49%. Hopper still runs wide at the exit of fast gravel corners.
+6. Handling: the owner wants a clumsy simulated player off the road about 10% of the time, because leaving it is fun. `tools/handling.py` runs 3 drives a rig, which is far too few to compare settings (results swing by 10 points); use at least 16 a rig. The road pickup in `steer` (`join`) matters most.
 7. Balance (`goal` in `DAYS`) comes from an automatic player, not people.
 8. Two tornadoes in one frame depends on two storms lining up. A twin tornado from one storm would make it a planned moment.
 

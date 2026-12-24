@@ -1,5 +1,5 @@
 #!/bin/bash
-# usage: tools/site.sh -> _site/ : the game as a public web page that installs like an app
+# usage: tools/site.sh -> _site/ : the game as a public web page that installs like an app (used by GitHub Pages)
 set -e
 cd "$(dirname "$0")/.."; bash tools/build.sh; rm -rf _site; cp -r dist _site; cp site/* _site/; touch _site/.nojekyll
 python3 - <<'P'

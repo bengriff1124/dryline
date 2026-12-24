@@ -7,7 +7,7 @@ const ctx={
   TextEncoder,TextDecoder,atob,btoa,
   $:name=>nodes[name]??={},Mods:{html(){},add(){}},Snd:{tick2(){}},
   SAVE:{},G:{},Career:{},CREW:[{},{}],PLAYERS:{cur:'',list:{}},
-  RigKit:{stock:()=>({plate:'',c:'#ffffff',fin:'gloss'}),dress(){}},
+  RigKit:{looks:{mudcat:{},hopper:{}},stock:()=>({plate:'',c:'#ffffff',fin:'gloss'}),dress(){}},
   crew:()=>({id}),confirm:()=>approve,
   localStorage:{getItem:k=>local.get(k),setItem:(k,v)=>local.set(k,v)},
   save(){local.set('save',JSON.stringify(ctx.SAVE))}
@@ -37,3 +37,29 @@ assert.equal(ctx.rigDesign(id,0),null);
 assert.equal(ctx.SAVE.looks[id].plate,'ROSS');
 assert.equal(ctx.rigDesign(id,1).plate,'NEW');
 console.log('Design save, restore, delete and rig isolation passed');
+
+const before=JSON.stringify(ctx.SAVE);
+for(const invalid of [{crew:99},{career:[]},{looks:{unknown:{}}},{designs:{mudcat:{3:{}}}},{hype:-1}]){
+  const current=ctx.SAVE;
+  ctx.SAVE=invalid;
+  const code=ctx.family.pack();
+  ctx.SAVE=current;
+  assert.match(ctx.family.unpack(code),/does not look right/);
+  assert.equal(JSON.stringify(ctx.SAVE),before);
+}
+assert.match(ctx.family.unpack(' '.repeat(200000)+payload),/does not look right/);
+assert.equal(ctx.checkedRigLook('mudcat',{plate:'abc123456789',fin:'invalid'}).plate,'ABC12345');
+assert.equal(ctx.checkedRigLook('mudcat',{fin:'invalid'}).fin,'gloss');
+console.log('Invalid backups rejected without replacing player progress');
+
+const legacy=vm.runInContext("Family.pack()",ctx);
+const json=JSON.parse(Buffer.from(legacy.split(' ')[1].split('~')[0],'base64').toString());
+delete json.version;
+const raw=JSON.stringify(json);
+let checksum=7;
+for(const char of raw)checksum=(checksum*31+char.codePointAt(0))%99991;
+const oldCode='DRYSAVE '+Buffer.from(raw).toString('base64')+'~'+checksum.toString(36);
+ctx.SAVE={};
+assert.match(ctx.family.unpack(oldCode),/Done/);
+assert.equal(ctx.rigDesign('mudcat',1).plate,'NEW');
+console.log('Legacy transfer accepted');

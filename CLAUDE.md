@@ -99,3 +99,6 @@ Built by separate agents, each in its own files. `TEAM.md` lists the hooks they 
 
 ## Not checked anywhere yet
 A real phone or graphics chip, sound by ear, real map extracts, iPhone Safari.
+
+## Start here (Dec 24)
+The game is moving to its own public site. The next job is in `docs/ONLINE.md`. `tools/site.sh` builds the public site.

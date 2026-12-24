@@ -44,7 +44,7 @@ const Family=(()=>{
   function board(){const t=tab,L=rows(t),un=t===5?'star power':'hype';for(const b of $('famT').children)b.setAttribute('aria-selected',+b.dataset.t===t);
     $('famL').innerHTML=L.length?L.map(([id,p],i)=>`<div class="${id===P.cur?'me':''}"><em class="r${i+1}">${i+1}</em><span>${esc(p.n)}</span><b>${val(p,t).toLocaleString('en-US')}</b></div>`).join(''):`<p>${P.cur?'No scores here yet. Go get the first one!':'Nobody has a score here yet. Log in, then finish a chase.'}</p>`;
     $('famU').textContent=t===0?'Best show on each day, added up':t===5?'Star power earned in career':'Best single show: '+DAYS[t-1].name;
-    $('famS').textContent=state==='live'?'Shared live with your family.':state==='read'?'You can see the board, but your scores stay on this device. Send your score code to whoever shared the game.':state==='wait'?'Connecting to the family board.':'Showing scores from this device. To join the shared board, sign in to Claude or send your score code.';
+    $('famS').textContent=state==='live'?'Shared live with your family.':state==='read'?'You can see the board, but your scores stay on this device. Send your score code to whoever shared the game.':state==='wait'?'Connecting to the family board.':(window.claude?'Showing scores from this device. To join the shared board, sign in to Claude or send your score code.':'Showing scores from this device. You can trade scores with a code.');
     $('famC').hidden=!P.cur||!total(cur());$('famX').textContent=''}
   // a score as a short text, for people who cannot post
   const sum=s=>{let h=7;for(const c of s)h=(h*31+c.codePointAt(0))%99991;return h.toString(36)};

@@ -72,6 +72,7 @@ h1{font-weight:900;font-size:clamp(58px,18vw,104px);line-height:.95;letter-spaci
   <div class="sign gantry"><b>Exit 57</b><h1>Dryline</h1><p>A storm chase racer</p></div>
   <footer>
     <div id="rank"></div>
+    <button class="go" id="bCareer" hidden></button>
     <button class="go" id="bStart">Loading the storm</button>
     <small>Every person here is made up. In real life, drive away from tornadoes.</small>
   </footer>
@@ -361,6 +362,40 @@ body:has(#rec.on) #bCam,body:has(#rec.on) #bVid{visibility:hidden}
   <div class="menu"><button class="go" id="bRes">Keep chasing</button><button class="alt" id="bSnd"></button><button class="alt" id="bMus"></button><button class="alt" id="bGfx"></button><button class="alt" id="bQuit">Quit to crew</button></div>
   <p class="keys">Keyboard: up drives, left and right steer. Hold Space to drift or brake, double-tap it to park. C is the camera, V is video, R is the radar, P pauses.</p>
 </section>
+<style>
+[hidden]{display:none!important}
+#title #bCareer:not([hidden])+.go{--c:var(--paper);--tex:var(--hexl);--c1:#fffdf5;--c2:#dfdbcc;font-size:17px;min-height:50px}
+#hub,#shop{flex-direction:column;align-items:center;gap:16px;overflow-y:auto;touch-action:pan-y;background:linear-gradient(#ffffff0a,#fff0 300px),var(--leather) 0 0/96px,#181c1e}
+#hub>*,#shop>*{width:min(560px,100%);flex:none}
+.bar2{display:flex;justify-content:space-between;align-items:center;gap:12px}.bar2 h2{font-size:27px;font-weight:900}.bar2 b{font-size:25px;font-weight:900;color:var(--yel)}
+#hubTop{display:grid;grid-template-columns:auto auto 1fr;gap:18px}#hubTop b{display:block;font-size:23px;font-weight:900;line-height:1.1}#hubTop div:first-child b{color:var(--yel)}#hubTop span{font-size:14px}
+#hubSay{display:grid;grid-template-columns:60px 1fr;gap:12px;align-items:center;padding:11px 16px 11px 12px;font-weight:700;font-size:17px;line-height:1.25}#hubSay .face{width:60px;height:60px}
+#hub h3,#shop h3{margin:0 0 8px;font-size:18px;font-weight:900}
+#hubPay,#hubBoard{background:#0c0f10d9;border-radius:12px;padding:15px 16px 11px}#hubPay>div{display:flex;justify-content:space-between;gap:12px;padding:4px 0;font-size:16px}#hubPay b{font-variant-numeric:tabular-nums}#hubPay .tot2{border-top:1px solid #fff4;margin-top:5px;padding-top:8px;font-weight:900}
+#hubBoard>div{position:relative;display:grid;grid-template-columns:24px 1fr auto;gap:8px;align-items:center;padding:7px 10px 9px 6px;font-weight:700}#hubBoard em{font-style:normal;font-weight:900}#hubBoard small,.item small{display:block;font-size:14px;font-weight:400;line-height:1.25}#hubBoard i{position:absolute;left:0;bottom:0;height:3px;border-radius:2px;background:#8f9a95}#hubBoard .me{color:var(--yel)}#hubBoard .me i{background:var(--yel)}#hubBoard p{padding:9px 6px 4px;font-size:15px}
+#hubSpon,#gear,#team{display:grid;gap:12px}#hubSpon h3{margin:0}
+#hubSpon button,.item{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;text-align:left;width:100%;min-height:62px;padding:13px 19px 10px;font-size:15.5px;line-height:1.25}#hubSpon strong,.item strong{display:block;font-size:18px;font-weight:900}#hubSpon b,.item b{font-size:18px;font-weight:900;max-width:92px;text-align:right;line-height:1.1}
+#hubSpon button[aria-pressed=true]{--c:var(--yel);--tex:var(--hexl);--c1:#ffd445;--c2:#f0ae00;--line:var(--ink);color:var(--ink)}
+#gear .item{grid-template-columns:1fr auto auto}.pips{display:grid;gap:4px}.pips i{width:11px;height:11px;border-radius:50%;background:#0006;box-shadow:inset 0 0 0 1.5px #fff8}.pips .on{background:var(--yel)}
+.item[disabled]{--c:#59615f;--c1:#6b7371;--c2:#474e4c;--line:#c9cdc8;cursor:default}
+.pol li.cash{--c:#0c6b38;--c1:#1f9d57;--c2:#0d6b38;--line:#fff}
+#hub .acts{display:grid;grid-template-columns:1fr 1fr;gap:12px;position:sticky;bottom:calc(-20px - var(--sb));padding:14px 0 calc(16px + var(--sb));background:linear-gradient(#181c1e00,#181c1e 30%);z-index:2}#hub .acts .go{grid-column:1/3}
+</style>
+<section id="hub" class="scr">
+  <div class="bar2"><h2>Your career</h2><button class="alt" id="hubX">Title</button></div>
+  <div id="hubTop"></div>
+  <div class="sign" id="hubSay"></div>
+  <div id="hubPay"></div>
+  <div id="hubSpon"></div>
+  <div id="hubBoard"></div>
+  <div class="acts"><button class="go" id="hubGo">Next show</button><button class="alt" id="hubShop">Buy gear</button><button class="alt" id="hubCrew">Change chaser</button></div>
+</section>
+<section id="shop" class="scr">
+  <div class="bar2"><h2>Gear shop</h2><b id="shopCash"></b><button class="alt" id="shopX">Back</button></div>
+  <div id="gear"></div>
+  <div><h3>Pay other streamers to work for you</h3><div id="team"></div></div>
+</section>
+
 <section id="end" class="scr sheet">
   <h2 id="endH"></h2>
   <div class="tot"><div><b id="endN"></b> <span>hype</span></div><div class="stars" id="endS"></div></div>

@@ -43,6 +43,7 @@ python3 tools/handling.py dist tools/three.min.js      # how often a clumsy play
 | 40_game.js | sound, driving physics, traffic, the guide route |
 | 42_radar.js | radar drawing |
 | 46_media.js | photo and video scoring, cooldowns, clips |
+| 48_career.js | career mode: money, gear, hires, rivals, sponsors, contracts, hub and shop screens |
 | 50_play.js | cameras, photo flow, HUD updates, screens, input, frame loop |
 
 `BRIEF.md` is the visual brief, with the render order, helper functions and performance budgets.
@@ -50,6 +51,8 @@ python3 tools/handling.py dist tools/three.min.js      # how often a clumsy play
 ## How the main systems work
 - **Handling** (`steer`, `stepCar` in 40_game.js): turning is limited by tyre grip (`gripOf`). In a lane, the wheel shifts you across the road and the edges push back; holding it hard for about a second really leaves the road. Holding the wheel near a crossing queues an assisted turn (`k.tn`) that brakes, turns and lines up. The drift brake (`brakeDown`, Space or the Drift button) slides or brakes while held, parks on a double tap with the wheel straight (`P0.park`), and one tap drives on. `off` in `CREW` is the speed kept in fields.
 - **Scoring** (46_media.js): points = quality of the picture x how different it is from what was already sent (`likeness`) + bonuses for what is in it (double tornado, touchdown, lightning, landmarks, firsts). Repeats of a bonus fade fast. A photo locks the camera for 7 seconds and a clip locks video for 15.
+- **Career** (48_career.js): star power = hype / 100 + money earned / 10. It sets the contract with Dot, opens places, and ranks the player against invented paid streamers with fixed ceilings. `geared()` applies upgrades to the chaser, `paycheck()` pays at the end of a show. Saved as `career` inside `dryline.v1`; browser only. Single chase never uses gear. `tools/career.py` simulates three skill levels and walks the screens.
+- **Rare moments** (`readFrame`): tornado coming down, touchdown, tornado with lightning, tornado with a rainbow (`rainbowIn`), twins.
 - **Quality**: `Q.tier` 2, 1, 0. Auto lowers it when frames run slow. The pause menu can pin it.
 
 ## Known gaps, roughly in order of value

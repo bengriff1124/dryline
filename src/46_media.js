@@ -2,8 +2,8 @@
 // ===== Photos and video: what is in the frame, and what it is worth =====
 // Points come from three things: how good the picture is, how rare the things in it are, and how different it is from what you already sent.
 const Media={log:[],count:{},photo:0,clip:0,rec:null,PHOTO_WAIT:7,CLIP_WAIT:15,CLIP_MAX:10,pan:0,
-  reset(){this.log=[];this.count={};this.photo=this.clip=0;this.rec=null;this.pan=0}};
-ASKS.push({k:'clip',t:'Roll five seconds of video on a tornado',b:650},{k:'twin',t:'Two tornadoes in one shot, if you dare',b:1500});
+  reset(){fitGear();this.log=[];this.count={};this.photo=this.clip=0;this.rec=null;this.pan=0}};
+ASKS.push({k:'combo',t:'Tornado and lightning in one shot',b:900},{k:'clip',t:'Roll five seconds of video on a tornado',b:650},{k:'twin',t:'Two tornadoes in one shot, if you dare',b:1500});
 Object.assign(LINES,{
   twin:['Two at once! I have waited my whole life for this!','Double tornado, live on my show. Unbelievable.'],
   fresh:['Nobody has sent me that one before.','That’s new. That’s what I pay hype for.'],
@@ -21,6 +21,15 @@ function fit(A,B,lo){if(!A||!B)return null;const fill=Math.abs(A[1]-B[1])/2,x=(A
   const a=fill<lo?fill/lo:fill<1.15?1:Math.max(.5,1-(fill-1.15)*.7),c=cl(1-Math.max(0,Math.abs(x)-.4)*1.1-Math.max(0,Math.abs(y)-.32)*.9);return{q:cl(a*c),fill,full:Math.abs(A[1])<1.03&&Math.abs(B[1])<1.06&&Math.abs(A[0])<1&&Math.abs(B[0])<1.1}}
 const near4=D=>D<220?'close':D<520?'near':D<1100?'mid':'far';
 
+// Is a rainbow in the picture? It sits 42 degrees around the point opposite the sun, wherever that crosses lit rain.
+function rainbowIn(f){if(U.uNight.value>.5)return false;const S0=U.uSun.value,ax=V(-S0.x,-S0.y,-S0.z),a=V(0,1,0).cross(ax).normalize(),b=ax.clone().cross(a),e=cam.position;let hit=0;
+  for(let i=0;i<=60;i++){const t=i/60*Math.PI,d=ax.clone().multiplyScalar(.743).addScaledVector(a,Math.cos(t)*.669).addScaledVector(b,Math.sin(t)*.669);if(d.y<.03)continue;const h=Math.hypot(d.x,d.z);
+    if(!seen(spot(f,e.x+d.x*600,e.y+d.y*600,e.z+d.z*600),.96))continue;let lit=false;
+    // walk along the line of sight and see whether it passes through rain (same shape as the rain core in the storm shader)
+    for(const s of storms){if(!s||s.g<.75)continue;for(let q=250;q<2600&&!lit;q+=70){const y=d.y/h*q;if(y>350)break;const gx=e.x+d.x/h*q-s.x-430+.42*(340-y),gz=e.z+d.z/h*q-s.z+330-.2*(340-y);if(gx*gx+gz*gz<122500)lit=true}}
+    if(lit)hit++}
+  return hit>2}
+
 // everything worth knowing about the current view
 function readFrame(f=K.fr){
   let main=null;const tors=[],pick1=o=>{if(!main||o.base>main.base)main=o};
@@ -36,16 +45,18 @@ function readFrame(f=K.fr){
   if(tors.length>2)add('three','Three tornadoes',2600);else if(tors.length>1)add('two','Double tornado',1300);
   for(const o of tors)if(o!==main)add('also:'+o.n,'Plus '+o.n.toLowerCase(),Math.round(o.base));
   if(main.k==='tor'&&main.down)add('type:'+main.n,'First '+main.n.toLowerCase(),350);
-  if(main.k==='tor'&&t.down&&t.d>=1&&main.s.t<12)add('touch','Moment of touchdown',450);
-  if(main.k==='tor'&&main.s.dur-main.s.t<14&&t.down)add('rope','Roping out',320);
+  if(main.k==='tor'&&!main.down)add('drop','Tornado coming down',520);
+  if(main.k==='tor'&&t.down&&t.d>=1&&main.s.t<12)add('touch','Moment of touchdown',600);
+  if(main.k==='tor'&&main.s.dur-main.s.t<14&&t.down)add('rope','Roping out',380);
   if(main.k==='tor'&&main.D<220)add('close','Way too close',420);
-  if(bolts.some(l=>l.t>0&&seen(spot(f,l.x,120,l.z),1.05)))add('bolt','Lightning',320);
+  if(bolts.some(l=>l.t>0&&seen(spot(f,l.x,120,l.z),1.05))){if(main.k==='tor'){add('torbolt','Tornado and lightning',950);if(U.uNight.value>.6)add('nightbolt','Lit up at night',400)}else add('bolt','Lightning',320)}
+  if(rainbowIn(f))add('bow',main.k==='tor'?'Tornado and rainbow':'Rainbow',main.k==='tor'?1100:450);
   // the nearest landmark in the picture, and anything grazing in front of it
   let mk=null;for(const m of marks){const D=Math.hypot(m.x-P0.x,m.z-P0.z);if(D>560||D<12)continue;if(seen(spot(f,m.x,hgt(m.x,m.z)+m.h*.5,m.z),.94)&&(!mk||D<mk.D))mk={D,m}}
   if(mk&&main.k!=='hail'){const n=mk.m.t;add('mark:'+n,n[0].toUpperCase()+n.slice(1),240)}
   if(hail&&main.k!=='hail')add('hail','From inside the hail',280);
   if(main.s){const b=Math.atan2((t||main.s).x-P0.x,-((t||main.s).z-P0.z)),sun=Math.atan2(U.uSun.value.x,-U.uSun.value.z),a=Math.abs(angd(b,sun));main.sector=Math.round(b/(Math.PI/4))&7;main.light=a<.9?'back':a>2.1?'front':'side';if(main.light==='back'&&U.uNight.value<.6)add('back','Against the sun',220)}
-  return{main,tors,items,mark:mk&&mk.m.t,bolt:items.some(i=>i.key==='bolt'),hail}}
+  return{main,tors,items,mark:mk&&mk.m.t,bolt:items.some(i=>i.key==='bolt'||i.key==='torbolt'),hail}}
 
 // how close this is to something already sent: 0 brand new, 1 the same picture again
 function likeness(e,kind){let m=0;const x=e.items.map(i=>i.key).filter(k=>!k.startsWith('type')).sort().join();
@@ -62,12 +73,15 @@ function worth(e,kind,scale=1){
 function finishScore(e,r,kind,secs=0){
   let pts=r.sum;const T=r.tags,t=e.main.s&&e.main.s.tor,x=(t,p,c='')=>T.push({t,p,c});
   if(e.main.k==='tor'&&t&&t.down&&t.first>0){t.first=0;const p=pts*.4;pts+=p;x('First on scene',p,'new')}
+  if(lv('cam')){const p=pts*[0,.1,.2,.35][lv('cam')];pts+=p;x('Better camera',p)}
+  if(kind==='clip'&&lv('gim')){const p=pts*[0,.15,.3,.5][lv('gim')];pts+=p;x('Gimbal',p)}
+  if(Career.on)for(const i of e.items)if(SALES[i.key]&&!Career.sold[i.key]){Career.sold[i.key]=i.t.toLowerCase();T.push({t:'TV sale '+money(SALES[i.key]),p:0,c:'cash'})}
   if(crew().lens>1){const p=pts*.25;pts+=p;x('Long lens',p)}
   if(r.n>=3&&r.like<.62){G.streak=G.streakT>0?G.streak+1:1;G.streakT=80;if(G.streak>1){const p=pts*.2*Math.min(G.streak-1,4);pts+=p;x('Streak of '+G.streak,p)}}else if(r.like>.8)G.streak=0;
-  const a=G.ask&&G.ask.k,m=e.main,ok=a==='tor'?m.k==='tor'&&m.full&&m.down:a==='wide'?m.k==='wide'&&m.q>.5:a==='bolt'?e.bolt:a==='mark'?m.k==='tor'&&e.mark:a==='close'?m.k==='tor'&&m.D<402:a==='hail'?e.hail:a==='wall'?m.k==='wall'||m.k==='tor'&&!m.down:a==='twin'?e.tors.length>1:a==='clip'?kind==='clip'&&m.k==='tor'&&secs>=5:false;
+  const a=G.ask&&G.ask.k,m=e.main,ok=a==='tor'?m.k==='tor'&&m.full&&m.down:a==='wide'?m.k==='wide'&&m.q>.5:a==='bolt'?e.bolt:a==='mark'?m.k==='tor'&&e.mark:a==='close'?m.k==='tor'&&m.D<402:a==='hail'?e.hail:a==='wall'?m.k==='wall'||m.k==='tor'&&!m.down:a==='twin'?e.tors.length>1:a==='combo'?e.items.some(i=>i.key==='torbolt'):a==='clip'?kind==='clip'&&m.k==='tor'&&secs>=5:false;
   if(ok){pts+=G.ask.b;x('Dot’s request',G.ask.b,'new');newAsk()}
   return Math.round(pts/5)*5}
-const chipRow=T=>T.filter(t=>t.p>=5||t.c==='dull').map(t=>`<li class="sign ${t.c}">${t.t} +${(Math.round(t.p/5)*5).toLocaleString('en-US')}</li>`).join('');
+const chipRow=T=>T.filter(t=>t.p>=5||t.c==='dull'||t.c==='cash').map(t=>t.c==='cash'?`<li class="sign cash">${t.t}</li>`:`<li class="sign ${t.c}">${t.t} +${(Math.round(t.p/5)*5).toLocaleString('en-US')}</li>`).join('');
 
 // ----- clips: roll while you drive, score what happens -----
 const clipFrame=()=>{const p=portrait(),w=W*.98,h=p?Math.min(H*.5,W*.98/1.1):H*.82;return{x:(W-w)/2,y:p?H*.2:H*.06,w,h,cx:W/2,cy:(p?H*.2:H*.06)+h/2}};
@@ -88,8 +102,8 @@ function cutClip(){
   const c=Media.rec;if(!c)return;Media.rec=null;$('rec').classList.remove('on');
   if(c.t<2||!c.frames.length){Media.clip=2;pop(lineOf('short'));return}
   Media.clip=Media.CLIP_WAIT;if(!c.best){say(lineOf('none'));Snd.bad();G.streak=0;return}
-  const steady=c.good/Math.max(1,c.n),e=Object.assign({},c.best,{items:Object.values(c.items),bolt:!!c.items.bolt,hail:!!c.items.hail});if(c.max>1)e.tors=e.tors.length>1?e.tors:[1,2];
+  const steady=c.good/Math.max(1,c.n),e=Object.assign({},c.best,{items:Object.values(c.items),bolt:!!(c.items.bolt||c.items.torbolt),hail:!!c.items.hail});if(c.max>1)e.tors=e.tors.length>1?e.tors:[1,2];
   const avg=(c.sum||0)/Math.max(1,c.n);e.main=Object.assign({},e.main,{base:avg*.6+e.main.base*.4});
-  const r=worth(e,'clip',(.45+.9*c.t/Media.CLIP_MAX)*(.3+.7*steady));if(steady>.92&&c.t>5){r.sum+=180;r.tags.push({t:'Rock steady',p:180,c:''})}if(c.t>=Media.CLIP_MAX-.1){r.sum+=120;r.tags.push({t:'Full ten seconds',p:120,c:''})}
+  const r=worth(e,'clip',(.45+.9*c.t/Media.CLIP_MAX)*(.3+.7*steady));if(steady>.92&&c.t>5){r.sum+=180;r.tags.push({t:'Rock steady',p:180,c:''})}if(c.t>=Media.CLIP_MAX-.1){r.sum+=120;r.tags.push({t:'Full length',p:120,c:''})}
   r.n=r.sum<200?1:r.sum<460?2:r.sum<850?3:r.sum<1450?4:5;const pts=finishScore(e,r,'clip',c.t);
   deliver({title:(e.tors.length>1?'Double tornado':e.main.n),n:r.n,pts,tags:r.tags,line:lineOf(c.max>1?'twin':r.like>.85?'copy':r.n>3?'clip5':r.n>1?'clip3':'clip1'),clip:c.frames})}

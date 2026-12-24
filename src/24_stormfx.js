@@ -225,7 +225,7 @@ void main(){
      // shafts of rain: broad ones and thin ones, drawn out along the fall
      float st=texture(uN3,vec3(g/760.,p.y/5200.+uT*.03)+Id).a*.62+texture(uN3,vec3(g/170.,p.y/3000.+uT*.1)).g*.38;
      float x=smoothstep(170.,-260.,gl+(st-.5)*560.),ro_=(x*x*.013+x*.0016)*(.25+1.5*st)*Sg.w*smoothstep(400.,330.,p.y)*smoothstep(.35,.8,Sg.x)*smoothstep(165.,40.,gl);
-     vec3 rl=mix(uCd*(.5+.6*st),sky,.12)+uCt*.075*v.g*(.4+1.1*st)+bow*uCt*.11*v.g*day;
+     vec3 rl=mix(uCd*(.5+.6*st),sky,.12)+uCt*.075*v.g*(.4+1.1*st)+bow*uCt*.26*v.g*day;
      L+=ro_*rl;rh+=ro_;}
     else ds=min(ds,(gl-150.)*sh+8.);}
    // --- add up

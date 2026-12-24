@@ -25,10 +25,10 @@ const LandTex=(()=>{
 // kinds: 0 wheat, 1 stubble, 2 corn, 3 ploughed, 4 pasture, 5 sorghum, 6 prairie, 7 low row crop
 const Fields=(()=>{
   const DAY=[ // five crops a day (colours are DAYS.crop): kind and share, then soil, gravel and dry grass colours
-    {k:[[0,.36],[1,.14],[2,.18],[3,.1],[4,.22]],soil:'#75604a',grav:'#b8aa92',dry:'#b7a56c'},
-    {k:[[3,.2],[7,.26],[1,.14],[5,.16],[4,.24]],soil:'#7d5440',grav:'#b0907a',dry:'#b79f6e'},
-    {k:[[6,.34],[2,.16],[4,.26],[1,.1],[6,.14]],soil:'#8f7a58',grav:'#b9ad94',dry:'#bdb07a'},
-    {k:[[4,.3],[1,.18],[2,.14],[3,.1],[6,.28]],soil:'#6b4a3a',grav:'#a08672',dry:'#9c9058'}],
+    {k:[[0,.36],[1,.14],[2,.18],[3,.1],[4,.22]],soil:'#75604a',grav:'#c9bca4',dry:'#b7a56c'},
+    {k:[[3,.2],[7,.26],[1,.14],[5,.16],[4,.24]],soil:'#7d5440',grav:'#bb9c84',dry:'#b79f6e'},
+    {k:[[6,.34],[2,.16],[4,.26],[1,.1],[6,.14]],soil:'#8f7a58',grav:'#c8bca2',dry:'#bdb07a'},
+    {k:[[4,.3],[1,.18],[2,.14],[3,.1],[6,.28]],soil:'#6b4a3a',grav:'#b0947f',dry:'#9c9058'}],
    H=[.95,.26,2.25,.0,.36,1.2,.8,.58],ROW=[0,.42,.76,.95,0,.76,0,.98]; // full height and row spacing in metres
   const N=64,M=N*2,q=new Uint8Array(M*M*4),c=new Float32Array(N*N*4),tq=new T.DataTexture(q,M,M),tc=new T.DataTexture(c,N,N,T.RGBAFormat,T.FloatType);
   for(const t of[tq,tc]){t.magFilter=t.minFilter=T.NearestFilter;t.wrapS=t.wrapT=T.RepeatWrapping;t.needsUpdate=true}
@@ -44,9 +44,11 @@ const Fields=(()=>{
     let r=HS(cx*2+sx,cz*2+sz,202);for(let s=0;s<5;s++){r-=D[s][1];if(r<0)return s}return 0}
   const cell=(x,z)=>{const i=Math.round(z/S),j=Math.round(x/S),d1=z-rz(i,x),d2=x-rx(j,z);return{cx:d2>0?j:j-1,cz:d1>0?i:i-1,e:Math.min(Math.abs(d1)-hw(i),Math.abs(d2)-hw(j)),d1,d2,i,j}};
   const kindAt=(x,z)=>{const c=cell(x,z),s=slot(c.cx,c.cz,x>(c.cx+.5)*S?1:0,z>(c.cz+.5)*S?1:0);return DAY[Math.max(day,0)].k[s][0]};
+  // tint that takes a card's mean colour m to the field colour c; hue moves only part of the way so that heads and leaves keep their own colours
+  const tone=(o,c,m,k)=>{const L=(a,b,c)=>a*.25+b*.65+c*.1,g=cl(L(c.r,c.g,c.b)/L(...m),.35,2.4);o.set(...[c.r/m[0],c.g/m[1],c.b/m[2]].map(v=>g*mix(1,cl(v/g,.4,2),k)))};
   function update(px,pz){
-    if(G.day!==day){day=G.day;const D=DAY[day],cr=DAYS[day].crop.map(C);D.k.forEach(([k],s)=>{u.uKind.value[s].set(k,H[k],ROW[k],0);const m=MEAN[CARD[k]];u.uTint.value[s].set(cl(cr[s].r/m[0],.35,3),cl(cr[s].g/m[1],.35,3),cl(cr[s].b/m[2],.35,3))});
-      const v=C(DAYS[day].verge),m=MEAN.tall;u.uTintV.value.set(cl(v.r/m[0],.3,2.5),cl(v.g/m[1],.3,2.5),cl(v.b/m[2],.3,2.5));u.uSoil.value.set(D.soil);u.uGrav.value.set(D.grav);u.uDry.value.set(D.dry)}
+    if(G.day!==day){day=G.day;const D=DAY[day],cr=DAYS[day].crop.map(C);D.k.forEach(([k],s)=>{u.uKind.value[s].set(k,H[k],ROW[k],0);tone(u.uTint.value[s],cr[s],MEAN[CARD[k]],k===2||k===5?.35:.75)});
+      tone(u.uTintV.value,C(DAYS[day].verge),MEAN.tall,.75);u.uSoil.value.set(D.soil);u.uGrav.value.set(D.grav);u.uDry.value.set(D.dry)}
     const ci=Math.floor(px/S),cj=Math.floor(pz/S),w=(a,n)=>((a%n)+n)%n;
     for(let b=-20;b<=20;b++)for(let a=-20;a<=20;a++){const cx=ci+a,cz=cj+b,m=HS(cx,cz,201),o=(w(cz,N)*N+w(cx,N))*4,f=at4(cx,cz);c[o]=f[0];c[o+1]=f[1];c[o+2]=f[2];c[o+3]=HS(cz,cx,77)<.17&&(isHi(cz)||isHi(cx))?1:0;
       for(let y=0;y<2;y++)for(let x=0;x<2;x++){const p=(w(cz*2+y,M)*M+w(cx*2+x,M))*4,rx_=m<.35?0:x,rz_=m>=.35&&m<.7?0:y;q[p]=slot(cx,cz,x,y);q[p+1]=HS(cx*2+rx_,cz*2+rz_,203)*255;q[p+2]=(HS(cx*2+rx_,cz*2+rz_,204)<.5?1:0)+(m>=.35?2:0)+(m<.35||m>=.7?4:0);q[p+3]=HS(cx*2+rx_,cz*2+rz_,205)*255}}
@@ -157,12 +159,12 @@ void main(){
    float age=texture2D(uN,vec2(t*.0017,rk*.37)).g,age2=texture2D(uN,vec2(t*.0041+.3,rk*.61)).r,x=smoothstep(4.,7.,oe);
    rc=vec3(.205,.196,.183)*(.5+1.*g.r)*(.8+.4*m)*(.9+.24*f)*(.86+.3*age2);
    float tw=abs(a-w*.48),tk=exp(-pow((tw-.87)*2.1,2.))*x;                                   // two tyre tracks in each lane
-   rc*=1.-.2*tk;rc*=1.-.3*exp(-tw*tw*4.)*(.5+.7*f)*x;gloss=.25+.5*tk;                         // polished tracks, oil between them
+   rc*=1.-.26*tk*(.7+.6*m);rc*=1.-.3*exp(-tw*tw*4.)*(.5+.7*f)*x;gloss=.25+.5*tk;                         // polished tracks, oil between them
    rc*=1.+.16*smoothstep(7.05,7.15,a);                                                      // paler shoulder
    float pt=o.b;rc*=mix(1.,.74,smoothstep(.6,.68,pt)*smoothstep(.46,.56,age));rc*=mix(1.,1.18,smoothstep(.4,.32,pt)*smoothstep(.48,.56,age2));
    float ra=line(abs(a-7.62),.2,da)*x*step(.28,age2);rc*=1.-ra*.4*clamp(sin(t*20.94)*3.*(1.-smoothstep(.05,.13,dt))+.55,0.,1.);      // rumble strip
-   float px=clamp(fn*2.6,.05,1.),crk=clamp((o.g-.8)/px+.5,0.,1.)*min(1.,.3/px)*smoothstep(.36,.52,age);rc*=1.-.62*crk;
-   float tar=clamp((o.r-.83)/px+.5,0.,1.)*min(1.,.35/px)*smoothstep(.44,.54,age2+(f-.5)*.25);rc=mix(rc,vec3(.034,.033,.033),tar*.85);gloss=mix(gloss,1.,tar);
+   float px=clamp(fn*2.6,.05,1.),crk=clamp((o.g-.8)/px+.5,0.,1.)*min(1.,.3/px)*smoothstep(.36,.52,age);rc*=1.-.5*crk;
+   float tar=clamp((o.r-.86)/px+.5,0.,1.)*min(1.,.35/px)*smoothstep(.44,.54,age2+(f-.5)*.25);rc=mix(rc,vec3(.034,.033,.033),tar*.85);gloss=mix(gloss,1.,tar);
    rn=(g.ba-.5)*(1.6-tk*.8)*(1.-tar);
    // paint: worn through on the high stones, chipped, dirty
    float gap=smoothstep(5.6,6.2,oe),aa=max(da,.012),wear=g.r*.7+f*.55+(m-.5)*.7-(tk*.12);float keep=smoothstep(.34,.56,wear+.12+min(D*.004,.2));
@@ -178,10 +180,10 @@ void main(){
    vec4 g=G(p,.385,1.),g2=G(p.yx+17.,.12,1.);float x=smoothstep(2.,6.,oe),wob=(texture2D(uN,vec2(t*.006,rk*.7)).r-.5)*1.6,b=d+wob*.7,tw=abs(abs(b)-w*.48);
    float tk=exp(-pow((tw-.85)*1.75,2.))*x,ck=exp(-b*b*1.1)*x,eg=smoothstep(w-1.9,w-.2,a+(f-.5)*2.);
    vec3 st=mix(uGrav*.78,uGrav*vec3(1.2,1.15,1.1),g.g)*(g.r*2.),fi=mix(uGrav,uDust,.55)*(.86+.28*g2.r)*(.8+.42*m);
-   float loose=clamp(.5+.6*ck+.55*eg-.75*tk+(m-.5)*.8+(g.r-.5)*.5,.12,1.);rc=mix(fi*(.72+.5*g.r),st*.92,loose);rc*=1.-.13*tk;
+   float loose=clamp(.5+.6*ck+.55*eg-.75*tk+(m-.5)*.8+(g.r-.5)*.5,.12,1.);rc=mix(fi*(.72+.5*g.r),st*.92,loose);rc*=1.+.12*tk;
    float wb=smoothstep(.5,.75,texture2D(uN,vec2(t*.004,rk*.9)).b)*tk,rp=t*8.4+wob*4.+sin(b*1.3)*.8;float wf=1.-smoothstep(.12,.34,dt);
-   rn=(g.ba-.5)*2.*mix(.35,1.1,loose)+ta*cos(rp)*.3*wb*wf;rc*=1.+.13*sin(rp)*wb*wf;
-   rn+=(one?vec2(0.,1.):vec2(1.,0.))*sign(b)*(tk*.3*sign(abs(b)-w*.48));
+   rn=(g.ba-.5)*2.*mix(.35,1.1,loose)+ta*cos(rp)*.2*wb*wf;rc*=1.+.06*sin(rp)*wb*wf;
+   rn+=(one?vec2(0.,1.):vec2(1.,0.))*sign(b)*(tk*.22*sign(abs(b)-w*.48));
    float gr=smoothstep(.62,.8,ck*.75+(f-.5)*1.4+step(.55,fract(rk*.37))*.25)*.8+smoothstep(.55,.95,eg*.8+(f-.5)*.9)*.85;gr=clamp(gr,0.,1.)*x*smoothstep(.2,.5,g2.r+.1);
    rc=mix(rc,mix(uVerge,uDry,.55)*(.35+1.3*G(p,.385,3.).r)*.8,gr);veg=gr*.8;
    on=1.-smoothstep(-.5,.35,E+(f-.5)*1.6+(g.r-.5)*.8);film=.75;
@@ -263,7 +265,7 @@ void main(){
  vec3 v=normalize(P-uEye);float sh=1.;if(uLq>.5&&D<95.)sh=shV(P+vec3(0.,.12,0.));
  vec3 N=normalize(vec3((r-.5)*.5,1.,(r2-.5)*.5));float rt=mix(uR.w>3.?.82:uR.w>1.?.55:E<11.?.42:.3,1.,smoothstep(0.,h>1.2?.75:.6,y*(.6+.4*min(1.,h*2.))+(1.-min(1.,h*1.7))*.62));rt*=mix(1.+.5*(1.-smoothstep(.35,.75,h)),1.,min(1.,y*1.6));
  float dep=E>12.&&uR.w<3.?mix(.72,1.,y):1.; // neighbours shade the lower part from the sun as well
- vL=(vegLight(P,N,v,sh*dep,(.55+.4*y))+lampAt(w,th,d1,d2))*ti*rt*(.8+.4*r2)*(1.+(gu-.5)*.22*y);
+ vL=(vegLight(P,N,v,sh*dep,(k>1.5&&k<2.5&&E>11.?.25:.55+.4*y))+lampAt(w,th,d1,d2))*ti*rt*(.8+.4*r2)*(1.+(gu-.5)*.22*y);
  float F=fogA(length(P-uEye));vL*=1.-F;vH=hz(v)*F;
  vU=vec2((position.x+.5)*rep,1.-y);if(r2>.5)vU.x=rep-vU.x;vCe=ce;vF=soft;
  gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`;
@@ -278,5 +280,5 @@ void main(){vec2 u=vec2(fract(vU.x),clamp(vU.y,.004,.996)),k=vCe.zw;vec2 gx=dFdx
   const RING=[{r:[46,0,1,1],rows:3,n:[3200,8000,13500]},{r:[150,20,1.15,2],rows:2,n:[3600,8500,14500]},{r:[520,66,1.3,4],rows:1,n:[2600,7000,12500]}],a2c={value:1};
   const rings=RING.map((g,i)=>{const b=new T.InstancedBufferGeometry(),[p,ix]=quad(g.rows);b.setAttribute('position',p);b.setIndex(ix);b.setAttribute('sd',at);
     const m=mat(vs,fs,{side:T.DoubleSide,alphaToCoverage:true},Object.assign({uR:{value:new T.Vector4(...g.r)},uA2C:a2c},LandTex.u,Fields.u)),o=new T.Mesh(b,m);o.frustumCulled=false;o.renderOrder=-2+i;scene.add(o);
-    const set=n=>{b.instanceCount=g.n[n];m.alphaToCoverage=n>0;a2c.value=n>0?1:0};set(Q.tier);Q.on.push(set);return o});
+    const set=n=>{b.instanceCount=g.n[n];m.uniforms.uR.value.z=g.r[2]*[1.5,1.2,1][n];m.alphaToCoverage=n>0;a2c.value=n>0?1:0};set(Q.tier);Q.on.push(set);return o});
   return{rings,CELL}})();

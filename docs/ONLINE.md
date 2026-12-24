@@ -21,3 +21,6 @@ What the owner asked for: a public link anybody can open, people log in and run 
 ## Also open
 - The 3D picture was dropped by the owner's phone (Galaxy S25 Ultra, Claude app) on Dec 24. `11_boot.js` and `49_pace.js` now start light and recover; not yet confirmed on the phone. The pause menu shows the graphics chip and level in small print.
 - Real maps: `tools/osm/README.md`.
+
+## Private repository
+The owner may sell the game, so this repository stays private. GitHub Pages needs a public one on the free plan, so the site goes on another host.

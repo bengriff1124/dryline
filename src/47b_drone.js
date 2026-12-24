@@ -21,7 +21,7 @@ const Drone=(()=>{
       if(hen)l.push(P(box(.02,.07,.06),k.trim,0,.13,-.12,.3),P(box(.02,.09,.06),k.trim,0,.14,-.06,.1),P(box(.02,.07,.06),k.trim,0,.13,0,-.1),P(cone(.035,.09,8),'#ffb400',0,-.03,-.27,-Math.PI/2),P(box(.4,.02,.05),'#8a9094',0,-.1,.02),P(cyl(.19,.19,.02,18),'#3b4247',.31,.02,.27),P(cyl(.19,.19,.02,18),'#3b4247',-.31,.02,.27)); // a comb, a beak, bars
       if(dan)for(let i=0;i<14;i++){const a=i/14*6.283,q=.12;l.push(P(cyl(.004,.004,.24,4),'#cfd8c4',Math.cos(a)*q,.2,Math.sin(a)*q,Math.sin(a)*.6,0,-Math.cos(a)*.6),P(sph(.022,6,5),'#ffffff',Math.cos(a)*q*1.75,.31,Math.sin(a)*q*1.75))}
       const g=new T.Mesh(merge(l),m);g.visible=false;g.scale.setScalar(k.size);scene.add(g);rigs[id]=g}
-    blades=new T.InstancedMesh(merge([P(box(.3,.004,.026),'#2a2e30',0,0,0,.18),P(cyl(.015,.015,.02,8),'#b9bfc1')]),m,4);blades.frustumCulled=false;blades.visible=false;scene.add(blades);
+    blades=new T.InstancedMesh(merge([P(box(.3,.004,.026),'#2a2e30',0,0,0,.18),P(cyl(.015,.015,.02,8),'#b9bfc1')]),new T.MeshBasicMaterial({color:'#2a2e30'}),4);blades.frustumCulled=false;blades.visible=false;scene.add(blades);
     discs=new T.InstancedMesh(new T.CircleGeometry(.155,28).rotateX(-Math.PI/2),new T.MeshBasicMaterial({transparent:true,opacity:.16,depthWrite:false,side:T.DoubleSide}),4);discs.frustumCulled=false;discs.visible=false;discs.renderOrder=61;scene.add(fx(discs));
     lamps=new T.InstancedMesh(new T.SphereGeometry(.017,8,6),new T.MeshBasicMaterial(),5);lamps.frustumCulled=false;lamps.visible=false;for(let i=0;i<5;i++)lamps.setColorAt(i,new T.Color(1,1,1));scene.add(lamps);
     shade=new T.Mesh(new T.CircleGeometry(.5,20).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0,transparent:true,opacity:.3,depthWrite:false}));shade.visible=false;scene.add(fx(shade));
@@ -54,7 +54,7 @@ const Drone=(()=>{
     ['vis','Only fly if you can see 3 miles','You flew into the rain. Nobody can see 3 miles in there.'],
     ['heli','Give way to every other aircraft','That helicopter had the right of way. Drones always move first.']];
   function ask(id){const f=Field.data();if(P0.air>0)return;
-    if(!f.asked){Field.card(`<div class="pf"><h2>Meet the ${KIND[id].n}</h2><p>Want to fly it like a real licensed pilot? By the book, you follow five rules and earn a bonus for a clean flight. Or just fly.</p><ul>${RULES.map(r=>`<li>${r[1]}</li>`).join('')}</ul><p class="sm">These come from the FAA’s drone rules, called Part 107. In real life, never fly a drone near a tornado or a thunderstorm.</p><div class="pb"><button class="go" id="pfB">By the book</button><button class="alt" id="pfJ">Just fly</button></div></div>`,'',0);
+    if(!f.asked){Field.card(`<div class="pf"><h2>Meet the ${KIND[id].n}</h2><p>Want to fly it like a real licensed pilot? By the book, you follow five rules and earn a bonus for a clean flight. Or just fly.</p><ul>${RULES.map(r=>`<li>${r[1]}</li>`).join('')}</ul><p class="sm">A short version of the FAA’s real drone rules, called Part 107. In real life, never fly a drone near a tornado or a thunderstorm.</p><div class="pb"><button class="go" id="pfB">By the book</button><button class="alt" id="pfJ">Just fly</button></div></div>`,'',0);
       const go=b=>{f.asked=1;f.book=b;save();Field.uncard();b?check(id):launch(id)};$('pfB').addEventListener('click',()=>go(1));$('pfJ').addEventListener('click',()=>go(0));return}
     f.book?check(id):launch(id)}
   function check(id){const k=KIND[id],w=Field.wind(P0.x,hgt(P0.x,P0.z)+20,P0.z),v=Math.hypot(w.x,w.z),rain=(K.rain||0)>.25||(P0.core||0)>.2,windy=v>k.air*.75,near=cars.filter(c=>Math.hypot(c.x-P0.x,c.z-P0.z)<120).length,bad=rain||windy;
@@ -149,7 +149,7 @@ const Drone=(()=>{
   function camera(dt,pt){if(!D||!['fly','drive','pause','air'].includes(G.mode)||Field.F.owl)return false;if(D.st==='gone')return true;const f=frame(),k=D.k;
     if(D.st==='wait'){return false}
     if(D.st==='ride'){ // keep just outside the funnel, close beside the drone, and look back past it at the wall
-      const r=D.ride,ca=Math.cos(r.a),sa=Math.sin(r.a),o=mix(4.6,8,cl(r.t/3.6))*(pt?1.15:1);_a.set(D.x+ca*o-sa*2.4,Math.max(D.y-1.5,hgt(D.x,D.z)+.8),D.z+sa*o+ca*2.4);if(r.t<.05)cs.p.copy(cam.position).sub(_a);cs.p.multiplyScalar(Math.exp(-dt*5));
+      const r=D.ride,ca=Math.cos(r.a),sa=Math.sin(r.a),o=mix(3.2,5.6,cl(r.t/3.6))*(pt?1.15:1);_a.set(D.x+ca*o-sa*2.4,Math.max(D.y-1.5,hgt(D.x,D.z)+.8),D.z+sa*o+ca*2.4);if(r.t<.05)cs.p.copy(cam.position).sub(_a);cs.p.multiplyScalar(Math.exp(-dt*5));
       cam.position.copy(_a).add(cs.p);cam.fov=pt?80:62;_a.copy(cam.position);const yw=Math.atan2(D.x-_a.x,-(D.z-_a.z)),pp=Math.atan2(D.y+.4-_a.y,Math.hypot(D.x-_a.x,D.z-_a.z)),q=calm?0:.045;cam.rotation.set(pp+wob(K.t*2,1)*q,-yw+wob(K.t*2,4)*q,wob(K.t*1.4,7)*q*2.6,'YXZ');return true}
     const near=cl(1-(D.gap===undefined?1e9:D.gap)/330),fv=(pt?70:54)+near*26;D.fov=mix(D.fov||fv,fv,1-Math.exp(-dt*2));
     const p=D.pit,y=D.yaw,cp=Math.cos(p),dx=Math.sin(y)*cp,dy=Math.sin(p),dz=-Math.cos(y)*cp,back=Media.rec||D.shoot?.2:3.1*k.size,up=Media.rec||D.shoot?0:.86*k.size;
@@ -257,7 +257,7 @@ body.flying #hud,body.flying #rec{display:none!important}
   });
   // the flamingo and friends circle a tornado that is close to the drone
   function poseJunk(){const n=D&&Field.nearTor(D.x,D.z,520),show=n&&n.t.str>.4;junk.forEach((j,i)=>{j.visible=!!show;if(!show)return;const r=D.st==='ride'?D.ride:null,tt=U.uT.value;let x,y,z;
-      if(r){const a=r.a+[.16,-.2,.33,-.1,.24][i]+Math.sin(tt*.9+i*2)*.05,R=(r.R||30)+[3,5,-1,6,1][i],h=D.y+[2,-1.5,4,-4,-6][i]+Math.sin(tt*1.7+i)*1.6;x=(r.ax||0)+Math.cos(a)*R;z=(r.az||0)+Math.sin(a)*R;y=h}
+      if(r){const w=(i*1.7+tt*(.5+i*.13))%6-3,R=(r.R||30)+[-1.5,.5,-2.5,1,-1][i],a=r.a+w*1.5/R,h=D.y+[1.3,-1.2,2.3,-2.4,.4][i]+Math.sin(tt*1.7+i)*.8;x=(r.ax||0)+Math.cos(a)*R;z=(r.az||0)+Math.sin(a)*R;y=h}
       else{const h=20+i*24+Math.sin(tt*.5+i)*12,[ax,az]=Field.axis(n.s,h),R=Field.coreAt(n.t,h)*(1.05+i*.1)+4,a=-tt*cl(Field.VMAX[n.t.type]*.8/R,.4,2.6)+i*1.7;x=ax+Math.cos(a)*R;z=az+Math.sin(a)*R;y=hgt(ax,az)+h}
       j.position.set(x,y,z);j.rotation.set(tt*(1.3+i*.4)+i,tt*(.9+i*.3),i);j.scale.setScalar(r?1.5:2.2)})}
   return Object.assign(self,{ask,launch,home,drive,shoot,film,input,held,st,setLock,stop,target,frame,RULES,marks(mark){for(const id in lost)mark(lost[id].x,lost[id].z,'D','#8dffb0');if(D&&D.st!=='wait'&&D.st!=='gone')mark(D.x,D.z,'D','#8dffb0')},force(o){Object.assign(D,o)}})})();

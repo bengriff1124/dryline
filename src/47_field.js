@@ -61,12 +61,12 @@ const Field=(()=>{
   const hint=(txt,cls)=>{if(F.hintT>0)return false;F.hintT=14;say(txt,cls);return true};
 
   // ----- models: a pod, a balloon, and splintered boards round a broken barn -----
-  let podM=null,balM=null,planks=null;
+  let podM=null,balM=null,woodM=null;const rubble=[];
   const build=()=>{if(podM)return;
-    podM=new T.InstancedMesh(merge([P(cyl(.3,.62,.26,20),'#e8641c',0,.14),P(cyl(.31,.31,.05,20),'#f3efe2',0,.29),P(cyl(.05,.05,.5,6),'#2b2f31',0,.5),P(sph(.09,10,6),'#f3efe2',0,.78),P(cyl(.66,.7,.05,20),'#26292b',0,.025),...[0,1,2].map(i=>P(box(.34,.03,.05),'#2b2f31',Math.cos(i*2.09)*.17,.66,Math.sin(i*2.09)*.17,0,-i*2.09))]),pbr({roughness:.55}),3);podM.count=0;podM.frustumCulled=false;scene.add(podM);
+    {const g=merge([P(cyl(.3,.62,.26,20),'#e8641c',0,.14),P(cyl(.31,.31,.05,20),'#f3efe2',0,.29),P(cyl(.05,.05,.5,6),'#2b2f31',0,.5),P(sph(.09,10,6),'#f3efe2',0,.78),P(cyl(.66,.7,.05,20),'#26292b',0,.025),...[0,1,2].map(i=>P(box(.34,.03,.05),'#2b2f31',Math.cos(i*2.09)*.17,.66,Math.sin(i*2.09)*.17,0,-i*2.09))]),m=pbr({roughness:.55});podM=[0,1,2].map(()=>{const o=new T.Mesh(g,m);o.visible=false;o.scale.setScalar(1.25);scene.add(o);return o})}
     balM=new T.Mesh(merge([P(sph(1.1,20,14),'#f2efe6',0,0,0,0,0,0,1,1.12,1),P(cone(.18,.3,8),'#e8e2d2',0,-1.32),P(cyl(.012,.012,3.2,4),'#d8d4c8',0,-3),P(box(.3,.36,.24),'#f4f1e8',0,-4.75),P(box(.31,.08,.25),'#d3231a',0,-4.7)]),pbr({roughness:.45}));balM.visible=false;scene.add(balM);
-    planks=new T.InstancedMesh(merge([P(box(3.4,.05,.26),'#8d7b66')]),pbr({}),90);planks.count=0;planks.frustumCulled=false;scene.add(planks)};
-  const setPods=()=>{podM.count=F.pods.length;F.pods.forEach((p,i)=>{_e.set(p.tilt||0,p.x,0);_m.compose(_v.set(p.x,p.y,p.z),_q.setFromEuler(_e),_s.set(1.25,1.25,1.25));podM.setMatrixAt(i,_m)});podM.instanceMatrix.needsUpdate=true};
+woodM=pbr({})};
+  const setPods=()=>podM.forEach((m,i)=>{const p=F.pods[i];m.visible=!!p;if(p){m.position.set(p.x,p.y,p.z);m.rotation.y=p.x}});
 
   // ----- pods -----
   // Is this spot in front of a tornado? Its foot follows the storm's heading, with a wobble.
@@ -113,16 +113,16 @@ const Field=(()=>{
     cool('hail',14);let v=0;for(let i=0;i<2;i++)v=Math.max(v,.5+Math.pow(Math.random(),2.6)*(1.6+2.6*DAYS[G.day].hail)*(.55+.45*Math.max(P0.hail||0,HU.uIce.value)));v=Math.min(4.75,Math.round(v*4)/4);
     const f=data(),old=f.hail,best=v>old;if(best)f.hail=v;const h=Math.round((60+v*v*42+(best&&old?150:0))*[1,.7,.45,.25][Math.min(F.n.hail||0,3)]/5)*5;F.n.hail=(F.n.hail||0)+1;hype(h);if(best&&old)sell('Hail record',50,100);save();
     card(`<h2>${v.toFixed(2).replace(/0$/,'')} inches</h2><canvas id="fCv" width="640" height="300"></canvas><p><b>About the size of ${like(v)[1]}.</b> ${v>=1?'Hail counts as severe from 1 inch, the size of a quarter.':'Severe hail starts at 1 inch, so this one is small.'}</p><p>${best?(old?`Your biggest of the season. The old record was ${old} inches.`:'That is your first one. The record book is open.'):`Your record is ${f.hail} inches.`} In real life, wait until the hail stops before you step out.</p>`,`+${h} hype`);drawHail($('fCv'),v);Snd.win(best?5:3)}
-  function drawHail(c,v){const x=c.getContext('2d'),W=c.width,H=c.height,ppi=Math.min(92,250/Math.max(2.4,v)),y0=H-58;x.fillStyle='#262b2c';x.fillRect(0,0,W,H);
+  function drawHail(c,v){const x=c.getContext('2d'),W=c.width,H=c.height,ppi=Math.min(88,212/Math.max(2.4,v)),y0=H-66;x.fillStyle='#262b2c';x.fillRect(0,0,W,H);
     const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#3a4142');g.addColorStop(1,'#1d2122');x.fillStyle=g;x.fillRect(0,0,W,y0);
     // the ruler, true to the drawing
-    x.fillStyle='#e9c46a';x.fillRect(20,y0,W-40,44);x.fillStyle='#2a2313';x.font='700 17px B612,Arial,sans-serif';x.textAlign='center';for(let i=0;i*ppi/4<W-60;i++){const X=30+i*ppi/4,l=i%4?i%2?9:14:21;x.fillRect(X-1,y0,2,l);if(i%4===0&&i)x.fillText(i/4,X,y0+38)}
+    x.fillStyle='#e9c46a';x.fillRect(20,y0,W-40,54);x.fillStyle='#2a2313';x.font='700 27px B612,Arial,sans-serif';x.textAlign='center';for(let i=0;i*ppi/4<W-60;i++){const X=30+i*ppi/4,l=i%4?i%2?9:14:21;x.fillRect(X-1,y0,2,l);if(i%4===0&&i)x.fillText(i/4,X,y0+48)}
     // the stone: layers of clear and cloudy ice, lumpy at the edge
-    const r=v*ppi/2,cx=30+r,cy=y0-r;x.save();x.beginPath();for(let i=0;i<=60;i++){const a=i/60*6.283,q=r*(1+.05*Math.sin(a*5+v*9)+.035*Math.sin(a*9+v*3)-.05);x.lineTo(cx+Math.cos(a)*q,cy+Math.sin(a)*q)}x.closePath();const k=x.createRadialGradient(cx-r*.3,cy-r*.4,r*.05,cx,cy,r*1.05);k.addColorStop(0,'#fff');k.addColorStop(.35,'#dfeaf0');k.addColorStop(.7,'#a9bfcc');k.addColorStop(1,'#6f8797');x.fillStyle=k;x.fill();x.clip();for(let i=1;i<5;i++){x.beginPath();x.ellipse(cx+Math.sin(v*i)*r*.06,cy,r*i*.2,r*i*.19,0,0,7);x.lineWidth=r*.05;x.strokeStyle=i%2?'#ffffff70':'#7d97a840';x.stroke()}x.restore();
+    const r=v*ppi/2,cx=30+r,cy=y0-r;x.save();x.beginPath();for(let i=0;i<=60;i++){const a=i/60*6.283,q=r*(.97+.022*Math.sin(a*3+v*9)+.016*Math.sin(a*7+v*3)+.012*Math.sin(a*11+v*5));x.lineTo(cx+Math.cos(a)*q,cy+Math.sin(a)*q)}x.closePath();const k=x.createRadialGradient(cx-r*.3,cy-r*.4,r*.05,cx,cy,r*1.05);k.addColorStop(0,'#fff');k.addColorStop(.35,'#dfeaf0');k.addColorStop(.7,'#a9bfcc');k.addColorStop(1,'#6f8797');x.fillStyle=k;x.fill();x.clip();for(let i=1;i<5;i++){x.beginPath();x.ellipse(cx+Math.sin(v*i)*r*.06,cy,r*i*.2,r*i*.19,0,0,7);x.lineWidth=r*.05;x.strokeStyle=i%2?'#ffffff70':'#7d97a840';x.stroke()}x.restore();
     // two things you know, to the same scale
-    let X=Math.max(30+r*2+46,250);x.textAlign='center';for(const[d,n,c1,c2]of[[.96,'Quarter','#cfd3d4','#8d9395'],[1.68,'Golf ball','#fdfdf8','#c2c6bd'],[2.9,'Baseball','#f7f3e8','#c9bfa8']]){const q=d*ppi/2;if(X+q*2>W-16)break;const X1=X+q,Y=y0-q,G1=x.createRadialGradient(X1-q*.3,Y-q*.4,1,X1,Y,q);G1.addColorStop(0,c1);G1.addColorStop(1,c2);x.beginPath();x.arc(X1,Y,q,0,7);x.fillStyle=G1;x.fill();
+    let X=Math.max(30+r*2+46,250);x.textAlign='center';for(const[d,n,c1,c2]of[[.96,'Quarter','#cfd3d4','#8d9395'],[1.68,'Golf ball','#fdfdf8','#c2c6bd'],[2.9,'Baseball','#f7f3e8','#c9bfa8']]){const q=d*ppi/2;if(X+Math.max(q*2,104)>W-10)break;const X1=X+Math.max(q,52),Y=y0-q,G1=x.createRadialGradient(X1-q*.3,Y-q*.4,1,X1,Y,q);G1.addColorStop(0,c1);G1.addColorStop(1,c2);x.beginPath();x.arc(X1,Y,q,0,7);x.fillStyle=G1;x.fill();
       if(n==='Baseball'){x.strokeStyle='#b5352b';x.lineWidth=2;for(const s of[-1,1]){x.beginPath();x.arc(X1+s*q*1.25,Y,q*.85,s>0?2.35:-.79,s>0?3.93:.79);x.stroke()}}if(n==='Quarter'){x.beginPath();x.arc(X1,Y,q*.86,0,7);x.strokeStyle='#777d80';x.lineWidth=1.5;x.stroke()}
-      x.fillStyle='#e8ece8';x.font='700 17px Overpass,Arial,sans-serif';x.fillText(n,X1,Y-q-10);X+=q*2+40}}
+      x.fillStyle='#e8ece8';x.font='700 26px Overpass,Arial,sans-serif';x.fillText(n,X1,Y-q-12);X+=Math.max(q*2,104)+30}}
 
   // ----- damage survey: always an empty barn -----
   // Small barns are the first of the 28 things survey teams check. Wood and metal give way at known winds, so the damage tells the speed.
@@ -132,9 +132,12 @@ const Field=(()=>{
         if(!o){if(F.sites.length>4)continue;F.sites.push({id,x:m.x,z:m.z,ef,v,t:0});dressSites();hint('It just went over an empty barn. Park beside it and do a survey.')}else if(!o.done&&v>o.v){o.v=v;if(ef>o.ef){o.ef=ef;dressSites()}}}}
     if(F.siteX!==built.x+built.z)dressSites()}
   // lean, sink or flatten the barn itself, and throw boards around it. The land is rebuilt as you drive, so this is repeated.
-  function dressSites(){F.siteX=built.x+built.z;let n=0;for(const q of F.sites){for(const o of inst.barn.items)if(Math.hypot(o.x-q.x,o.z-q.z)<24&&!o.hurt){o.hurt=1;o.roll=[0,.09,.3][q.ef];o.lay=[0,.03,.12][q.ef];o.y-=[0,1.1,10.6][q.ef]}
-      for(let i=0;i<[6,16,30][q.ef]&&n<90;i++){const a=HS(i,q.x|0,4)*6.28,r=9+HS(i,q.z|0,5)*(12+q.ef*9),x=q.x+Math.cos(a)*r,z=q.z+Math.sin(a)*r*1.2;_e.set((HS(i,3,6)-.5)*.5,HS(i,4,7)*6,(HS(i,5,8)-.5)*.7);_m.compose(_v.set(x,hgt(x,z)+.25,z),_q.setFromEuler(_e),_s.set(.6+HS(i,6,9)*.9,1,1+HS(i,7,1)*3));planks.setMatrixAt(n++,_m)}}
-    planks.count=n;planks.instanceMatrix.needsUpdate=true;if(F.sites.length)lodProps(lodAt.x,lodAt.z)}
+  function dressSites(){F.siteX=built.x+built.z;while(rubble.length>F.sites.length){const m=rubble.pop();scene.remove(m);m.geometry.dispose()}
+    for(const[k,q]of F.sites.entries()){for(const o of inst.barn.items)if(Math.hypot(o.x-q.x,o.z-q.z)<24&&!o.hurt){o.hurt=1;o.roll=[0,.09,.3][q.ef];o.lay=[0,.03,.12][q.ef];o.y-=[0,1.1,7.4][q.ef]}
+      if(rubble[k]&&rubble[k].k===q.id+q.ef)continue;const l=[],y0=hgt(q.x,q.z);
+      for(let i=0;i<[7,20,44][q.ef];i++){const a=HS(i,q.x|0,4)*6.28,r=10+HS(i,q.z|0,5)*(12+q.ef*7),x=Math.cos(a)*r,z=Math.sin(a)*r*1.2;l.push(P(box(2+HS(i,6,9)*3.4,.09,.3+HS(i,7,1)*.8),['#8d7b66','#7a2a20','#a3abac'][i%3],x,hgt(q.x+x,q.z+z)-y0+.35+HS(i,8,2)*.5,z,(HS(i,3,6)-.5)*.9,HS(i,4,7)*6,(HS(i,5,8)-.5)*.9))}
+      if(rubble[k]){scene.remove(rubble[k]);rubble[k].geometry.dispose()}const m=rubble[k]=new T.Mesh(merge(l),woodM);m.k=q.id+q.ef;m.position.set(q.x,y0,q.z);scene.add(m)}
+    if(F.sites.length)lodProps(lodAt.x,lodAt.z)}
   function survey(){const q=F.sites.filter(q=>!q.done).sort((a,b)=>Math.hypot(a.x-P0.x,a.z-P0.z)-Math.hypot(b.x-P0.x,b.z-P0.z))[0];if(!q)return no('Nothing to survey yet');const D=Math.hypot(q.x-P0.x,q.z-P0.z);if(D>75)return no('Drive to the barn mark on your radar');if(Math.abs(P0.sp)>5)return no('Stop first');const n=nearTor(P0.x,P0.z,600);if(n)return no('Wait until the tornado has gone');
     q.done=1;card(`<h2>How strong was it?</h2><canvas id="fCv" width="640" height="300"></canvas><p>This barn was empty. Look at the damage and pick the wind that did it.</p><div class="fq">${EF.map((e,i)=>`<button class="sign" data-ef="${i}"><strong>${e[0]}</strong>${e[1]}</button>`).join('')}</div>`,'',0);drawBarn($('fCv'),q.ef);
     $('fCard').querySelector('.fq').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const ok=+b.dataset.ef===q.ef,h=earn(ok?'surv':'survn',ok?'Good eye':'Survey sent',ok?350:120);sell('Damage survey',ok?60:25,120);save();
@@ -174,7 +177,7 @@ const Field=(()=>{
   const spent=id=>count(id)===0||F.cd[id]>0||Drone.away(id);
   let keyT='';
   function tray(){const l=tools(),k=l.map(o=>o.id+(count(o.id)??'')+Math.ceil(F.cd[o.id]||0)+(Drone.away(o.id)?'x':'')).join()+data().book;if(k===keyT)return;keyT=k;
-    $('fTray').innerHTML=l.map((o,i)=>{const c=count(o.id),d=Math.ceil(F.cd[o.id]||0);return`<button class="fi" data-id="${o.id}" ${spent(o.id)?'data-off="1"':''}><kbd>${i+1}</kbd>${o.i}<span>${o.s}</span>${c===null?'':`<em>${c}</em>`}${d?`<u>${d}s</u>`:Drone.away(o.id)?'<u>Out</u>':''}</button>`}).join('')+`<button class="fi" data-id="book" aria-pressed="${!!data().book}"><kbd>B</kbd>${ic('<path d="M6 5h9v22H6zM15 5h11v22H15M19 11h4M19 16h4"/>')}<span>By the book</span><u>${data().book?'On':'Off'}</u></button>`}
+    $('fTray').innerHTML=l.map((o,i)=>{const c=count(o.id),d=Math.ceil(F.cd[o.id]||0);return`<button class="fi" data-id="${o.id}" ${spent(o.id)?'data-off="1"':''}><kbd>${i+1}</kbd>${o.i}<span>${o.s}</span>${c===null?'':`<em>${c}</em>`}${d?`<u>${d}s</u>`:Drone.away(o.id)?'<u>Out</u>':''}</button>`}).join('')+`<button class="fi" data-id="book" aria-pressed="${!!data().book}"><kbd>B</kbd>${ic('<path d="M6 5h9v22H6zM15 5h11v22H15M19 11h4M19 16h4"/>')}<span>Drone rules: ${data().book?'on':'off'}</span></button>`}
   function shut(){F.open=false;const b=$('fTray');if(b)b.classList.remove('on')}
   function toggle(){if(G.mode!=='drive'||P0.air>0)return;if(!tools().length)return;F.open=!F.open;keyT='';tray();$('fTray').classList.toggle('on',F.open);F.openT=8;Snd.tick2()}
   const USE={pods:dropPod,balloon:launch,hail:pickHail,survey,sparrow:()=>Drone.ask('sparrow'),hen:()=>Drone.ask('hen'),dand:()=>Drone.ask('dand')};
@@ -228,6 +231,7 @@ const Field=(()=>{
 #fTrig{display:none;position:absolute;left:8px;top:8px;padding:4px 9px 2px;border-radius:5px;background:#0a0d0ecc;color:#cfe3ff;font:700 13px/1.3 var(--gear)}#fTrig.on{display:block}
 #fOwl{display:none;position:fixed;left:0;right:0;bottom:calc(26px + var(--sb));text-align:center;font-weight:900;font-size:24px;color:#fff;text-shadow:0 1px 3px #000,0 0 14px #000;pointer-events:none}#fOwl.on{display:block}
 #fieldShop{display:grid;gap:12px}#fieldShop p{font-size:15px;line-height:1.35}#fieldShop h3{margin:0}
+@media (max-width:359px){#fTray{grid-template-columns:repeat(4,64px)}}
 @media (orientation:landscape){#fTray{left:calc(100% + 10px);bottom:0;grid-template-columns:repeat(4,66px)}#fLive{left:calc(256px + var(--sl));top:calc(58px + var(--st));width:190px}#fCard{grid-template-columns:1.1fr 1fr;width:min(820px,100%);gap:8px 22px;text-align:left;justify-items:start;align-items:center}#fCard h2{font-size:26px;text-align:left}#fCard canvas{grid-column:1;grid-row:1/7}#fCard>*:not(canvas){grid-column:2}#fCard p{font-size:15px}.fq{gap:7px}}
 @media (orientation:landscape) and (min-height:521px){#fLive{left:calc(330px + var(--sl));top:calc(24px + var(--st))}}
 @media (orientation:landscape) and (max-width:700px){#fLive{width:150px;left:calc(240px + var(--sl))}}

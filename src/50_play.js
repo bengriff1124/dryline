@@ -190,7 +190,10 @@ let cellKey='';
 function cells(){const l=storms.filter(Boolean).map(s=>({s,D:Math.hypot(s.x-P0.x,s.z-P0.z)})).sort((a,b)=>a.D-b.D),k=l.map(o=>o.s.id+stText(o.s)+mi(o.D)).join()+G.target;if(k===cellKey)return;cellKey=k;$('cells').innerHTML=l.map(({s,D})=>`<button class="sign" data-k="${s.k}" aria-pressed="${G.target===s.k}"><em>${s.id[0]}</em><span>${s.id}: ${stText(s)}</span><span>${mi(D)}</span></button>`).join('')}
 function openRadar(){if(G.mode!=='drive'||Media.rec)return;G.mode='radar';cellKey='';show('radar');cells();rT=0;Snd.tick2()}
 function closeRadar(){if(G.mode!=='radar')return;G.mode='drive';show('');plan()}
-function park(on){if(on){if(G.mode!=='drive')return;G.mode='pause';$('bSnd').textContent='Sound: '+(G.snd?'on':'off');$('bMus').textContent='Music: '+(G.mus?'on':'off');show('pause')}else if(G.mode==='pause'){G.mode='drive';show('');Snd.init()}}
+// graphics: auto lowers detail when frames run slow and remembers it; the player can pin it either way
+const GFX={auto:'auto',full:'best looking',light:'fastest'},gfxLabel=()=>$('bGfx').textContent='Graphics: '+GFX[SAVE.gfx||'auto'];
+function setGfx(v){SAVE.gfx=v;const t=v==='full'?2:v==='light'?0:SAVE.tier??2;K.dpr=v==='full'?1.75:v==='light'?1.1:SAVE.dpr||1.75;if(Q.tier!==t)setTier(t);save();resize();gfxLabel()}
+function park(on){if(on){if(G.mode!=='drive')return;G.mode='pause';$('bSnd').textContent='Sound: '+(G.snd?'on':'off');$('bMus').textContent='Music: '+(G.mus?'on':'off');gfxLabel();show('pause')}else if(G.mode==='pause'){G.mode='drive';show('');Snd.init()}}
 
 // ===== Controls =====
 // A tap counts only on the control the finger went down on. Some screens open or close on pointerdown, and the click
@@ -231,10 +234,10 @@ if(!noGL){
 
   // ===== Go =====
   resize();poster();title();
-  let last=0,slowF=0,fastF=0;K.dpr=1.75;
+  let last=0,slowF=0;tap('bGfx',()=>{const k=Object.keys(GFX);setGfx(k[(k.indexOf(SAVE.gfx||'auto')+1)%3])});if(window.dryStop)K.dpr=1.75;else setGfx(SAVE.gfx||'auto');
   const frame=t=>{if(!window.dryStop){const dt=Math.min(.05,(t-last)/1000||.016),raw=t-last;last=t;step(dt);if(G.mode!=='pause')render();
       // drop the resolution a notch if the phone is struggling
-      if(raw>24&&raw<200)slowF++;else if(raw<20)slowF=Math.max(0,slowF-1);if(slowF>45&&(Q.tier>0||K.dpr>1.05)){slowF=-60;if(K.dpr>1.3)K.dpr*=.82;else if(Q.tier>0)setTier(Q.tier-1);else K.dpr*=.88;resize()}}requestAnimationFrame(frame)};
+      if(raw>24&&raw<200)slowF++;else if(raw<20)slowF=Math.max(0,slowF-1);if((SAVE.gfx||'auto')==='auto'&&slowF>45&&(Q.tier>0||K.dpr>1.05)){slowF=-60;if(K.dpr>1.3)K.dpr*=.82;else if(Q.tier>0)setTier(Q.tier-1);else K.dpr*=.88;SAVE.tier=Q.tier;SAVE.dpr=K.dpr;save();resize()}}requestAnimationFrame(frame)};
   window.dryline={G,P0,K,U,storms,inp,step,render,begin,openCam,snap,endAir,readFrame,rollClip,Media,finish,title,goCrew,goDays,route,touch,openRadar,closeRadar,cars,turn,resize,setTier,Q,Post,Env,scene,cam,R,strike,place,populate,poster,setRig,roadAt,rx,rz,hgt,cross,SLOT,LOOK,T,marks:()=>marks,get rig(){return rig}};
   requestAnimationFrame(frame);
 }

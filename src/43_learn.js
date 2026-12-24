@@ -111,7 +111,7 @@ function anchors(s,eye){
   if(R>1150)add('tower',W(ex*430+70,790,ez*430-52),3);
   if(R>420&&(ez>-.2||ex<-.3))add('flank',W(-345,470,745),4);
   // the anvil is wide: use the stretch of it that is nearest to the eye and in the picture
-  for(const[a,b]of[[1500,0],[800,700],[800,-700],[-500,0],[1900,500]])add('anvil',W(a*.8+b*.6,1165,-a*.6+b*.8),4);
+  for(const[a,b]of[[1500,0],[800,700],[800,-700],[1900,500],[-500,0]])add('anvil',W(a*.8+b*.6,1165,-a*.6+b*.8),4);
   for(const[a,b]of[[1100,0],[900,600],[900,-600],[1500,300]]){const p=W(a*.8+b*.6,1105,-a*.6+b*.8),h=Math.hypot(p[0]-eye.x,p[2]-eye.z);if((p[1]-eye.y)/h>.42)add('mammatus',p,5)}
   return o}
 // is there rain or the storm's own tower between the eye and p?
@@ -119,7 +119,7 @@ function hidden(p,eye,own){
   const dx=p[0]-eye.x,dz=p[2]-eye.z,L=Math.hypot(dx,dz)||1,test=(x,z,r,y0,y1,back)=>{const t=((x-eye.x)*dx+(z-eye.z)*dz)/L;if(t<0||t>L-back)return false;if(Math.abs((x-eye.x)*dz-(z-eye.z)*dx)/L>r)return false;const y=mix(eye.y,p[1],t/L);return y>y0&&y<y1};
   for(const s of storms){if(!s||s.g<.55)continue;const g=cl(s.g),sh=mix(.15,1,Math.pow(g,1.15));
     if(!(own&&own.s===s&&own.k==='rain')&&test(s.x+360*sh,s.z-295*sh,235*sh,-50,345,120))return true;
-    if(test(s.x+30,s.z-20,470*sh,372,1150,470*sh+60))return true}
+    if(test(s.x+30,s.z-20,470*sh,372,1150,470*sh+60)||test(s.x+500*sh,s.z-385*sh,450*sh,410,1080,560*sh))return true}
   return Math.hypot(eye.x-p[0],eye.z-p[2])>3300}
 function bowSpot(f){ // the middle of the part of the rainbow that is in the picture, same rule as rainbowIn
   if(U.uNight.value>.5)return null;const S0=U.uSun.value,ax=V(-S0.x,-S0.y,-S0.z),a=V(0,1,0).cross(ax).normalize(),b=ax.clone().cross(a),e=cam.position,l=[];

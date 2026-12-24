@@ -53,7 +53,7 @@ function make(day){
     if(!ok)continue;const S=c.map(p=>at(m,p[0],p[1]));
     if(S.some(s=>s.u<.07||s.u>.93||s.v<.07||s.v>.92))continue;if(S.some((a,i)=>S.some((b,j)=>j>i&&Math.hypot((a.u-b.u)*1.25,a.v-b.v)<.21)))continue;
     if(S[0].score<.62||S.slice(1).some(s=>s.score>S[0].score*.72))continue;
-    S.sort((a,b)=>a.u*.6+a.v-b.u*.6-b.v);const hi=Math.max(...S.map(s=>s.score));S.forEach((s,i)=>{s.id='ABCD'[i];s.call=s.score===hi?'good':s.score>hi*.36?'fair':'poor'});m.S=S;m.best=S.find(s=>s.call==='good');return m}
+    for(let i=S.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[S[i],S[j]]=[S[j],S[i]]}const hi=Math.max(...S.map(s=>s.score));S.forEach((s,i)=>{s.id='ABCD'[i];s.call=s.score===hi?'good':s.score>hi*.36?'fair':'poor'});m.S=S;m.best=S.find(s=>s.call==='good');return m}
   return null}
 // ----- the map -----
 function paint(){

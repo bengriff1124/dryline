@@ -180,6 +180,8 @@ void main(){
      vec3 sun=uCt*1.22*vis*mix(dl,.75,ice*.6)*ph*mix(.26,1.,smoothstep(290.,640.,q.y));
      float ao=mix(.55,1.1,clamp(b*.011+.5,0.,1.));
      vec3 amb=uCd*(.5+1.15*v.b)*ao+uSkyDn*.07*(1.-smoothstep(340.,560.,q.y))*(.6+.8*clamp(b*.012+.4,0.,1.));
+     // clear slot: sinking dry air thins and brightens an arc of the base southwest of the wall cloud
+     if(q.y<480.){float rr=length(q.xz),k=(rr-335.)/75.,sl=exp(-k*k)*smoothstep(.70,.94,dot(q.xz,vec2(-.669,.743))/max(rr,1.))*smoothstep(480.,390.,q.y);ro_*=1.-.85*sl;amb=mix(amb,sky*.85,sl*.65);}
      L+=ro_*(sun+amb);rh+=ro_;glow=.35+ao*ao;}
    }else ds=sd-60.;
    // --- funnel and debris

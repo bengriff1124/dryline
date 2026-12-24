@@ -1,6 +1,6 @@
 // Optional passwordless backups for the public site. No credentials in local storage.
 (()=>{
-  const url='', key=''; // Set only a public project URL and sb_publishable_ key.
+  const url='https://qhhswsumiapjnrittlgb.supabase.co', key='sb_publishable_8PoPpPKu_9ycUVNV6jURDw__b3tFXUM'; // Set only a public project URL and sb_publishable_ key.
   if(!url || !key.startsWith('sb_publishable_'))return;
   Mods.add({init(){
     $('mvH').insertAdjacentHTML('beforebegin',`

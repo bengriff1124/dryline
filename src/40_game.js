@@ -1,9 +1,12 @@
 // ===== Game state =====
 const G={mode:'title',on:false,day:0,crew:0,t:0,len:300,hype:0,streak:0,streakT:0,ask:null,askN:0,shots:[],target:null,userTarget:false,snd:true,mus:true,slow:1,vel:false};
 let SAVE={hype:0,best:{},crew:0,snd:true,mus:true};
-try{Object.assign(SAVE,JSON.parse(localStorage.getItem('dryline.v1')||'{}'))}catch(e){}
+// who is playing on this device: {cur:id, list:{id:{n,best:[4],star,t}}}. Without a player the save is the guest's.
+let PLAYERS={cur:'',list:{}};try{const p=JSON.parse(localStorage.getItem('dryline.players')||'null');if(p&&p.list)PLAYERS=p}catch(e){}
+const saveKey=()=>PLAYERS.cur?'dryline.v1.'+PLAYERS.cur:'dryline.v1';
+try{Object.assign(SAVE,JSON.parse(localStorage.getItem(saveKey())||'{}'))}catch(e){}
 Object.assign(G,{crew:SAVE.crew|0,snd:SAVE.snd!==false,mus:SAVE.mus!==false});
-const save=()=>{Object.assign(SAVE,{crew:G.crew,snd:G.snd,mus:G.mus});try{localStorage.setItem('dryline.v1',JSON.stringify(SAVE))}catch(e){}};
+const save=()=>{Object.assign(SAVE,{crew:G.crew,snd:G.snd,mus:G.mus});try{localStorage.setItem(saveKey(),JSON.stringify(SAVE))}catch(e){}if(typeof Family!=='undefined')Family.dirty()};
 const P0={x:0,z:0,y:0,yaw:Math.PI/2,sp:0,vx:0,vz:0,steer:0,hp:1,roll:0,pitch:0,tw:0,air:0,drift:0,shopT:0,close:0,road:null};
 const inp={l:0,r:0,ana:0,drift:0,go:0};
 let rig=null,cars=[];

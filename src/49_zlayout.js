@@ -87,6 +87,9 @@ body:has(#hud:is(.asking,:has(#crewPic.on),:has(#dot.talk),:has(#dot.radio),:has
 .scr:not(#garage){touch-action:pan-y;overflow-y:auto}
 #gTabs,.gr div,#reel,.gtabs{touch-action:pan-x pan-y!important}
 #gTabs button,.gr button,.gr label,#reel *,.gtabs button{touch-action:pan-x pan-y}
+/* a phone on its side with the browser's own bar still showing: as little as 300 px of height */
+@media (orientation:landscape) and (max-height:400px){#crew{gap:8px;padding-top:10px;padding-bottom:10px}#crewCard{padding:9px 14px}#crewCard .who{gap:12px;align-items:center}#crewCard .who>:first-child{width:62px!important;height:62px!important}#crewCard .who>:first-child>*{width:100%!important;height:100%!important}#days .day{min-height:50px!important;align-items:center}#days .day>span>span{display:none}#crewCard .who h3{font-size:21px}#crewCard .stats{gap:2px 10px;font-size:14px;line-height:1.2}
+#crew #bRig{position:absolute;left:calc(18px + var(--sl));bottom:calc(12px + var(--sb));width:auto}#title footer{gap:7px 10px}#title footer .go,#title footer .alt{min-height:44px!important;padding-top:6px;padding-bottom:3px}#title #bCareer:not([hidden]){min-height:50px;margin-bottom:0}}
 #phH{white-space:nowrap}@media (max-width:760px){#phH{font-size:clamp(15px,min(4.9vw,20px),20px)!important}#phS svg{width:17px;height:17px}}
 @media (orientation:landscape) and (max-width:760px){#days .day>span>span{display:none}#days .day{min-height:52px;align-items:center}}
 #air:has(.lesson) .say{display:none}

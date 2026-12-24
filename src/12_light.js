@@ -109,7 +109,7 @@ const Post=(()=>{
   const V0='varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',sc=new T.Scene(),oc=new T.OrthographicCamera(-1,1,1,-1,0,1),qd=new T.Mesh(new T.PlaneGeometry(2,2));qd.frustumCulled=false;sc.add(qd);
   const fs=(f,u,vs)=>new T.ShaderMaterial({vertexShader:vs||V0,fragmentShader:'precision highp float;precision highp sampler2D;varying vec2 vU;\n'+f,uniforms:u,depthTest:false,depthWrite:false});
   const pass=(m,t)=>{qd.material=m;R.setRenderTarget(t||null);
-    if(t&&m.blending===T.NormalBlending&&!m.transparent&&gl.invalidateFramebuffer)gl.invalidateFramebuffer(gl.FRAMEBUFFER,[gl.COLOR_ATTACHMENT0]); // about to be painted over in full: phones need not load the old picture
+    if(t&&!Boot.safe&&m.blending===T.NormalBlending&&!m.transparent&&gl.invalidateFramebuffer)gl.invalidateFramebuffer(gl.FRAMEBUFFER,[gl.COLOR_ATTACHMENT0]); // about to be painted over in full: phones need not load the old picture
     R.render(sc,oc)};
   const rtO=(w,h,o={})=>new T.WebGLRenderTarget(w,h,Object.assign({type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false},o));
   const vec=(...a)=>({value:a.length===2?new T.Vector2(...a):a.length===3?V(...a):new T.Vector4(...a)}),tex=()=>({value:null});
@@ -198,7 +198,7 @@ const Post=(()=>{
       const d=new T.DepthTexture(w,h,T.UnsignedIntType);
       // solid things are drawn with multisampling and resolved once; everything after that works on the plain picture
       main=rtO(w,h,{depthBuffer:true,depthTexture:d});
-      if(Q.tier>0){ms=rtO(w,h,{depthBuffer:true,depthTexture:d,samples:Q.tier>1?4:2});ms.texture=main.texture;R.setRenderTarget(ms)}
+      if(Q.tier>0){ms=rtO(w,h,{depthBuffer:true,depthTexture:d,samples:Boot.safe?0:Q.tier>1?4:2});ms.texture=main.texture;R.setRenderTarget(ms)}
       R.setRenderTarget(main);R.setRenderTarget(null);
       chain=[];let a=w,b=h;for(let i=0;i<6;i++){a=Math.max(2,a>>1);b=Math.max(2,b>>1);chain.push(rtO(a,b))}
       aoA=aoB=mo=air=gls=null;if(Q.tier>0){aoA=rtO(hw,hh,{minFilter:T.NearestFilter,magFilter:T.LinearFilter});aoB=rtO(hw,hh,{minFilter:T.NearestFilter,magFilter:T.LinearFilter});mo=rtO(hw,hh);air=rtO(hw>>1,hh>>1)}

@@ -87,7 +87,7 @@ const Family=(()=>{
     db.collection('players').onSnapshot(q=>{clearTimeout(slow);if(state!=='read'&&!q.metadata.fromCache)state='live';for(const c of q.docChanges()){const id=c.doc.id;if(!okId(id))continue;if(c.type==='removed'){if(id!==P.cur&&seen[id])delete P.list[id]}else{seen[id]=1;mix(id,c.doc.data())}}
       keep();paint();if(P.cur&&state==='live'&&!seen[P.cur]){isDirty=true;push()}},()=>{clearTimeout(slow);state='off';paint()})}
   const paint=()=>{chip();if(G.mode==='fam')board();if(G.mode==='who')people()};
-  const chip=()=>{const p=cur();$('bWho').textContent=p?'Player: '+p.n:'Log in'};
+  const chip=()=>{const p=cur();$('bWho').textContent=p?'Logged in as '+p.n:'Log in'};
   function goWho(b){back=b||'title';G.mode='who';show('who');$('whoN').value='';$('mvN').value='';$('mvX').textContent='';sure='';people()}
   function people(){$('whoL').innerHTML=Object.entries(P.list).map(([id,p])=>`<button class="sign" data-id="${esc(id)}" aria-pressed="${id===P.cur}"><em>${esc(p.n[0].toUpperCase())}</em><span>${esc(p.n)}</span><small>${id===P.cur?'Playing now':total(p)?total(p).toLocaleString('en-US')+' hype':'New'}</small></button>`).join('');$('whoOut').hidden=!P.cur;$('whoH2').textContent=Object.keys(P.list).length?'Who’s playing?':'What’s your name?'}
   function goBoard(b){$('famX').textContent='';if(fam)pulse();back=b||'title';G.mode='fam';show('fam');$('fam').scrollTop=0;board()}
@@ -95,8 +95,8 @@ const Family=(()=>{
     $('famL').innerHTML=L.length?L.map(([id,p],i)=>`<div class="${id===P.cur?'me':''}"><em class="r${i+1}">${i+1}</em><span>${esc(p.n)}</span><b>${val(p,t).toLocaleString('en-US')}</b></div>`).join(''):`<p>${P.cur?'No scores here yet. Go get the first one!':'Nobody has a score here yet. Log in, then finish a chase.'}</p>`;
     $('famU').textContent=t===0?'Best show on each day, added up':t===5?'Star power earned in career':'Best single show: '+DAYS[t-1].name;
     $('famS').textContent=state==='live'?'Shared live with your family.':state==='read'?'You can see the board, but your scores stay on this device. Send your score code to whoever shared the game.':state==='wait'?'Connecting to the family board.':(window.claude?'Showing scores from this device. To join the shared board, sign in to Claude or send your score code.':'Showing scores from this device. You can trade scores with a code.');
-    if(net)$('famS').textContent=!fam?'Showing scores from this device. Join your family and everyone’s scores and careers show up by themselves. A grown-up can get the family code on the Log in screen.':state==='wait'?'Connecting to the family board.':state==='live'?'Shared live with your family. Careers follow each player to any device.':'No connection right now. This device will catch up by itself.';
-    $('famJ').hidden=!net||!!fam;$('famO').hidden=!fam;$('famF').hidden=!!net;$('famC').hidden=!!net||!P.cur||!total(cur())}
+    if(net)$('famS').textContent=!fam?'Showing scores from this device. Join your family and everyone’s scores and careers show up by themselves. The first time, a grown-up sets it up.':state==='wait'?'Connecting to the family board.':state==='live'?'Shared live with your family. Careers follow each player to any device.':'No connection right now. This device will catch up by itself.';
+    $('famJ').hidden=$('famG').hidden=!net||!!fam;$('famO').hidden=!fam;$('famF').hidden=!!net;$('famC').hidden=!!net||!P.cur||!total(cur())}
   // a score as a short text, for people who cannot post
   const sum=s=>{let h=7;for(const c of s)h=(h*31+c.codePointAt(0))%99991;return h.toString(36)};
   const code=()=>{const p=cur(),b=[p.n,...p.best,p.star||0].join('~');return 'DRY '+b+'~'+sum(b)};
@@ -135,7 +135,7 @@ const Family=(()=>{
     if(old&&(old.hype||old.career||old.looks||old.designs)&&sure!==m[0]){sure=m[0];return `This replaces the progress ${id?P.list[id].n+' has':'you have'} on this device. Tap Load again to do it.`}
     sure='';if(id!==P.cur){Mods.run('playerChanged');save();push()}if(n)mix(id,{n,best:o.best,star:o.star});P.cur=id;keep();load(o.s);save();push();chip();people();$('mvN').value='';return 'Done. Your progress is on this device.'}
   Mods.html(`<style>
-#title footer .fam{width:100%;min-height:48px;font-size:16px;padding:8px 6px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#title footer .fam{width:100%;min-height:48px;font-size:16px;line-height:1.1;padding:6px 6px 3px;overflow:hidden}#title footer #bWho{font-size:15px}
 #title footer #bWho{grid-column:1}#title footer #bFam{grid-column:2}
 @media (orientation:landscape){#title footer #bWho{grid-column:2;grid-row:3}#title footer #bFam{grid-column:3;grid-row:3}}
 #who,#fam{flex-direction:column;align-items:center;gap:14px;background:linear-gradient(#ffffff0a,#fff0 300px),var(--leather) 0 0/96px,#181c1e}
@@ -156,7 +156,7 @@ const Family=(()=>{
 <h3 id="mvH">Move or back up progress</h3><p id="mvP">Copy your progress here, then paste it into Dryline on the other phone or browser. Keep the text somewhere safe as a backup.</p><button class="alt" id="mvC">Copy my progress</button>
 <form class="famF" id="mvF"><input id="mvN" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste progress" aria-label="Paste progress"><button class="alt" type="submit">Load</button></form><p id="mvX" role="status"></p></section>
 <section id="fam" class="scr"><div class="bar2"><h2>Family board</h2><button class="alt" id="famB">Back</button></div><div id="famT" role="tablist">${['All','Day 1','Day 2','Day 3','Day 4','Star'].map((n,i)=>`<button role="tab" data-t="${i}">${n}</button>`).join('')}</div><p id="famU"></p><div id="famL"></div><p id="famS" role="status"></p>
-<form class="famF" id="famJ" hidden><input id="famK" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Family code" aria-label="Family code"><button class="alt" type="submit">Join</button></form><div class="famF" id="famO" hidden><button class="alt" id="famU2">Copy family link</button><button class="alt" id="famQ">Leave</button></div>
+<form class="famF" id="famJ" hidden><input id="famK" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Family code" aria-label="Family code"><button class="alt" type="submit">Join</button></form><button class="alt" id="famG" hidden>Grown-ups: set up the family</button><div class="famF" id="famO" hidden><button class="alt" id="famU2">Copy family link</button><button class="alt" id="famQ">Leave</button></div>
 <button class="alt" id="famC">Copy my score code</button><form class="famF" id="famF"><input id="famN" type="text" autocomplete="off" spellcheck="false" placeholder="Paste a score code" aria-label="Paste a score code"><button class="alt" type="submit">Add</button></form><p id="famX" role="status"></p></section>`);
   Mods.add({
     init(){const f=$('title').querySelector('footer'),sm=f.querySelector('small');for(const[id,t]of[['bWho','Log in'],['bFam','Family board']]){const b=document.createElement('button');b.className='alt fam';b.id=id;b.textContent=t;f.insertBefore(b,sm)}
@@ -165,6 +165,7 @@ const Family=(()=>{
       $('whoL').addEventListener('click',e=>{const b=e.target.closest('button');if(b)login(b.dataset.id)});$('whoF').addEventListener('submit',e=>{e.preventDefault();$('whoN').blur();add($('whoN').value)});
       $('famT').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tab=+b.dataset.t;board();Snd.tick2()}});$('famF').addEventListener('submit',e=>{e.preventDefault();$('famN').blur();const m=useCode($('famN').value);$('famX').textContent=m;$('famN').value=''});
       $('famJ').addEventListener('submit',async e=>{e.preventDefault();$('famK').blur();$('famX').textContent='Joining';const m=await join($('famK').value);board();$('famX').textContent=m;if(fam)$('famK').value=''});
+      tap('famG',()=>{goWho('title');$('cloudBox')?.scrollIntoView({block:'start'})});
       tap('famU2',async()=>{try{await navigator.clipboard.writeText(link());$('famX').textContent='Copied. Send it to your family only. The code is '+pretty()+'.'}catch(e){$('famX').textContent=link()}});
       tap('famQ',()=>{const q=$('famQ');if(q.textContent==='Leave'){q.textContent='Tap again to leave';setTimeout(()=>q.textContent='Leave',4000);return}q.textContent='Leave';leave();$('famX').textContent='This device left the family. Its own progress is still here.'});
       tap('famC',async()=>{const c=code();try{await navigator.clipboard.writeText(c);$('famX').textContent='Copied. Now send it.'}catch(e){$('famX').textContent=c}});

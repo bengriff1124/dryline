@@ -1,7 +1,8 @@
 // Keeps the whole game on the device, so that it opens without a connection. tools/site.sh fills in VER and FILES.
 const VER='dryline-@VER@',FONTS='dryline-fonts',FILES=@FILES@;
 self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(VER);
-  await c.addAll(FILES.map(f=>new Request(f,{cache:'no-cache'}))); // asks the server, and downloads only what changed
+  // the version in the address makes sure that no server in between hands out a file of the version before
+  await Promise.all(FILES.map(async f=>{const r=await fetch(f+'?v='+VER,{cache:'no-cache'});if(!r.ok)throw Error(f);await c.put(f,r)}));
   await self.skipWaiting()})()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   for(const k of await caches.keys())if(k.startsWith('dryline-')&&k!==VER&&k!==FONTS)await caches.delete(k);

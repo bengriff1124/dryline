@@ -22,6 +22,17 @@ with sync_playwright() as p:
         s=open(D+'/'+f).read();assert a in s;open(D+'/'+f,'w').write(s.replace(a,z,1))
     g.reload();g.wait_for_function("document.title.startsWith('New ')");ok('an update shows by itself',True)
     ok('old copy removed',g.evaluate("caches.keys().then(k=>k.filter(x=>x!=='dryline-fonts').length)")==1)
+    # a new version while the game is open and in use: found when the game comes back, never swapped during a chase
+    def newer(n):
+        for f,a,z in(('index.html','<title>','<title>'+n+' '),('sw.js',"VER='dryline-","VER='dryline-"+n)):
+            s=open(D+'/'+f).read();open(D+'/'+f,'w').write(s.replace(a,z,1))
+    BACK="()=>{const t=Date.now;Date.now=()=>t()+60000;document.dispatchEvent(new Event('visibilitychange'));Date.now=t}"
+    g.wait_for_function("window.dryline&&navigator.serviceWorker.controller");g.wait_for_timeout(1500);g.mouse.click(5,5);newer('Two');g.evaluate("dryline.begin(0)");g.evaluate(BACK)
+    g.wait_for_function("!!document.getElementById('newV')");g.evaluate(BACK);g.wait_for_timeout(800);ok('no switch during a chase',not g.title().startswith('Two') and g.evaluate("dryline.G.mode")=='drive')
+    g.evaluate("dryline.title()");g.wait_for_timeout(300);r=g.evaluate("(()=>{const r=document.getElementById('newV').getBoundingClientRect();return[r.left,r.right,innerWidth,r.height]})()");ok('the update button fits',r[0]>=0 and r[1]<=r[2] and r[3]>=44,r)
+    if OUT:g.evaluate("dryline.render()");g.screenshot(path=OUT+'/update.png')
+    g.tap('#newV');g.wait_for_function("document.title.startsWith('Two')");ok('the button updates',True)
+    g.wait_for_function("window.dryline&&navigator.serviceWorker.controller");g.wait_for_timeout(1500);g.mouse.click(5,5);newer('Three');g.evaluate(BACK);g.wait_for_function("!!document.getElementById('newV')");g.evaluate("document.dispatchEvent(new Event('visibilitychange'))");g.wait_for_function("document.title.startsWith('Three')");ok('or it switches when the game comes back on the title',True)
     # progress from one browser to another
     g.evaluate("()=>{dryline.SAVE.hype=5000;dryline.Career.s.cash=777;dryline.Family.add('Zoë')}");g.wait_for_timeout(300);code=g.evaluate("dryline.Family.pack()");print('     code length',len(code))
     c2,h=dev(320,568);h.wait_for_function("window.dryline");h.wait_for_timeout(500);h.tap('#bWho');h.fill('#mvN',code);h.tap('#mvF button');h.wait_for_timeout(300)

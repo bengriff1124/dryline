@@ -23,7 +23,7 @@ const RigKit=(()=>{
     const A={position:new T.BufferAttribute(P,3),normal:new T.BufferAttribute(Nr,4,true),aC:new T.BufferAttribute(C,4,true),aM:new T.BufferAttribute(M,4,true),aE:new T.BufferAttribute(E,4,true)};
     const geo=g=>{const o=new T.BufferGeometry();for(const k in A)o.setAttribute(k,A[k]);o.setIndex(new T.BufferAttribute(g===undefined?I:I.subarray(G[g][0],G[g][0]+G[g][1]),1));o.boundingSphere=new T.Sphere(V(0,1.2,0),6+(d.sz[2]>8?6:0));return o};
     let dec=null;if(d.dec){const e=d.dec,p=new Uint16Array(bytes(e.p).buffer),nn=new Int8Array(bytes(e.n).buffer),uv=bytes(e.uv),P=new Float32Array(e.c*3),UV=new Float32Array(e.c*2),gl=new Float32Array(e.c),Nn=new Float32Array(e.c*3);let i=0;
-      for(const[k,c]of e.k){const r=Sheet.cell(k),lit=/^(gauge|radio|laptop|screen)/.test(k)?1:0;for(let j=0;j<c;j++,i++){for(let q=0;q<3;q++){P[i*3+q]=d.lo[q]+p[i*3+q]/65535*d.sz[q];Nn[i*3+q]=nn[i*3+q]/127}UV[i*2]=(r[0]+1+uv[i*2]/255*(r[2]-2))/Sheet.S;UV[i*2+1]=1-(r[1]+1+(1-uv[i*2+1]/255)*(r[3]-2))/Sheet.S;gl[i]=lit}}
+      for(const[k,c]of e.k){const r=Sheet.cell(k),lit=/^(gauge|radio|laptop|screen)/.test(k)?1:/^plate/.test(k)?.12:0;for(let j=0;j<c;j++,i++){for(let q=0;q<3;q++){P[i*3+q]=d.lo[q]+p[i*3+q]/65535*d.sz[q];Nn[i*3+q]=nn[i*3+q]/127}UV[i*2]=(r[0]+1+uv[i*2]/255*(r[2]-2))/Sheet.S;UV[i*2+1]=1-(r[1]+1+(1-uv[i*2+1]/255)*(r[3]-2))/Sheet.S;gl[i]=lit}}
       dec=new T.BufferGeometry();dec.setAttribute('position',new T.BufferAttribute(P,3));dec.setAttribute('normal',new T.BufferAttribute(Nn,3));dec.setAttribute('uv',new T.BufferAttribute(UV,2));dec.setAttribute('aG',new T.BufferAttribute(gl,1));dec.setIndex(new T.BufferAttribute(new Uint16Array(bytes(e.i).buffer),1))}
     let sh=null;if(d.sh){const s=d.sh,a=bytes(s.a),W2=s.w*2,px=new Uint8Array(W2*s.l*4);for(let y=0;y<s.l;y++)for(let x=0;x<s.w;x++){const v=a[y*s.w+x];px[(y*W2+s.w+x)*4+3]=v;px[(y*W2+s.w-1-x)*4+3]=v}const t=new T.DataTexture(px,W2,s.l,T.RGBAFormat);t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;
       const g=new T.PlaneGeometry(s.x*2,s.z1-s.z0).rotateX(Math.PI/2).translate(0,0,(s.z0+s.z1)/2);{const i=g.index.array;for(let k=0;k<i.length;k+=3){const t=i[k+1];i[k+1]=i[k+2];i[k+2]=t}}sh={t,g}}
@@ -81,13 +81,26 @@ const RigKit=(()=>{
   }`;
   const AO=`#include <aomap_fragment>\n reflectedLight.indirectDiffuse*=mix(aoV,1.,.06);reflectedLight.directDiffuse*=mix(1.,smoothstep(0.,.45,aoV),.8);reflectedLight.directSpecular*=smoothstep(.05,.5,aoV);
   // the rig's own lamps on its own body, and the red wash of the tail lights
-  {vec3 q=vec3(abs(vO.x),vO.yz)-uTail.xyz;float d2=dot(q,q);vec3 l=-q/sqrt(d2+1e-4);reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.,.07,.03)*uLv[2]*uTail.w*max(dot(normalize(vOn),l)+.12,0.)/(d2*9.+.18)*step(0.,vO.z-uTail.z+.5);}`;
+  {vec3 q=vec3(abs(vO.x),vO.yz)-uTail.xyz;float d2=dot(q,q);vec3 l=-q/sqrt(d2+1e-4);reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.,.07,.03)*uLv[2]*uTail.w*max(dot(normalize(vOn),l)+.12,0.)/(d2*9.+.18)*step(0.,vO.z-uTail.z+.5);
+   vec3 w=vO-uWork.xyz;float w2=dot(w,w);vec3 wl=-w/sqrt(w2+1e-4);reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.,.88,.7)*uWork.w*uLv[5]*max(dot(normalize(vOn),wl),0.)*smoothstep(-.1,.5,dot(-wl,uWorkD))/(w2+.25)*mix(aoV,1.,.3)*step(.55,vO.y);
+   // moonlit fill, and the glow of the lit road ahead coming back onto the nose
+   reflectedLight.indirectDiffuse+=diffuseColor.rgb*aoV*uNight*(vec3(.034,.042,.066)*(.55+.45*vOn.y)+vec3(.30,.27,.21)*max(-vOn.z*.8-vOn.y*.35,0.)*uLv[1]*.5);}`;
+  // the coarse sun map (7 cm a texel) is told to ignore casters within 5.5 m; the rig gets a sharp shadow map of its own
+  const SHV=`#include <shadowmap_vertex>\n#if defined(USE_SHADOWMAP)&&NUM_DIR_LIGHT_SHADOWS>0\nvDirectionalShadowCoord[0].z-=.0131;\n#endif\n#ifdef RIGSH\nvRS=(uRSM*vec4((modelMatrix*vec4(transformed,1.)).xyz+normalize(mat3(modelMatrix)*normal)*.014,1.)).xyz;\n#endif`;
+  const SHF=`#ifdef RIGSH\nuniform highp sampler2DShadow uRS;varying vec3 vRS;float rigShadow(){if(min(vRS.x,vRS.y)<0.||max(vRS.x,vRS.y)>1.)return 1.;float v=0.,a=h1(gl_FragCoord.xy)*6.283;for(int i=0;i<5;i++){float t=a+float(i)*2.4;v+=texture(uRS,vec3(vRS.xy+vec2(cos(t),sin(t))*(.0006+.0007*float(i)),vRS.z));}return v*.2;}\n#else\nfloat rigShadow(){return 1.;}\n#endif\n`;
+  const SHL=T.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight );\n\t\tdirectLight.color*=rigSh;');
   const LIT=`#include <emissivemap_fragment>\n {int ch=int(vE.x+.5);float k=ch==0?0.:uLv[ch];totalEmissiveRadiance+=vC.rgb*vE.y*k;}`;
   // road dirt: baked where it gathers, broken up by noise, in the day's own soil colour
-  const DIRT=`float dN=texture2D(uN,vec2(vO.z+.31*vO.x,vO.y*1.3+.73*vO.x)*.55+uSeed).r,dF=texture2D(uN,vec2(vO.z*1.1+.7*vO.x,vO.y+.9*vO.x)*2.7).g;
-  float dd=vM.a*uDirt,dirt=smoothstep(.42,.95,dd*1.05+(dN-.5)*.9+(dF-.5)*.5);float film=clamp(dd*.35+smoothstep(.55,1.,vOn.y)*.10*uDirt+dF*.05,0.,.5)*(1.-.6*uWet);dirt=clamp(dirt*.9+film*(1.-dirt),0.,1.);vec3 soil=uDust*mix(.62,.3,uWet)*(.75+dN*.5);`;
-  const hook=(m,key,uni,cut)=>{m.onBeforeCompile=(s)=>{Object.assign(s.uniforms,{uLv:LV,uGnd:GND},uni);s.vertexShader=VTX+s.vertexShader.replace('#include <begin_vertex>',VBODY);
-      s.fragmentShader=`varying vec4 vC,vM,vE;varying vec3 vO,vOn;uniform float uLv[8];uniform vec3 uGnd;uniform vec4 uTail;uniform float uDirt,uSeed;uniform vec3 uCol,uCol2;uniform int uLiv;\n`+s.fragmentShader.replace('#include <lights_fragment_maps>',ENV).replace('#include <aomap_fragment>',AO).replace('#include <emissivemap_fragment>',LIT);cut(s)};world(m);m.customProgramCacheKey=()=>'rig-'+key;return m};
+  const DIRT=`vec2 dq=abs(vOn.x)>.62?vO.zy:abs(vOn.y)>.62?vO.xz:vO.xy;float dN=texture2D(uN,dq*1.05+uSeed).r,dF=texture2D(uN,dq*5.3+uSeed*3.).g;
+  float dd=vM.a*uDirt,dirt=smoothstep(.72,.90,dd+(dN-.5)*.6+(dF-.5)*.95);float film=clamp(dd*.42+smoothstep(.6,1.,vOn.y)*.07*uDirt+(dN-.45)*.12,0.,.5)*(1.-.6*uWet);dirt=clamp(dirt*.88+film*(1.-dirt),0.,1.);vec3 soil=uDust*mix(.55,.28,uWet)*(.7+dF*.6);`;
+  // the rig's own shadow map: 1024 square over 7 m, drawn just before the frame
+  const RS={map:{value:null},m:{value:new T.Matrix4()},rt:null,cam:new T.OrthographicCamera(-3.5,3.5,3.5,-3.5,.5,14),scene:new T.Scene(),on:false,mt:new T.MeshBasicMaterial({colorWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:1.5,polygonOffsetUnits:3}),
+    set(list){this.scene.clear();this.scene.matrixWorldAutoUpdate=false;for(const s of list){const p=new T.Mesh(s.geometry,this.mt);p.matrixAutoUpdate=false;p.frustumCulled=false;p.src=s;this.scene.add(p)}},
+    draw(g){const n=Q.tier>1?1024:768;if(!this.rt||this.rt.width!==n){if(this.rt){this.rt.depthTexture.dispose();this.rt.dispose()}const d=new T.DepthTexture(n,n,T.UnsignedIntType);d.compareFunction=T.LessEqualCompare;d.minFilter=d.magFilter=T.LinearFilter;this.rt=new T.WebGLRenderTarget(n,n,{depthTexture:d,minFilter:T.NearestFilter,magFilter:T.NearestFilter});this.map.value=d}
+      g.updateMatrixWorld(true);for(const p of this.scene.children)p.matrixWorld.copy(p.src.matrixWorld);const c=this.cam,s=U.uSun.value;_v.copy(g.position);_v.y+=1.15;c.position.copy(s).multiplyScalar(7).add(_v);c.up.set(0,1,0);c.lookAt(_v);c.updateMatrixWorld();c.updateProjectionMatrix();
+      this.m.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);R.setRenderTarget(this.rt);R.clear(true,true,false);R.render(this.scene,c);R.setRenderTarget(null)}};
+  const hook=(m,key,uni,cut)=>{m.onBeforeCompile=(s)=>{Object.assign(s.uniforms,{uLv:LV,uGnd:GND,uRS:RS.map,uRSM:RS.m},uni);s.vertexShader=VTX+'#ifdef RIGSH\nuniform mat4 uRSM;varying vec3 vRS;\n#endif\n'+s.vertexShader.replace('#include <begin_vertex>',VBODY).replace('#include <shadowmap_vertex>',SHV);
+      s.fragmentShader=`varying vec4 vC,vM,vE;varying vec3 vO,vOn;uniform float uLv[8];uniform vec3 uGnd;uniform vec4 uTail;uniform float uDirt,uSeed;uniform vec4 uWork;uniform vec3 uWorkD,uCol,uCol2;uniform int uLiv;\n`+s.fragmentShader.replace('void main() {',SHF+'void main() {float rigSh=rigShadow();').replace('#include <lights_fragment_begin>',SHL).replace('#include <lights_fragment_maps>',ENV).replace('#include <aomap_fragment>',AO).replace('#include <emissivemap_fragment>',LIT);cut(s)};world(m);m.customProgramCacheKey=()=>'rig-'+key;return m};
   // factory graphics as functions of position, so their edges stay sharp at any size
   const LIVERY=`vec3 livery(vec3 p,vec3 n,out float metalK){metalK=0.;float e=max(fwidth(p.x)+fwidth(p.y)+fwidth(p.z),.0012)*.6;vec3 c=uCol;float x=abs(p.x);
   #define BAND(v,a,b) (smoothstep((a)-e,(a)+e,v)*smoothstep((b)+e,(b)-e,v))
@@ -106,7 +119,7 @@ const RigKit=(()=>{
        {vec3 q=floor(vO*520.);float fk=h1(q.xy+q.z*7.1);normal=normalize(normal+(vec3(h1(q.yz),h1(q.zx+3.),h1(q.xy+5.))-.5)*.10*step(.55,fk)*smoothstep(12.,3.,length(vViewPosition)));}
        #endif`)
       .replace('#include <clearcoat_normal_fragment_maps>','{vec2 w=vO.zy*vec2(3.,3.7)+vO.x*2.3;float pe=(texture2D(uN,w*.9).r-.5);clearcoatNormal=normalize(clearcoatNormal-dentN+vec3(dFdx(pe),dFdy(pe),0.)*.02);}')
-      .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.clearcoat*=vM.b*(1.-dirt)*mix(1.,.45,mk);material.clearcoatRoughness=mix(material.clearcoatRoughness,.35,film);')
+      .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.clearcoatF0=vec3(.065);material.clearcoat*=vM.b*(1.-dirt)*mix(1.,.45,mk);material.clearcoatRoughness=mix(material.clearcoatRoughness,.35,film);')
       .replace('#include <aomap_fragment>','#include <aomap_fragment>');
     s.fragmentShader=s.fragmentShader.replace('vec3 livery(','uniform float uDent;vec3 normalMatrix2(vec3 t){return (viewMatrix*vec4(t*vec3(1.,1.,1.),0.)).xyz;}\nvec3 livery(').replace('reflectedLight.directSpecular*=smoothstep(.05,.5,aoV);','reflectedLight.directSpecular*=smoothstep(.05,.5,aoV);{float st=stormShade(vWp.xz);clearcoatSpecularDirect*=st*st*smoothstep(.05,.5,aoV);}')};
   const trimCut=s=>{s.fragmentShader=s.fragmentShader
@@ -117,12 +130,12 @@ const RigKit=(()=>{
       .replace('#include <color_fragment>',`${DIRT} dirt*=.55;float wip=0.;diffuseColor.rgb=mix(vC.rgb*.6,soil,dirt);float al=max(vE.w,dirt);`)
       .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(.04,.7,dirt);').replace('#include <metalnessmap_fragment>','float metalnessFactor=0.;')
       .replace('#include <opaque_fragment>',`float fz=pow(1.-saturate(dot(geometryNormal,geometryViewDir)),5.);gl_FragColor=vec4(totalDiffuse*al+totalSpecular*1.15+totalEmissiveRadiance,clamp(al+(1.-al)*(.04+.96*fz),0.,1.));`)};
-  const looks={mudcat:{c:'#c98a14',c2:'#1b1713',liv:0,dirt:1,dent:.16,tail:[.9,1.1,2.72,1]},hopper:{c:'#d8330f',c2:'#ece8dc',liv:1,dirt:.8,dent:0,tail:[.7,.85,2.0,1]},skillet:{c:'#5b6468',c2:'#9c2414',liv:2,dirt:.9,dent:.3,tail:[1.0,1.3,3.1,1]},kingfisher:{c:'#dfe2dd',c2:'#107078',liv:3,dirt:.62,dent:.05,tail:[.95,1.0,2.72,1]}};
-  const own={uCol:{value:C(0)},uCol2:{value:C(0)},uLiv:{value:0},uDirt:{value:1},uSeed:{value:.37},uDent:{value:0},uTail:{value:new T.Vector4(1,1,2.7,1)}};
+  const looks={mudcat:{c:'#d8a412',c2:'#1b1713',liv:0,dirt:1,dent:.16,tail:[.9,1.1,2.72,1],work:[0,2.12,.92,1.1]},hopper:{c:'#d8330f',c2:'#ece8dc',liv:1,dirt:.8,dent:0,tail:[.7,.85,2.0,1],work:[0,1.0,2.6,.0]},skillet:{c:'#5b6468',c2:'#9c2414',liv:2,dirt:.9,dent:.3,tail:[1.0,1.3,3.1,1],work:[0,2.7,2.7,1.2]},kingfisher:{c:'#dfe2dd',c2:'#107078',liv:3,dirt:.62,dent:.05,tail:[.95,1.0,2.72,1],work:[0,2.45,2.9,1.2]}};
+  const own={uCol:{value:C(0)},uCol2:{value:C(0)},uLiv:{value:0},uDirt:{value:1},uSeed:{value:.37},uDent:{value:0},uTail:{value:new T.Vector4(1,1,2.7,1)},uWork:{value:new T.Vector4()},uWorkD:{value:V(0,-.8,.6)}};
   let paint,trim,glass,pics,light=false;
   const make=()=>{light=Q.tier<1;
-    paint=light?new T.MeshStandardMaterial({}):new T.MeshPhysicalMaterial({clearcoat:1,clearcoatRoughness:.03});paint.defines=Object.assign(paint.defines||{},Q.tier>1?{FLAKE:1}:{});hook(paint,'paint'+Q.tier,own,paintCut);
-    trim=hook(new T.MeshStandardMaterial({}),'trim',own,trimCut);
+    paint=light?new T.MeshStandardMaterial({}):new T.MeshPhysicalMaterial({clearcoat:1,clearcoatRoughness:.03});paint.defines=Object.assign(paint.defines||{},Q.tier>1?{FLAKE:1}:{},Q.tier>0?{RIGSH:1}:{});hook(paint,'paint'+Q.tier,own,paintCut);
+    trim=new T.MeshStandardMaterial({});if(Q.tier>0)trim.defines.RIGSH=1;hook(trim,'trim'+Q.tier,own,trimCut);
     glass=hook(new T.MeshStandardMaterial({transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor}),'glass',own,glassCut);
     pics=new T.MeshStandardMaterial({map:Sheet.tex,transparent:true,depthWrite:false,roughness:.55,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
     pics.onBeforeCompile=s=>{s.uniforms.uLv=LV;s.vertexShader='attribute float aG;varying float vG;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvG=aG;');s.fragmentShader='varying float vG;uniform float uLv[8];\n'+s.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*vG*uLv[3]*2.2;')};world(pics);pics.customProgramCacheKey=()=>'rig-pics'};
@@ -147,25 +160,26 @@ const RigKit=(()=>{
     vec3 c=mix(vec3(.10,.22,1.),vec3(1.,.34,.06),smoothstep(.12,.6,y+n*.5))*b*.95+vec3(.75,.85,1.)*core*(.7+di*.7)*1.5;gl_FragColor=vec4(c*uK*(1.-exp(-b*9.)),1.);}`.replace('void main()','uniform float uK;void main()'),{transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide},{uL:{value:1},uS:{value:0},uK:{value:1}});
   const flame=(t)=>{const g=new T.BufferGeometry(),p=[],q=[],ix=[];for(const s of[-1,1]){const o=p.length/3;for(const[a,b]of[[-1,0],[1,0],[1,1],[-1,1]]){p.push(s*t[0],t[1],t[2]);q.push(a,b)}ix.push(o,o+1,o+2,o,o+2,o+3)}g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('aQ',new T.Float32BufferAttribute(q,2));g.setIndex(ix);const m=new T.Mesh(g,flameM);m.frustumCulled=false;m.renderOrder=61;m.visible=false;return fx(m)};
   // red wash that the lamps throw on the road behind the car
-  const poolM=mat(`varying vec2 vP;void main(){vP=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,`varying vec2 vP;uniform float uK;uniform vec2 uW;void main(){vec2 q=vP-vec2(0.,uW.y);float a=0.;for(int i=0;i<2;i++){vec2 d=q-vec2(i==0?-uW.x:uW.x,0.);a+=1./(1.+dot(d,d)*.9);}a*=smoothstep(-.1,.7,q.y)*smoothstep(4.6,1.2,length(q))*uK;gl_FragColor=vec4(vec3(1.,.07,.025)*a,1.);}`,{transparent:true,depthWrite:false,blending:T.AdditiveBlending},{uK:{value:0},uW:{value:new T.Vector2(.9,2.7)}});
+  const poolM=mat(`varying vec2 vP;void main(){vP=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,`varying vec2 vP;uniform float uK,uWk;uniform vec2 uW;void main(){vec2 q=vP-vec2(0.,uW.y);float a=0.;for(int i=0;i<2;i++){vec2 d=q-vec2(i==0?-uW.x:uW.x,.25);a+=pow(1./(1.+dot(d,d)*1.1),1.6);}float e=max(0.,1.-length(vec2(q.x/4.4,(q.y-1.)/4.4)));a*=smoothstep(-.3,.5,q.y)*e*uK;vec2 w=q-vec2(0.,.6);float b=pow(1./(1.+dot(w,w)*.5),1.5)*smoothstep(-.2,.9,q.y)*e*uWk;gl_FragColor=vec4(vec3(1.,.07,.025)*a+vec3(1.,.86,.66)*b,1.);}`,{transparent:true,depthWrite:false,blending:T.AdditiveBlending},{uK:{value:0},uWk:{value:0},uW:{value:new T.Vector2(.9,2.7)}});
 
+  let rigNow=null;
   function rig(id){
     const d=RIGS[id],g=new T.Group(),b=new T.Group(),m=decode(id),w=decode('w_'+id),k=looks[id];
-    own.uCol.value.set(k.c);own.uCol2.value.set(k.c2);own.uLiv.value=k.liv;own.uDirt.value=k.dirt;own.uDent.value=k.dent;own.uTail.value.set(...k.tail);
+    own.uCol.value.set(k.c);own.uCol2.value.set(k.c2);own.uLiv.value=k.liv;own.uDirt.value=k.dirt;own.uDent.value=k.dent;own.uTail.value.set(...k.tail);own.uWork.value.set(...k.work);
     b.add(new T.Mesh(m.geo(0),paint),new T.Mesh(m.geo(1),trim));caster(b);const gl=new T.Mesh(m.geo(2),glass);gl.renderOrder=58;gl.receiveShadow=false;b.add(fx(gl));
     if(m.dec){const p=new T.Mesh(m.dec,pics);p.receiveShadow=true;p.renderOrder=3;b.add(p)}
     const wh=[],wg=w.geo(1);for(const z of d.ax)for(const s of[-1,1]){const p=new T.Group(),q=new T.Group(),c=new T.Mesh(wg,trim);c.rotation.y=s<0?Math.PI:0;q.add(c);p.add(q);caster(p);p.position.set(s*d.tr,d.r,-z);g.add(p);wh.push({p,m:q,front:z>0})}
     const fl=glare(lamps[id].flatMap(l=>[l,[-l[0],...l.slice(1)]]));b.add(fl);const jet=flame(tips[id]);b.add(jet);
-    const sh=new T.Mesh(m.sh.g,new T.MeshBasicMaterial({map:m.sh.t,color:0,transparent:true,opacity:.92,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));sh.position.y=.035;sh.renderOrder=1;g.add(fx(sh));
-    const pool=new T.Mesh(new T.PlaneGeometry(9,6).rotateX(-Math.PI/2).translate(0,0,k.tail[2]+2.6),poolM);pool.position.y=.05;pool.renderOrder=2;poolM.uniforms.uW.value.set(k.tail[0],k.tail[2]-.1);g.add(fx(pool));
-    g.add(b);g.userData={b,wh,jet,pool,r:d.r,id};scene.add(g);return g}
+    RS.set([...b.children.slice(0,2),...wh.map(w=>w.m.children[0])]);const sh=new T.Mesh(m.sh.g,new T.MeshBasicMaterial({map:m.sh.t,color:0,transparent:true,opacity:.92,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));sh.position.y=.065;sh.renderOrder=1;g.add(fx(sh));
+    const pool=new T.Mesh(new T.PlaneGeometry(9,6).rotateX(-Math.PI/2).translate(0,0,k.tail[2]+2.6),poolM);pool.position.y=.07;pool.renderOrder=2;poolM.uniforms.uW.value.set(k.tail[0],k.tail[2]-.1);g.add(fx(pool));
+    g.add(b);g.userData={b,wh,jet,pool,r:d.r,id};scene.add(g);rigNow=g;return g}
   // lamp levels and other per-frame state; brake 0..1, boost 0..1
   const hv=new T.Vector2();let bk=0;
-  function lights(u,brake,boost){const n=NIGHT.value,dk=Math.max(sm(.0,.6,n),(K.rain||0)*.5),v=LV.value;bk+=(brake-bk)*.45;v[0]=0;v[1]=mix(.30,1,dk);v[2]=mix(.16,.62,dk)+bk*mix(1.7,1.5,dk);v[3]=mix(.35,1,dk);v[4]=mix(.25,1,dk);v[5]=mix(0,.9,sm(.5,1,n));v[6]=mix(.0,1,dk);
+  function lights(u,brake,boost){if(Q.tier>0&&rigNow&&rigNow.visible)RS.draw(rigNow);const n=NIGHT.value,dk=Math.max(sm(.0,.6,n),(K.rain||0)*.5),v=LV.value;bk+=(brake-bk)*.45;v[0]=0;v[1]=mix(.2,1,dk);v[2]=mix(.16,.62,dk)+bk*mix(1.7,1.5,dk);v[3]=mix(.35,1,dk);v[4]=mix(.25,1,dk);v[5]=mix(0,.9,sm(.5,1,n));v[6]=mix(.0,1,dk);
     // the lit road, as the bodywork mirrors it
     GND.value.copy(U.uSunC.value).multiplyScalar(Math.max(U.uSun.value.y,.05)*.09).add(_c.copy(U.uSkyUp.value).multiplyScalar(.085));
-    R.getDrawingBufferSize(hv);glareM.uniforms.uH.value=hv.y;glareM.uniforms.uK2.value=mix(.35,1,dk);poolM.uniforms.uK.value=v[2]*mix(.012,.16,dk);u.pool.visible=dk>.05||bk>.1;
-    u.jet.visible=boost>0;if(boost>0){const t=U.uT.value;flameM.uniforms.uL.value=.62+.16*Math.sin(t*47)+.12*Math.sin(t*83+1)+(calm?0:rnd(-.06,.06));flameM.uniforms.uS.value=t*.37%1;flameM.uniforms.uK.value=mix(1.1,2.2,dk)}}
+    R.getDrawingBufferSize(hv);glareM.uniforms.uH.value=hv.y;glareM.uniforms.uK2.value=mix(.35,1,dk);poolM.uniforms.uK.value=v[2]*mix(.006,.055,dk);poolM.uniforms.uWk.value=v[5]*own.uWork.value.w*.05;u.pool.visible=dk>.05||bk>.1;
+    u.jet.visible=boost>0;if(boost>0){const t=U.uT.value;flameM.uniforms.uL.value=.8+.16*Math.sin(t*47)+.12*Math.sin(t*83+1)+(calm?0:rnd(-.06,.06));flameM.uniforms.uS.value=t*.37%1;flameM.uniforms.uK.value=mix(1.1,2.2,dk)}}
   Q.on.push(()=>{const p=[paint,trim,glass,pics];make();scene.traverse(o=>{const i=p.indexOf(o.material);if(i>=0)o.material=[paint,trim,glass,pics][i]})});
   return{rig,lights,decode,D,hook,paintCut,own,glare,glareM,looks,LV,DIRT}})();
 const makeRig=id=>RigKit.rig(id);

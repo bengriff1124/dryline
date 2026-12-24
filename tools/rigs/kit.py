@@ -232,7 +232,7 @@ class Shell(Surf):
     """Wrap round the car: outline at each height is a rounded rectangle with nose zf(y), tail zr(y), half width hw(y).
     The top edge rolls inwards with radius rtop. Kinds: F x on the nose, C 0..1 front corner, S z on the side, D rear corner, R x on the tail."""
     def __init__(s, zf, zr, hw, rf=.1, rr=.1, ytop=9., rtop=.05, ffd=None, h=.06, rows=None):
-        s.zf, s.zr, s.hw, s.rf, s.rr = map(fn, (zf, zr, hw, rf, rr)); s.ytop, s.rtop, s.ffd, s.h, s.rows = ytop, rtop, ffd, h, rows; m = min(ytop, 1.)*.8; s.A = float(s.rf(m))*pi/2; s.B = float(s.rr(m))*pi/2
+        s.zf, s.zr, s.hw, s.rf, s.rr = map(fn, (zf, zr, hw, rf, rr)); s.ytop, s.rtop, s.ffd, s.h = ytop, rtop, ffd, h; s.rows = None if rows is None else sorted([r for r in rows if r < ytop-rtop-.02]+[ytop-rtop+rtop*q for q in (0, .5, 1., 1.45)]); m = min(ytop, 1.)*.8; s.A = float(s.rf(m))*pi/2; s.B = float(s.rr(m))*pi/2
     def v(s, v):
         if isinstance(v, str): k = float(v[3:] or 0); return s.ytop-s.rtop+s.rtop*pi/2+k  # 'top', 'top+.05'
         return v
@@ -274,24 +274,25 @@ class Car:
             x = np.abs(S.map(P)[:, 0]) if not flat else np.full(len(P), 9.); c = (x < 2e-3) & (np.roll(x, -1) < 2e-3); cen.append(c); I.append(loop_offset(P, np.where(c, 0, gap+r)) if gap+r > 0 else P)
         lo, hi = I[0].min(0), I[0].max(0); ex = []
         if not flat or r == 0 and False:
-            rows = S.rows if S.rows is not None else np.arange(lo[1]+h*.5, hi[1], h)
+            rows = np.array(S.rows if S.rows is not None else np.arange(lo[1]+h*.5, hi[1], h), float); gp = np.diff(rows, prepend=rows[0]-h, append=rows[-1]+h); gp = np.minimum(np.minimum(gp[:-1], gp[1:]), h)
             for i, v in enumerate(rows):
-                if lo[1] < v < hi[1]: t = np.arange(lo[0]+h*(.25 if i % 2 else .75), hi[0], h); ex.append(np.c_[t, np.full(len(t), v)])
-            ex = np.concatenate(ex) if ex else np.zeros((0, 2))
-            if len(ex): ex = ex[inside(ex, I)]
-            if len(ex): ex = ex[dist_loops(ex, I) > h*pad]
+                if lo[1] < v < hi[1]: t = np.arange(lo[0]+h*(.25 if i % 2 else .75), hi[0], h); ex.append(np.c_[t, np.full(len(t), v), np.full(len(t), gp[i]*pad)])
+            ex = np.concatenate(ex) if ex else np.zeros((0, 3))
+            if len(ex): ex = ex[inside(ex[:, :2], I)]
+            if len(ex): ex = ex[dist_loops(ex[:, :2], I) > ex[:, 2]]
+            ex = ex[:, :2]
         Q, F, ov = cdt(I, ex); p, n = S.at(Q, off, True); g = Geo(p, F[:, ::-1] if not flat else F, n); s.add(g.flip() if flip else g, mat, side)
         if r <= 0: return
         for P, Pi, c in zip(L, I, cen):
             m = len(P); keep = ~c; a = np.arange(m)[keep]; b = (a+1) % m
             def ring(q, o): return S.at(q, o, True)
             P0 = loop_offset(P, np.where(c, 0, gap)); Pm = P0+(Pi-P0)*.3; Px = loop_offset(P, np.where(c, 0, -.02))
-            p1, n1 = ring(Pi, off); pm, _ = ring(Pm, off-r*.3); p0, n0 = ring(P0, off-r); pd, _ = ring(P0, off-depth); px, _ = ring(Px, off-depth-.001)
+            p1, n1 = ring(Pi, off); p0, n0 = ring(P0, off-r); pd, _ = ring(P0, off-depth); px, _ = ring(Px, off-depth-.001)
             t3 = np.roll(p0, -1, 0)-np.roll(p0, 1, 0)
             ln = unit(np.cross(t3, n0)); ln *= np.sign(((ring(P0, 0)[0]-ring(P0+(P0-Pi)*.2, 0)[0])*-ln).sum(1).mean() or 1)
             if c.any(): ln = unit(ln-n0*(ln*n0).sum(1, keepdims=True))
-            V = np.concatenate([p1, pm, p0, pd]); N = np.concatenate([n1, unit(n1+ln*.85), unit(ln+n0*.12), ln]); F = []
-            for q in range(3): u, w = q*m, (q+1)*m; F += [np.c_[u+a, u+b, w+b], np.c_[u+a, w+b, w+a]]
+            V = np.concatenate([p1, p0, pd]); N = np.concatenate([n1, unit(ln+n0*.45), ln]); F = []
+            for q in range(2): u, w = q*m, (q+1)*m; F += [np.c_[u+a, u+b, w+b], np.c_[u+a, w+b, w+a]]
             F = np.concatenate(F); fnn = np.cross(V[F[:, 1]]-V[F[:, 0]], V[F[:, 2]]-V[F[:, 0]]); sg = (fnn*N[F].mean(1)).sum(1).sum()
             s.add(Geo(V, F if sg > 0 else F[:, ::-1], N), edge or mat, side)
             if seal:

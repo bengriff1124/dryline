@@ -59,7 +59,7 @@ function place(day){
 }
 function setRig(){if(rig)scene.remove(rig);rig=makeRig(crew().id)}
 // ----- tyres and steering -----
-const gripOf=(c,r)=>(r.onAny?(r.gravel?12.5:18):8.5)*mix(.88,1.14,cl((c.turn-1.05)/.4))*(1-.16*(P0.core||0)); // sideways grip in m/s2
+const gripOf=(c,r)=>(r.onAny?(r.gravel?13.5:18):8.5)*mix(.88,1.14,cl((c.turn-1.05)/.4))*(1-.16*(P0.core||0)); // sideways grip in m/s2
 // The next crossing road ahead, and the leg we would take by turning to side sd (-1 left, 1 right)
 function turnAhead(k,sd,look){
   const r=k.road,X=r.ax==='x',dir=X?(Math.sin(r.a)>0?1:-1):(Math.cos(r.a)>0?-1:1),b=Math.round((X?k.x:k.z)/S);let t=null;
@@ -68,7 +68,11 @@ function turnAhead(k,sd,look){
 function steer(dt,c,k,r,st,f){ // returns the new forward speed
   const on=r.onAny,af=Math.abs(f),G0=gripOf(c,r),ym=Math.min(af/6.2,c.turn*1.15,G0*(1+.75*k.drift)/Math.max(af,3)),s2=Math.sign(k.steer)*Math.pow(Math.abs(k.steer),1.35);
   const toward=(want,q,m=1)=>{k.yaw+=cl(angd(k.yaw,want)*q,-ym*m,ym*m)*dt};
-  const inLane=Math.abs(r.d)<r.hw+3.5&&Math.abs(r.e)<.62&&f>5;
+  const inLane=Math.abs(r.d)<r.hw+3.5&&Math.abs(r.e)<.62&&f>5;k.settle=0;
+  // keep to the road: the wheel shifts you across it, bends are read a moment ahead, and the edges push back
+  const lane=(st,s2)=>{const m=mix(.3,.1,cl(af/60)),th=angd(r.a,k.yaw),lim=r.hw-1.6,nxt=r.lat+(th*af+k.slip*.6)*(Math.abs(th)/(2*ym)+.16);
+    let o=Math.abs(st)<.12?cl((r.hw*.48-r.lat)*.03,-.2,.2):s2*m;const over=Math.max(Math.abs(r.lat),nxt*Math.sign(r.lat))-lim;if(over>0){const b=-Math.sign(r.lat)*cl(.02+over*.06,0,.24);o=r.lat>0?Math.min(o,b):Math.max(o,b)}
+    const q=af*.22,an=r.ax==='x'?Math.atan2(1,-dwv(k.x+Math.sin(r.a)*q,r.k)):Math.atan2(dwv(k.z-Math.cos(r.a)*q,r.k+.5),-1);toward(r.a+angd(2*r.a,2*an)/2+o,5.5,1.2);k.settle=1};
   k.hold=Math.abs(st)>.7&&st*(k.hs0||st)>0?(k.hold||0)+dt:0;k.hs0=st;k.calm=Math.max(0,(k.calm||0)-dt);
   // 1. a corner: hold the wheel over near a crossing and the rig brakes, turns in and lines up with the new road
   if(!k.tn&&Math.abs(st)>.5&&inLane&&!(k.calm>0)){const rt=route.turn&&route.turn.k===(st>0?'r':'l')&&route.turn.d<90+af*2.4;k.tn=turnAhead(k,Math.sign(st),rt?70+af*2.2:22+af*1.15)}
@@ -76,20 +80,18 @@ function steer(dt,c,k,r,st,f){ // returns the new forward speed
   if(!k.tn&&!inLane&&f>5&&k.drift<.5&&Math.abs(r.e)<1.05&&Math.abs(r.d)<r.hw+4+af*Math.sin(Math.abs(r.e))*.7){const e=angd(k.yaw,r.a),closing=r.lat*Math.sin(angd(r.a,k.yaw))<0||Math.abs(r.d)<r.hw+1;if(closing&&(Math.abs(st)<.15||e*st>0)){const X=r.ax==='x';k.tn={ax:r.ax,k:r.k,s:X?(Math.sin(r.a)>0?1:-1):(Math.cos(r.a)>0?-1:1),c:{x:k.x,z:k.z},sd:0,go:true,t:0,join:Math.abs(e)}}}
   if(!k.tn&&route.turn&&route.turn.k==='u'&&Math.abs(st)>.6&&inLane&&!(k.calm>0))k.tn={u:1,sd:Math.sign(st),a0:r.a,t:0};
   const T=k.tn;if(T&&T.u){ // the guide wants you to turn around: slow right down and swing it within the road
-    T.t+=dt;k.cap=8.5;if(af<14)k.yaw+=T.sd*ym*1.3*dt;else toward(r.a,4);const left=Math.abs(angd(k.yaw,T.a0+Math.PI));if(left<.4||T.t>7||st*T.sd<-.5||Math.abs(st)<.2&&left>2.2){k.tn=null;k.cap=1e9;k.calm=.7;k.hold=0}return f}
+    T.t+=dt;k.cap=8.5;if(af<14)k.yaw+=T.sd*ym*1.3*dt;else lane(0,0);const left=Math.abs(angd(k.yaw,T.a0+Math.PI));if(left<.4||T.t>7||st*T.sd<-.5||Math.abs(st)<.2&&left>2.2){k.tn=null;k.cap=1e9;k.calm=.7;k.hold=0}return f}
   if(T){T.t+=dt;const X=T.ax==='x',vc=Math.sqrt(T.join?G0*r.hw*1.5/(1-Math.cos(Math.max(.2,T.join))):G0*(r.gravel?25:27))*(inp.drift?1.3:1),dv=[Math.sin(r.a),-Math.cos(r.a)];
     if(!T.go){const a=(T.c.x-k.x)*dv[0]+(T.c.z-k.z)*dv[1],Rc=vc*vc/G0,room=Math.max(4,a-Rc);T.ahead=a;k.cap=Math.sqrt(vc*vc+2*20*Math.max(0,room-4));if(a<Rc*.92+2+Math.max(0,af-vc)*.35)T.go=true;
       if(Math.abs(st)<.2||st*T.sd<0)T.off=(T.off||0)+dt;else T.off=0;if(T.off>.12&&!T.go){k.tn=null}}
     if(k.tn&&T.go){k.cap=vc;const hw1=hw(T.k),al=Math.max(0,(X?k.x-T.c.x:k.z-T.c.z)*T.s)+11+af*.34,u=(X?T.c.x:T.c.z)+T.s*al,ln=hw1*.46*T.s,tx=X?u:rx(T.k,u)-ln,tz=X?rz(T.k,u)+ln:u;
       toward(Math.atan2(tx-k.x,-(tz-k.z)),6,1.55);const ta=X?Math.atan2(T.s,-dwv(u,T.k)*T.s):Math.atan2(dwv(u,T.k+.5)*T.s,-T.s);
       if(Math.abs(angd(k.yaw,ta))<.14||T.t>5||st*T.sd<-.5){k.tn=null;k.calm=.7;k.hold=0}}
-    if(k.tn)return f}
+    if(k.tn){if(!T.go&&inLane)lane(0,0);return f}}
   k.cap=1e9;
   // 2. on the road: the wheel picks your place on it, and the edges push back unless you really mean to leave
   const free=k.hold>.95&&!(k.calm>0)||k.drift>.45;
-  if(inLane&&!free){const m=(k.calm>0?.25:1)*mix(.3,.1,cl(af/60)),th=angd(r.a,k.yaw),nxt=r.lat+th*af*(Math.abs(th)/(2*ym)+.14),lim=r.hw-1.6;let w=r.a+s2*m;
-    if(Math.abs(st)<.12)w=r.a+cl((r.hw*.48-r.lat)*.028,-.2,.2);else if(nxt*Math.sign(st)>lim)w=r.a+cl((lim*Math.sign(st)-r.lat)*.03,-.12,.12);
-    toward(w,5,1.15);if(Math.abs(r.e)<.3)k.settle=1;return f}
+  if(inLane&&!free){lane(st,s2);return f}
   // 3. free driving, in the fields or sliding: real grip, so a wide fast turn or a slow tight one
   k.yaw+=s2*ym*(1+.35*k.drift)*(f<0?-1:1)*dt;if(Math.abs(s2)>.5&&af>24)f-=(af-22)*.34*Math.abs(s2)*dt;
   // coming back to a road: straighten up on it
@@ -106,7 +108,7 @@ function stepCar(dt){
   const drifting=inp.drift&&Math.abs(st)>.25&&f>12;k.drift+=((drifting?1:0)-k.drift)*(1-Math.exp(-dt*(drifting?8:3.5)));
   // what is under the tyres: 0 road, 1 loose shoulder, 2 ditch and field
   const edge=Math.abs(r.d)-r.hw,bed=on?0:edge<2.4?1:2;k.rough=(k.rough||0)+((bed===2?1:bed?.45:r.gravel?.22:0)-(k.rough||0))*(1-Math.exp(-dt*7));
-  let vm=c.v*(boosting?1.32:1)*(bed===2?c.off*(boosting?.85:1):bed===1?mix(c.off,1,.55):r.gravel?mix(.86,.98,c.off):1);if(G.mode==='cam')vm*=.7;
+  let vm=c.v*(boosting?(on&&r.gravel?1.2:1.32):1)*(bed===2?c.off*(boosting?.85:1):bed===1?mix(c.off,1,.55):r.gravel?mix(.86,.98,c.off):1);if(G.mode==='cam')vm*=.7;
   // corner speed: set by the turn we are making, or by the guide's next turn unless you are on the boost
   let cap=k.tn?k.cap||1e9:1e9;if(on&&!boosting&&!k.tn&&G.mode==='drive'&&route.turn&&route.turn.k!=='u'&&route.at){const d=route.turn.d-Math.hypot(k.x-route.at.x,k.z-route.at.z);if(d>-4&&d<190)cap=Math.sqrt((r.gravel?420:640)+2*13*Math.max(0,d-28))}
   if(bed===2&&!k.inDitch){k.inDitch=1;if(f>16){const h=cl(f/60);f*=1-.13*h*(1.25-c.off);k.shake=Math.max(k.shake||0,.35+h*.5);k.bump=1;Snd.crash(.22+.3*h);if(G.on)hurt(.03*h*(1-c.arm))}}else if(bed===0)k.inDitch=0;
@@ -115,7 +117,7 @@ function stepCar(dt){
   else{k.braking=0;const a=f<vm?c.ac*(on?1:.6)*(boosting?1.9:1)*(1-Math.pow(cl(f/vm),2.2))+1:-(f-vm)*(on?.8:1.25);f+=a*dt;if(drifting)f-=f*.16*dt}
   f=steer(dt,c,k,r,st,f);
   const nfx=Math.sin(k.yaw),nfz=-Math.cos(k.yaw),wx=fx*f-fz*l,wz=fz*f+fx*l;f=wx*nfx+wz*nfz;l=wx*-nfz+wz*nfx;
-  const gr=c.grip*mix(1,.3,k.drift)*(on?(r.gravel?.62:1):.42);const l2=l*Math.exp(-gr*dt);f+=Math.abs(l-l2)*.35*Math.sign(f);l=l2;
+  const gr=c.grip*mix(1,.3,k.drift)*(on?(r.gravel?.68:1):.42)*(k.settle?1.8:1);const l2=l*Math.exp(-gr*dt);f+=Math.abs(l-l2)*.35*Math.sign(f);l=l2;
   k.vx=nfx*f-nfz*l;k.vz=nfz*f+nfx*l;
   // tornado inflow
   k.near=1e9;for(const s of storms){const t=s&&s.tor;if(!t||t.str<.05)continue;const dx=t.x-k.x,dz=t.z-k.z,D=Math.hypot(dx,dz),w=(t.o.f[0]+9)*mix(.45,1,t.str);k.near=Math.min(k.near,D-w);const rr=w*2.2+70;

@@ -9,7 +9,7 @@ srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,director
 JS='''(a)=>{const d=dryline,[day,cr,seed]=a;let q=seed;Math.random=()=>{q|=0;q=q+0x6D2B79F5|0;let t=Math.imul(q^q>>>15,1|q);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
  d.G.crew=cr;d.begin(day);const G=d.G,P=d.P0,ang=(a,b)=>{let x=(b-a)%(Math.PI*2);if(x>Math.PI)x-=Math.PI*2;if(x<-Math.PI)x+=Math.PI*2;return x};
  let off=0,n=0,out=0,was=false,turns=0,sum=0,until=0,dir=0,wait=0;
- for(let i=0;i<30*200&&G.mode==='drive';i++){const dt=1/30,t=i*dt;P.air=0;P.hp=1;n++;const on=!P.road||Math.abs(P.road.d)<P.road.hw+1||P.road.onAny;if(!on)off++;if(!on&&!was)out++;was=!on;sum+=P.sp;
+ for(let i=0;i<30*200&&G.mode==='drive';i++){const dt=1/30,t=i*dt;P.air=0;P.hp=1;for(const s of d.storms)if(s&&s.tor&&Math.hypot(s.tor.x-P.x,s.tor.z-P.z)<420)s.tor.str=0;n++;const on=!P.road||Math.abs(P.road.d)<P.road.hw+1||P.road.onAny;if(!on)off++;if(!on&&!was)out++;was=!on;sum+=P.sp;
   const T=d.route.turn;let want=0;const pts=d.route.pts;let p=null;for(const o of pts)if(Math.hypot(o[0]-P.x,o[1]-P.z)>12+P.sp*.5){p=o;break}
   if(p){const e=ang(P.yaw,Math.atan2(p[0]-P.x,-(p[1]-P.z)));if(Math.abs(e)>.16)want=Math.sign(e)}
   if(Math.random()<dt*.18){dir=Math.random()<.5?-1:1;until=t+.3}         // a twitch

@@ -10,7 +10,7 @@ let rig=null,cars=[];
 const crew=()=>geared(CREW[G.crew]);
 
 // ===== Sound, all synthesised =====
-const Snd=(()=>{let A,M,N,eng,o1,o2,lp,wind,windF,roar,rain,mg,sir,sirG,on=false,mt=0,beat=0;
+const Snd=(()=>{let A,M,N,eng,o1,o2,lp,wind,windF,roar,rain,mg,sir,sirG,hum0=null,on=false,mt=0,beat=0;
   const g=(v,to)=>{const n=A.createGain();n.gain.value=v;n.connect(to);return n};
   const loop=(type,f,q,to)=>{const s=A.createBufferSource();s.buffer=N;s.loop=true;const b=A.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;s.connect(b);const n=g(0,to);b.connect(n);s.start();return[n,b]};
   const init=()=>{if(A)return;try{A=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
@@ -32,6 +32,7 @@ const Snd=(()=>{let A,M,N,eng,o1,o2,lp,wind,windF,roar,rain,mg,sir,sirG,on=false
       set(wind.gain,drive?cl(sp/75)*.13:.03,.2);set(windF.frequency,380+sp*11);set(roar.gain,d.roar*1.5,.3);set(rain.gain,d.rain*.13,.3);set(mg.gain,G.mus?(drive?.34:.24):0,.3);
       set(sirG.gain,d.siren*.05,.6);set(sir.frequency,420+150*(.5+.5*Math.sin(now()*.75)),.1);music()},
     thunder(D){if(!on)return;const t=now()+cl(D/1600,0,2.2),v=cl(1-D/3600,.1,1);if(D<500)hit(t,.18,v*.6,'highpass',900);hit(t,2.6,v*.95,'lowpass',240,M,60)},
+    hum(f,v){if(!on||!(f||hum0))return;if(!hum0){const l=A.createBiquadFilter();l.type='lowpass';l.frequency.value=1500;hum0={g:g(0,M),o:[1,1.012,2.02].map(k=>{const o=A.createOscillator();o.type='sawtooth';o.connect(l);o.start();return[o,k]})};l.connect(hum0.g)}if(f)for(const[o,k]of hum0.o)set(o.frequency,f*k,.06);set(hum0.g.gain,v,.1)}, // drone propellers
     shut(){if(!on)return;const t=now();hit(t,.05,.6,'highpass',2500);hit(t+.09,.06,.5,'highpass',1800)},
     win(n){if(!on)return;const t=now()+.12;[0,4,7,12,16].slice(0,n).forEach((k,i)=>note(523*Math.pow(2,k/12),t+i*.085,.32,.2))},
     bad(){if(!on)return;note(200,now(),.3,.2,'square',M,110)},crash(v=1){if(!on)return;hit(now(),.35,.8*v,'lowpass',900,M,120);note(90,now(),.2,.5*v,'square',M,40)},

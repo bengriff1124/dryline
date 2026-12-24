@@ -247,6 +247,7 @@ woodM=pbr({})};
       $('bGear').addEventListener('pointerdown',e=>{e.preventDefault();toggle()});$('bGear').addEventListener('click',e=>{if(e.detail===0)toggle()});
       $('fTray').addEventListener('click',e=>{const b=e.target.closest('.fi');if(b)use(b.dataset.id)});
       $('fieldShop').addEventListener('click',e=>{const b=e.target.closest('.item');if(!b)return;e.stopPropagation();if(b.disabled||!buyIt(b.dataset.f))return;Snd.win(4);const y=$('shop').scrollTop;goShop();$('shop').scrollTop=y});
+      document.querySelector('#pause .keys').textContent+=' G opens your gear.';
       SALES['air:in']=170;SALES['air:up']=90;setTimeout(()=>{if(window.dryline)Object.assign(window.dryline,{Field,Drone})},0)},
     begin(){build();reset();dressSites();setPods();balM.visible=false},
     step(d){F.hintT-=d;F.pathT-=d;for(const k in F.cd)F.cd[k]=Math.max(0,F.cd[k]-d);if(F.last&&(F.last.t-=d)<0)F.last=null;stepPods(d);stepBal(d);stepSites(d);stepOwl(d)},

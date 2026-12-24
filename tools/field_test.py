@@ -19,7 +19,7 @@ with sync_playwright() as p:
     c=b.new_context(viewport={'width':300,'height':500},device_scale_factor=.4,has_touch=True);pg=c.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)[:400]+(e.stack or '')[:300]))
     pg.route('**/three.min.js',lambda r:r.fulfill(path=ROOT+'/tools/three.min.js',content_type='application/javascript'));pg.route('**fonts.g*/**',lambda r:r.abort())
     pg.add_init_script("window.dryStop=true;{let a=%d;Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}"%SEED)
-    def load(): pg.goto(f'http://127.0.0.1:{srv.server_port}/index.html');pg.wait_for_function('window.dryline&&dryline.Field');pg.evaluate('dryline.setTier(0)');pg.evaluate(SETUP)
+    def load(): pg.goto(f'http://127.0.0.1:{srv.server_port}/index.html');pg.wait_for_function('window.dryline&&dryline.Field',polling=200,timeout=120000);pg.evaluate('dryline.setTier(0)');pg.evaluate(SETUP)
     load();E=pg.evaluate
     # ----- wind
     w=E('''()=>{const d=dryline,F=d.Field,out=[];for(let ty=0;ty<5;ty++){const s=T_.scene(ty,900),t=s.tor,R=F.coreAt(t),sp=[];let ccw=1,inn=1,up=0,nan=0;
@@ -63,5 +63,19 @@ with sync_playwright() as p:
     pg.evaluate("localStorage.setItem('dryline.v1',JSON.stringify({hype:5000,best:{0:{h:3000,s:1}},crew:2,career:{v:1,cash:300,hype:9000,earned:900,show:4,gear:{cam:1},hires:0,fav:0,last:null,tier:1}}))");load()
     r=E('()=>{const d=dryline;d.goHub();d.goShop();const n=document.querySelectorAll("#fieldShop [data-f]").length;d.begin(0);T_.run(2);const g=document.getElementById("bGear").hidden;return{n,g,own:d.Field.data().own,crew:d.G.crew}}');say(r['n']==9 and r['g'] and r['own']=={},'an old save opens, with nothing owned and no Gear button',r)
     pg.evaluate("localStorage.setItem('dryline.v1',JSON.stringify({field:{own:null}}))");load();say(E('()=>{dryline.begin(0);T_.run(1);return!document.getElementById("bGear").hidden}'),'a damaged field save still works')
+    # ----- the same by touch and by keyboard, with real taps and keys
+    for W,HH in((320,568),(390,844),(844,390),(1280,720)):
+        c=b.new_context(viewport={'width':W,'height':HH},device_scale_factor=.25,has_touch=True);pg=c.new_page();pg.on('pageerror',lambda e:errs.append(str(e)[:400]+(e.stack or '')[:300]))
+        pg.route('**/three.min.js',lambda r:r.fulfill(path=ROOT+'/tools/three.min.js',content_type='application/javascript'));pg.route('**fonts.g*/**',lambda r:r.abort());pg.add_init_script('window.dryStop=true');load();E=pg.evaluate
+        go=lambda n=6:E(f'()=>T_.run({n*.04})');mode=lambda:E('dryline.G.mode');T=lambda q:(pg.locator(q).tap(force=True,timeout=60000),go())
+        E('()=>{T_.scene(1,800);T_.run(.4)}');log=[]
+        hit=E('''()=>{const r=q=>{const e=document.querySelector(q);if(!e)return null;const b=e.getBoundingClientRect();return b.width?[b.left,b.top,b.right,b.bottom]:null},B=['#bGear','#spd','#rig','#pad','#bVid','#bCam','#bDrift','#bGo','.head'].map(q=>[q,r(q)]).filter(x=>x[1]),g=B[0][1],o=[];for(const[q,b]of B.slice(1))if(g[0]<b[2]-1&&b[0]<g[2]-1&&g[1]<b[3]-1&&b[1]<g[3]-1)o.push(q);return o}''')
+        T('#bGear');T('#fTray [data-id=sparrow]');log.append(mode());T('#pfJ');log.append(mode());go(60)
+        out=E('''()=>{const W=innerWidth,H=innerHeight,q=['.fTop','#fPause','#fSay','#fHome','#fLock','#fVid','#fCam','#st_l','#st_r'].map(k=>[k,document.querySelector(k).getBoundingClientRect()]).filter(x=>x[1].width),o=[];q.forEach(([k,a],i)=>{if(a.left<0||a.top<0||a.right>W||a.bottom>H)o.push(k+' off screen');if(k[0]==='#'&&k!=='#fSay'&&Math.min(a.width,a.height)<44)o.push(k+' small');q.slice(i+1).forEach(([n,b])=>{if(a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1)o.push(k+' on '+n)})});return o}''')
+        x=pg.locator('#st_r').bounding_box();E('''([x,y])=>{const e=document.getElementById('st_r'),f=(t,Y)=>e.dispatchEvent(new PointerEvent(t,{pointerId:7,clientX:x,clientY:Y,bubbles:true}));f('pointerdown',y);f('pointermove',y-60)}''',[x['x']+x['width']/2,x['y']+x['height']/2]);z=E('dryline.Drone.d.away');go(60);far=E('dryline.Drone.d.away')-z;E('''()=>document.getElementById('st_r').dispatchEvent(new PointerEvent('pointerup',{pointerId:7,bubbles:true}))''')
+        T('#fPause');log.append(mode());T('#bRes');log.append(mode());T('#fCam');log.append(mode());E('()=>{const d=dryline;d.K.air=-1e9;d.step(.016);d.step(.016)}');log.append(mode());shots=E('dryline.G.shots.length')
+        pg.keyboard.press('h');go();E("()=>{T_.run(40,()=>dryline.Drone.on)}");log.append(mode());pg.keyboard.press('g');go(200);E('dryline.Field.F.cd.sparrow=0');pg.keyboard.press('g') if not E('dryline.Field.F.open') else None;pg.keyboard.press('g');go(3);log.append(mode())
+        pg.keyboard.press('p');go(1);pg.locator('#bQuit').tap(force=True);go(2);log.append(mode())
+        say(log==['field','fly','pause','fly','air','fly','drive','fly','crew'] and far>25 and shots==1 and not out and not hit,f'touch and keys at {W}x{HH}',[log,round(far),shots,out,hit]);c.close()
     say(not errs,'no script errors',errs[:3]);b.close()
 print('\n%s'%('All checks passed' if not bad else 'FAILED: '+', '.join(bad)));sys.exit(bool(bad))

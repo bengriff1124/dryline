@@ -20,7 +20,7 @@ with sync_playwright() as p:
         c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=dpr,has_touch=True);pg=c.new_page();pg.on('pageerror',lambda e:print('PAGE ERROR',str(e)[:500]))
         pg.route('**/three.min.js',lambda r:r.fulfill(path=ROOT+'/tools/three.min.js',content_type='application/javascript'));pg.route('**fonts.g*/**',lambda r:r.abort());pg.add_init_script('window.dryStop=true');pg.goto(f'http://127.0.0.1:{srv.server_port}/index.html');return pg
     pg=page(300,500,.4);pg.evaluate('dryline.setTier(0)')
-    pg.wait_for_function('window.dryline&&dryline.Field')
+    pg.wait_for_function('window.dryline&&dryline.Field',polling=200,timeout=120000)
     for n,a in (('weak',[1800,1,.45]),('average',[5000,2,1]),('strong',[11000,4,1.6])):
         q=[pg.evaluate(SIM,a+[u]) for u in(0,1)];k=[int(re.search(r'after show (\d+)',l[-1]).group(1)) if 'after show' in l[-1] else 99 for l in q];print('--',n);print('\n'.join(q[1]));print(f'career length: {k[0]} shows without field gear, {k[1]} with it ({(k[1]/k[0]-1)*100:+.0f}%)')
     pg=page(412,820,1.5);T=lambda s:pg.evaluate(f"document.querySelector('{s}').click()");m=lambda:pg.evaluate('dryline.G.mode');R=lambda:pg.evaluate('dryline.step(.016);dryline.render()')

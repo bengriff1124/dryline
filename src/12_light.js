@@ -37,7 +37,7 @@ const Shade=(()=>{
     const m=l.shadow.map=new T.WebGLRenderTarget(size[0],size[1],{minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthTexture:d});
     l.shadow.autoUpdate=false;return{l,w,hy,back,size,map:m,depth:d,x:1e9,z:1e9,stale:true}};
   const near=mk(34,8,180,[2048,1024]),far=mk(430,44,1000,[2048,1024]);
-  U.uShT.value=near.depth;U.uShF.value=far.depth;U.uShD.value=near.map.texture;U.uShM.value=near.l.shadow.matrix;U.uShG.value=far.l.shadow.matrix;
+  U.uShD.value=near.map.texture;U.uShM.value=near.l.shadow.matrix;U.uShG.value=far.l.shadow.matrix;
   // aim one map at a point on the ground, snapped to its own pixels so that edges do not crawl
   const aim=(m,x,z)=>{const s=U.uSun.value,h=m.w*s.y+m.hy,cm=m.l.shadow.camera;Z.copy(s);X.set(Z.z,0,-Z.x).normalize();Y.crossVectors(Z,X);
     c.set(x,hgt(x,z),z);const tx=2*m.w/m.size[0],ty=2*h/m.size[1],a=Math.round(c.dot(X)/tx)*tx,b=Math.round(c.dot(Y)/ty)*ty,e=c.dot(Z);
@@ -53,6 +53,7 @@ const Shade=(()=>{
     draw.call(R.shadowMap,[m.l],sc,cm);for(let i=0;i<keep.length;i+=2)keep[i].count=keep[i+1]};
   R.shadowMap.render=(l,sc,cm)=>{if(!want||sc!==scene)return;want=false;fill(near,sc,cm);fill(far,sc,cm)};
   return{near,far,update(){
+    U.uShT.value=near.depth;U.uShF.value=far.depth; // from the first real shadow pass on
     U.uShN.value=[3,5,8][Q.tier];const k=U.uCar.value;
     aim(near,k.x+k.z*22,k.y+k.w*22);
     const fx=k.x+k.z*250,fz=k.y+k.w*250;if(far.stale||Math.hypot(fx-far.x,fz-far.z)>70)aim(far,fx,fz);

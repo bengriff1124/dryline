@@ -10,14 +10,14 @@ srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,director
 BOT='''(a)=>{const d=dryline,[day,cr]=a;d.G.crew=cr;d.begin(day);const G=d.G,P=d.P0;let cool=0,bad=0,off=0,n=0,maxs=0;
  const ang=(a,b)=>{let x=(b-a)%(Math.PI*2);if(x>Math.PI)x-=Math.PI*2;if(x<-Math.PI)x+=Math.PI*2;return x};
  for(let i=0;i<60000&&G.mode!=='end';i++){const dt=1/30;
-  if(G.mode==='drive'){n++;cool-=dt;if(P.road&&!P.road.onAny)off++;maxs=Math.max(maxs,P.sp);d.inp.l=d.inp.r=d.inp.drift=0;d.inp.boost=P.b>.5?1:P.b<.1?0:d.inp.boost;
+  if(G.mode==='drive'){n++;cool-=dt;if(P.road&&!P.road.onAny)off++;maxs=Math.max(maxs,P.sp);d.inp.l=d.inp.r=d.inp.drift=0;d.inp.boost=d.route.turn&&d.route.turn.d<260?0:P.b>.5?1:P.b<.1?0:d.inp.boost;
     let t=null;for(const p of d.route.pts){if(Math.hypot(p[0]-P.x,p[1]-P.z)>18+P.sp*.45){t=p;break}}
     if(t){const e=ang(P.yaw,Math.atan2(t[0]-P.x,-(t[1]-P.z)));if(Math.abs(e)>.13){d.inp[e>0?'r':'l']=1;if(Math.abs(e)>.7)d.inp.drift=1}}
     let go=false;for(const s of d.storms){if(!s)continue;const q=s.tor,D=Math.hypot((q||s).x-P.x,(q||s).z-P.z);if(q&&q.d>=1&&D<600&&q.str>.3||s.st==='rot'&&D<500)go=true}
-    if(go&&cool<0&&P.air<=0){d.openCam();cool=14}}
-  else if(G.mode==='cam'){for(let k=0;k<20;k++)d.step(dt);d.snap();for(let k=0;k<30;k++)d.step(dt);d.endAir(true)}
+    if(go&&cool<0&&P.air<=0&&!d.Media.rec){if(d.Media.clip<=0&&d.Media.photo>0){d.rollClip();if(d.Media.rec)d.Media.rec.frames.push(document.createElement('canvas'))}else if(d.Media.photo<=0){d.openCam();cool=4}}}
+  else if(G.mode==='air')d.endAir(true);else if(G.mode==='cam'){for(let k=0;k<20;k++)d.step(dt);d.snap();for(let k=0;k<30;k++)d.step(dt);d.endAir(true)}
   d.step(dt);if(!isFinite(P.x+P.z+P.yaw+P.sp)){bad=1;break}}
- return {day,cr,hype:G.hype,shots:G.shots.length,bad,off:(off/n).toFixed(2),mph:Math.round(maxs*2.237),mode:G.mode}}'''
+ return {day,cr,hype:G.hype,shots:G.shots.map(s=>(s.f||s.wasClip?'clip ':'')+s.t+' '+s.pts).join(', '),bad,off:(off/n).toFixed(2),mph:Math.round(maxs*2.237),mode:G.mode}}'''
 def page(b,w,h,dpr):
     c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=dpr,has_touch=True);pg=c.new_page()
     pg.on('console',lambda m:print('  console',m.type,m.text[:1200]) if m.type in('error','warning') and not any(q in m.text for q in('GPU stall','ERR_FAILED','deprecated with r150')) else None)

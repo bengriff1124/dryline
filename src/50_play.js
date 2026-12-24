@@ -64,7 +64,7 @@ function deliver(o){
   hype(o.pts);Snd.win(o.n);if(o.n)P0.b=Math.min(1,P0.b+.1+o.n*.06);
   if(o.n){const s={c:o.still,n:o.n,pts:o.pts,t:o.title};if(o.clip){s.c=document.createElement('canvas');s.c.width=288;s.c.height=180;s.f=o.clip;const old=G.shots.filter(q=>q.f);if(old.length>3){old[0].c.getContext('2d').drawImage(old[0].f[old[0].f.length>>1],0,0);old[0].f=null;old[0].wasClip=1}}G.shots.push(s)}
   K.clip=o.clip||null;$('air').classList.toggle('clip',!!o.clip);if(o.clip)playClip($('ph'),o.clip);
-  $('phS').innerHTML=stars(o.n);$('phH').textContent='+'+o.pts.toLocaleString('en-US')+' hype';$('phT').innerHTML=chipRow(o.tags)||'<li class="dull">Nothing in the frame</li>';$('phF').innerHTML=DOT;$('phL').textContent=o.line;
+  $('phS').innerHTML=stars(o.n);$('phH').textContent='+'+o.pts.toLocaleString('en-US')+' hype';$('phT').innerHTML=chipRow(o.tags)||'<li class="sign dull">Nothing in the frame</li>';$('phF').innerHTML=DOT;$('phL').textContent=o.line;
   $('air').classList.add('on');G.mode='air';K.air=performance.now();K.airFor=o.clip?6200:o.tags.length>4?4800:3800}
 const playClip=(c,f)=>c.getContext('2d').drawImage(f[Math.floor(performance.now()/150)%f.length],0,0,c.width,c.height);
 function endAir(now){if(G.mode!=='air'||now!==true&&performance.now()-K.air<450)return;$('air').classList.remove('on');G.mode='cam';closeCam();msg.t=0}
@@ -86,7 +86,7 @@ const NAV={s:'M24 44V10M11 22 24 8l13 14',l:'M36 44V25q0-9-9-9H11M21 4 9 16l12 1
 const H0={}; // what the HUD shows now, so that the page is touched only when something changes
 const hset=(k,v,f)=>{if(H0[k]!==v){H0[k]=v;f(v)}};
 function hud(dt){
-  hset('mph',Math.round(Math.abs(P0.sp)*2.237),v=>$('spdN').textContent=v);
+  hset('mph',Math.round(Math.abs(P0.sp)*2.237),v=>{const n=$('spdN');n.textContent=v;n.classList.toggle('three',v>99)});
   const B=$('bBoost');hset('b',Math.round(P0.b*48)/48,v=>B.style.setProperty('--b',v));hset('bs',P0.boosting?'burn':P0.b>.985?'full':P0.b<.1?'dry':'',v=>{for(const c of['burn','full','dry'])B.classList.toggle(c,c===v)});
   hset('vig',P0.boosting&&!calm?.7:0,v=>$('vig').style.opacity=v);
   hudT-=dt;if(hudT<0){hudT=.12;

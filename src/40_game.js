@@ -83,6 +83,8 @@ function steer(dt,c,k,r,st,f){ // returns the new forward speed
     T.t+=dt;k.cap=8.5;if(af<14)k.yaw+=T.sd*ym*1.3*dt;else lane(0,0);const left=Math.abs(angd(k.yaw,T.a0+Math.PI));if(left<.4||T.t>7||st*T.sd<-.5||Math.abs(st)<.2&&left>2.2){k.tn=null;k.cap=1e9;k.calm=.7;k.hold=0}return f}
   if(T){T.t+=dt;const X=T.ax==='x',vc=Math.sqrt(T.join?G0*r.hw*1.5/(1-Math.cos(Math.max(.2,T.join))):G0*(r.gravel?25:27))*(inp.drift?1.3:1),dv=[Math.sin(r.a),-Math.cos(r.a)];
     if(!T.go){const a=(T.c.x-k.x)*dv[0]+(T.c.z-k.z)*dv[1],Rc=vc*vc/G0,room=Math.max(4,a-Rc);T.ahead=a;k.cap=Math.sqrt(vc*vc+2*20*Math.max(0,room-4));if(a<Rc*.92+2+Math.max(0,af-vc)*.35)T.go=true;
+      // far too fast and already there: carry on straight rather than fly into the field
+      if(T.go&&a<Rc*.55&&af>vc*1.75){k.tn=null;k.cap=1e9;k.calm=.9;k.hold=0;if(inLane)lane(0,0);return f}
       if(Math.abs(st)<.2||st*T.sd<0)T.off=(T.off||0)+dt;else T.off=0;if(T.off>.12&&!T.go){k.tn=null}}
     if(k.tn&&T.go){k.cap=vc;const hw1=hw(T.k),al=Math.max(0,(X?k.x-T.c.x:k.z-T.c.z)*T.s)+11+af*.34,u=(X?T.c.x:T.c.z)+T.s*al,ln=hw1*.46*T.s,tx=X?u:rx(T.k,u)-ln,tz=X?rz(T.k,u)+ln:u;
       toward(Math.atan2(tx-k.x,-(tz-k.z)),6,1.55);const ta=X?Math.atan2(T.s,-dwv(u,T.k)*T.s):Math.atan2(dwv(u,T.k+.5)*T.s,-T.s);
@@ -112,8 +114,9 @@ function stepCar(dt){
   // corner speed: set by the turn we are making, or by the guide's next turn unless you are on the boost
   let cap=k.tn?k.cap||1e9:1e9;if(on&&!boosting&&!k.tn&&G.mode==='drive'&&route.turn&&route.turn.k!=='u'&&route.at){const d=route.turn.d-Math.hypot(k.x-route.at.x,k.z-route.at.z);if(d>-4&&d<190)cap=Math.sqrt((r.gravel?420:640)+2*13*Math.max(0,d-28))}
   if(bed===2&&!k.inDitch){k.inDitch=1;if(f>16){const h=cl(f/60);f*=1-.13*h*(1.25-c.off);k.shake=Math.max(k.shake||0,.35+h*.5);k.bump=1;Snd.crash(.22+.3*h);if(G.on)hurt(.03*h*(1-c.arm))}}else if(bed===0)k.inDitch=0;
-  if(inp.drift&&!drifting){f-=(f>0?(on?30:15):9)*dt;if(f<-9)f=-9}
-  else if(f>cap){f=Math.max(cap,f-Math.min(on?(k.tn?36:26):16,6+(f-cap)*5)*dt);k.braking=1}
+  // Space or Drift with the wheel straight is the brake, then reverse; with the wheel turned it only ever slides
+  if(inp.drift&&!drifting&&(Math.abs(st)<.25||f>12)){f-=(f>0?(on?30:15):9)*dt;if(f<-9)f=-9}
+  else if(f>cap){f=Math.max(cap,f-Math.min(on?(k.tn?42:26):16,6+(f-cap)*5)*dt);k.braking=1}
   else{k.braking=0;const a=f<vm?c.ac*(on?1:.6)*(boosting?1.9:1)*(1-Math.pow(cl(f/vm),2.2))+1:-(f-vm)*(on?.8:1.25);f+=a*dt;if(drifting)f-=f*.16*dt}
   f=steer(dt,c,k,r,st,f);
   const nfx=Math.sin(k.yaw),nfz=-Math.cos(k.yaw),wx=fx*f-fz*l,wz=fz*f+fx*l;f=wx*nfx+wz*nfz;l=wx*-nfz+wz*nfx;
@@ -163,15 +166,16 @@ function stepTraffic(dt){
 let route={pts:[],turn:null,d:0};
 function chooseTarget(){const s=storms[G.target];if(G.userTarget&&s&&s.st!=='die'&&s.cy===G.tcy)return;G.userTarget=false;let b=null;for(const o of storms){if(!o)continue;const D=Math.hypot(o.x-P0.x,o.z-P0.z);const v=D+(o.st==='tor'?(o.dur-o.t<14?1500:0):o.st==='rot'?700:o.st==='die'?6000:1500)-(o.k===G.target?300:0);if(!b||v<b.v)b={v,o}}if(b)G.target=b.o.k}
 function plan(){
+  if(P0.tn&&!P0.tn.join&&route.pts.length)return; // keep the arrows steady while turning
   chooseTarget();const s=storms[G.target];route.pts=[];route.turn=null;route.at={x:P0.x,z:P0.z};if(!s)return;
   const c=s.tor||s,D=Math.hypot(c.x-P0.x,c.z-P0.z);route.d=D;const eta=cl(D/48,0,40)*8.5,tx=c.x+SV.x*eta,tz=c.z+SV.z*eta;
   const R0=P0.road||roadAt(P0.x,P0.z,P0.yaw),gi=Math.round((tz-wv(tx,Math.round(tz/S)))/S),gj=Math.round((tx-wv(tz,Math.round(tx/S)+.5))/S);
   if(D<330)return;
   const legs=[];if(R0.ax==='x'){const i=R0.k,dir=Math.sin(R0.a)>0?1:-1,to=cross(i,gj).x;
-      if(gi===i)legs.push(['x',i,P0.x,to]);else if((to-P0.x)*dir>14)legs.push(['x',i,P0.x,to],['z',gj,cross(i,gj).z,cross(gi,gj).z]);
+      if(gi===i)legs.push(['x',i,P0.x,to]);else if((to-P0.x)*dir>4)legs.push(['x',i,P0.x,to],['z',gj,cross(i,gj).z,cross(gi,gj).z]);
       else{let j=dir>0?Math.floor(P0.x/S):Math.ceil(P0.x/S);while((cross(i,j).x-P0.x)*dir<24)j+=dir;legs.push(['x',i,P0.x,cross(i,j).x],['z',j,cross(i,j).z,cross(gi,j).z],['x',gi,cross(gi,j).x,cross(gi,gj).x])}}
   else{const j=R0.k,dir=Math.cos(R0.a)>0?-1:1,to=cross(gi,j).z;
-      if(gj===j)legs.push(['z',j,P0.z,to]);else if((to-P0.z)*dir>14)legs.push(['z',j,P0.z,to],['x',gi,cross(gi,j).x,cross(gi,gj).x]);
+      if(gj===j)legs.push(['z',j,P0.z,to]);else if((to-P0.z)*dir>4)legs.push(['z',j,P0.z,to],['x',gi,cross(gi,j).x,cross(gi,gj).x]);
       else{let i=dir>0?Math.floor(P0.z/S):Math.ceil(P0.z/S);while((cross(i,j).z-P0.z)*dir<24)i+=dir;legs.push(['z',j,P0.z,cross(i,j).z],['x',i,cross(i,j).x,cross(i,gj).x],['z',gj,cross(i,gj).z,cross(gi,gj).z])}}
   const dv=l=>{const s=Math.sign(l[3]-l[2])||1;return l[0]==='x'?[s,0]:[0,s]};
   const fw=[Math.sin(P0.yaw),-Math.cos(P0.yaw)],d0=dv(legs[0]);if(Math.abs(legs[0][3]-legs[0][2])>30&&d0[0]*fw[0]+d0[1]*fw[1]<-.35)route.turn={k:'u',d:0};

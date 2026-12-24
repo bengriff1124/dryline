@@ -7,7 +7,7 @@ vec3 skyGrad(vec3 d){
  vec3 c=mix(mix(hz(d),uMid,a),uTop,b*b*1.18);
  float s=max(dot(d,uSun),0.),lo=exp(-y*1.6);
  c+=uGlow*(.16*pow(s,5.)+.34*pow(s,30.))*lo*mix(1.,.16,uNight);
- return mix(c,mix(uCd*1.7,hz(d)*.9,exp(-y*8.)),uWet*.9);} // inside the rain the sky closes in
+ return mix(c,mix(mix(uCd,vec3(dot(uCd,vec3(.33))),.55)*2.1,hz(d)*.9,exp(-y*8.)),uWet*.9);} // inside the rain the sky closes in
 // how much air lies in front of something at distance D in direction d: thinner the higher it is
 float airA(float D,float dy){float h=max(D*dy,0.)/520.;float k=h<.02?1.:(1.-exp(-h))/h;return fogA(D*mix(k,1.,uWet*.7))*.92;}
 `;

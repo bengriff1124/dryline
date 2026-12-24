@@ -63,17 +63,16 @@ float shape(vec3 p){
  float hv=smoothstep(430.,700.,p.y+max(r0-560.,0.)*.5)*(1.-.75*smoothstep(1130.,1230.,p.y));
  d-=hv*((b1-.66)*230.*(1.-.45*flank)+(b2-.66)*120.+(b3-.62)*46.);
  // anvil: spreads downwind, thins to a feathered edge
- {float a=dot(p.xz,SHEAR)-260.,b=dot(p.xz,vec2(.6,.8));float fib=texture(uN3,vec3(a/4200.,.3,b/1300.)).g-.5,fb2=texture(uN3,vec3(a/5200.,.6,b/520.)).g-.5;
-  float e=length(vec2(a/(a>0.?2350.:1120.),b/1480.))+fib*.3+fb2*.14;
+ {float a=dot(p.xz,SHEAR)-260.,b=dot(p.xz,vec2(.6,.8));float fib=texture(uN3,vec3(a/4200.,.3,b/2300.)).g-.5,fb2=texture(uN3,vec3(a/5200.,.6,b/520.)).g-.5;
+  float e=length(vec2(a/(a>0.?2350.:1120.),b/1480.))+fib*.17+fb2*.06;
   float half_=mix(122.,38.,smoothstep(.1,1.,e)),mid=mix(1155.,1215.,smoothstep(.0,1.,e));
   float s=smax(abs(p.y-mid)-half_,(e-1.)*900.,60.);d=smin(d,s,150.);}
- // wall cloud hanging below the base, its tail reaching toward the rain, and two long inflow bands
+ // wall cloud hanging below the base, its tail reaching toward the rain, and a long inflow band
  {float a=an0*2.+r0*.01;float wr=mix(120.,232.,smoothstep(262.,345.,p.y))+(texture(uN3,p/520.).g-.5)*110.;
   float w=smax(r0-wr,268.+(texture(uN3,p/390.+.5).g-.5)*70.-p.y,34.);d=smin(d,smax(w,p.y-420.,30.),58.);
   vec3 t=p+(texture(uN3,p/600.+.13).g-.5)*vec3(0.,60.,90.);d=smin(d,cap(t,vec3(170.,306.,-60.),vec3(560.,344.,-190.),50.,16.),46.);
   vec3 i1=p+vec3(0.,(texture(uN3,p/900.+.6).g-.5)*70.,0.);float cu=p.x*p.x/5200.;
-  i1.y=(i1.y-452.)*2.1+452.;d=smin(d,cap(vec3(i1.x,i1.y,i1.z-cu*.36),vec3(150.,452.,200.),vec3(1500.,452.,560.),96.,22.)*.6,90.);
-  vec3 i2=p;i2.y=(i2.y-415.)*2.2+415.+(texture(uN3,p/800.+.2).g-.5)*60.;d=smin(d,cap(vec3(i2.x,i2.y,i2.z+cu*.2),vec3(120.,415.,260.),vec3(1050.,415.,1080.),92.,20.)*.6,90.);}
+  i1.y=(i1.y-452.)*2.1+452.;d=smin(d,cap(vec3(i1.x,i1.y,i1.z-cu*.36),vec3(150.,452.,200.),vec3(1500.,452.,560.),96.,22.)*.6,90.);}
  return d;}
 void main(){o0=vec4(clamp((shape(frV(vec3(vU,uZ3)))+128.)/640.,0.,1.),0.,0.,1.);}`,{uN3:{value:N3.texture}});
   // V1: light, marched through V0
@@ -117,9 +116,9 @@ float bump(vec3 p,float near){
  if(ea>.01){ // anvil: combed ice on top, hanging pouches underneath
   float a=dot(p.xz,SHEAR),b=dot(p.xz,vec2(.6,.8));
   float un=1.-smoothstep(1130.,1190.,p.y),ed=smoothstep(.55,1.,length(vec2((a-260.)/(a>260.?2350.:1120.),b/1480.)));
-  vec4 n=texture(uN3,vec3(a/2600.-uT*.004,p.y/700.,b/560.)+Id);
+  vec4 n=texture(uN3,vec3(a/3300.-uT*.003,p.y/900.,b/860.)+Id);
   float m=texture(uN3,vec3(p.x/640.,p.y/1500.+Id,p.z/640.)).b,patchy=smoothstep(.4,.6,n.a);
-  o+=ea*mix((n.g-.5)*mix(45.,150.,ed),(m-.62)*95.*(.35+.65*patchy)*(1.-.6*ed)+(n.g-.5)*mix(25.,110.,ed),un);}
+  o+=ea*mix((n.g-.5)*mix(40.,74.,ed),(m-.62)*95.*(.35+.65*patchy)*(1.-.6*ed)+(n.g-.5)*mix(25.,64.,ed),un);}
  return o;}
 // distance to the condensation funnel; rel is the offset from its centre line, r its radius there
 float funnel(vec3 p,out vec2 rel,out float r,out float hh){
@@ -194,7 +193,7 @@ void main(){
     if(d<am*1.5){
      vec2 e=rel/max(r,3.);float sp=hh*5.-uT*X.y;
      float k=texture(uN3,vec3(rot(sp)*e*.3,hh*.8-uT*.03)+Id).g*.65+texture(uN3,vec3(rot(sp*1.35+1.)*e*.62,hh*2.3-uT*.06)+Id).g*.35;
-     if(t<900.)k+=(texture(uN3,vec3(rot(sp*1.2)*e*1.7,hh*7.-uT*.12)+Id).r-.62)*.34*(1.-t/900.);
+     if(t<900.)k+=(texture(uN3,vec3(rot(sp*1.2)*e*1.7,hh*7.-uT*.12)+Id).r-.62)*.16*(1.-t/900.);
      float s=d-(k-.5)*am*2.4;
      ds=min(ds,max(s*(.5+.3*J),ft*(.7+.6*J)));
      if(s<0.){
@@ -229,7 +228,7 @@ void main(){
      // shafts of rain: broad ones and thin ones, drawn out along the fall
      float st=texture(uN3,vec3(g/760.,p.y/5200.+uT*.03)+Id).a*.62+texture(uN3,vec3(g/170.,p.y/3000.+uT*.1)).g*.38;
      float x=smoothstep(170.,-260.,gl+(st-.5)*560.),ro_=x*x*.013*(.25+1.5*st)*Sg.w*smoothstep(400.,330.,p.y)*smoothstep(.35,.8,Sg.x);
-     vec3 rl=mix(uCd*(.5+.6*st),sky,.12)+uCt*.075*v.g*(.4+1.1*st)+bow*uCt*.2*v.g*day;
+     vec3 rl=mix(uCd*(.5+.6*st),sky,.12)+uCt*.075*v.g*(.4+1.1*st)+bow*uCt*.11*v.g*day;
      L+=ro_*rl;rh+=ro_;}
     else ds=min(ds,(gl-150.)*sh+8.);}
    // --- add up

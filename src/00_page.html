@@ -444,13 +444,15 @@ body:has(#rec.on) #bCam,body:has(#rec.on) #bVid{visibility:hidden}
 #air{padding:24px}.pol{width:min(1020px,100%)}.pol .ln b{font-size:38px}.pol .stars svg{width:38px;height:38px}.pol li{font-size:17px}.pol .say{font-size:19px}
 .cbar{padding:30px 26px 26px}.lens{height:96px}
 #bigBox{width:min(74vh,44vw)}#radar{gap:44px}#radar h2{display:block;position:absolute;left:36px;top:24px;font-size:28px}
-#pause{flex-flow:column;gap:18px}#pause .keys{flex-basis:auto;font-size:16px;max-width:52ch}#pause #mapCred{font-size:14px;padding:0;margin:-8px 0 0;opacity:.85}#mapCred a{color:inherit}
+#pause{flex-flow:column;gap:18px}#pause .keys{flex-basis:auto;font-size:16px;max-width:52ch}
 #end.on{grid-template-columns:minmax(0,1fr) 440px;gap:16px 40px;padding-right:max(48px,calc(50% - 620px))}#end h2{font-size:36px}#end .tot{font-size:52px}#reel figure{flex-basis:min(560px,86%)}#reel{padding-left:max(18px,calc(50% - 280px));padding-right:max(18px,calc(50% - 280px))}#reel .cap{font-size:19px}}
 @media (hover:hover) and (pointer:fine){kbd{display:grid}
 /* with arrow keys to steer, the pad is a small readout and mouse target */
 #pad{width:calc(132px*var(--k));height:calc(69px*var(--k))}#pad i{width:calc(48px*var(--k));height:calc(48px*var(--k));margin:calc(-24px*var(--k))}#pad>svg{display:none}#pad .kl{left:calc(12px*var(--k));top:50%;margin-top:-11px}#pad .kr{right:calc(12px*var(--k));top:50%;margin-top:-11px}
 #bRadar kbd{left:5px;bottom:5px}#bPause kbd{right:-5px;bottom:-7px}.rb>kbd{bottom:calc(3px*var(--k));left:50%;transform:translateX(-50%)}#bCam>kbd{bottom:calc(6px*var(--k))}
 .go:hover,.alt:hover,.day:not([disabled]):hover,#cells button:hover{filter:brightness(1.06)}.rb:hover,#bPause:hover{filter:brightness(1.18) drop-shadow(0 6px 7px #0008)}}
+#pause{position:fixed}#pause #mapCred{position:absolute;left:0;right:0;bottom:max(6px,env(safe-area-inset-bottom));max-width:none;font-size:13px;padding:0;margin:0;text-align:center;opacity:.9}#pause #mapCred a{color:#ffe27a}
+@media (max-width:360px){#pause .keys:not(#mapCred){display:none}}
 </style>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>

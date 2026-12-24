@@ -173,7 +173,7 @@ h1{font-weight:900;font-size:clamp(58px,18vw,104px);line-height:.95;letter-spaci
 .foot{position:absolute;left:max(20px,calc(8px + var(--sl)));right:max(18px,calc(8px + var(--sr)));bottom:calc(14px + var(--sb));display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
 .left{display:grid;gap:calc(8px*var(--k));justify-items:start}
 .gauge{display:flex;gap:9px;align-items:center}
-#spd{width:calc(70px*var(--k));height:calc(86px*var(--k));background:linear-gradient(#fffdf5,#dfdbcc);border-radius:7px;box-shadow:inset 0 0 0 3px var(--paper),inset 0 0 0 5px var(--ink);color:var(--ink);text-align:center;font-weight:700;font-size:14px;line-height:1;padding-top:calc(20px*var(--k) + 1px);filter:drop-shadow(0 5px 6px #0007)}
+#spd{width:calc(70px*var(--k));height:calc(86px*var(--k));background:linear-gradient(#fffdf5,#dfdbcc);border-radius:7px;box-shadow:inset 0 0 0 3px var(--paper),inset 0 0 0 5px var(--ink);color:var(--ink);text-align:center;font-weight:700;font-size:14px;line-height:1;padding-top:calc(15px*var(--k) + 1px);filter:drop-shadow(0 5px 6px #0007)}
 .art #spd{background:var(--speed) center/100% 100%;box-shadow:none}
 #driveGear{font-size:clamp(11px,calc(14px*var(--k)),14px);font-weight:900}
 #spd b{display:block;font-size:calc(35px*var(--k));font-weight:900;line-height:1;padding-top:2px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
@@ -389,7 +389,7 @@ body:has(#rec.on) #bCam,body:has(#rec.on) #bVid{visibility:hidden}
 <section id="pause" class="scr sheet">
   <div class="sign lot"><em aria-hidden="true">P</em><h2>Paused</h2></div>
   <div class="menu"><button class="go" id="bRes">Keep chasing</button><button class="alt" id="bSnd"></button><button class="alt" id="bMus"></button><button class="alt" id="bGfx"></button><button class="alt" id="bQuit">Quit to crew</button></div>
-  <p class="keys">Keyboard: up drives, left and right steer. Hold Space to drift or brake, double-tap it to park. C is the camera, V is video, R is the radar, P pauses.</p>
+  <p class="keys">Keyboard: up drives, left and right steer. Hold Space to drift or brake, double-tap it to park. C is the camera, V is video, R is the radar, P pauses. X shifts between forward, park and reverse.</p>
   <p class="keys" id="mapCred"></p>
 </section>
 <style>

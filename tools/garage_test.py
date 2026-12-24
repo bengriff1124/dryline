@@ -1,6 +1,6 @@
-import http.server,threading,functools,json
+import http.server,threading,functools,json,os
 from playwright.sync_api import sync_playwright
-ROOT='/home/claude/v2'
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(s,*a):pass
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=ROOT+'/dist'));threading.Thread(target=srv.serve_forever,daemon=True).start()

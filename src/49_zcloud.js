@@ -4,6 +4,7 @@
   if(!url || !key.startsWith('sb_publishable_'))return;
   Mods.add({init(){
     $('mvH').insertAdjacentHTML('beforebegin',`
+      <style>#cloudList{flex:1 0 100%;display:grid;gap:14px}#cloudList p{margin:0;white-space:pre-line;line-height:1.5}#cloudList .alt{display:inline-block;margin:6px 10px 0 0}</style>
       <fieldset id="cloudBox" style="display:grid;gap:10px;border:1px solid #ffffff55;border-radius:12px;padding:14px;min-width:0">
         <legend>Cloud backups</legend>
         <p>Adult account only. Save the current player’s nickname, scores and progress privately. Sign out on shared devices.</p>
@@ -12,7 +13,7 @@
           <input aria-label="Dryline password" placeholder="Dryline password" type="password" required autocomplete="current-password">
           <button class="alt">Sign in</button>
         </form>
-        <div id="cloudActions" hidden>
+        <div id="cloudActions" hidden style="display:flex;flex-wrap:wrap;gap:10px">
           <button class="alt" id="cloudSave">Save now</button>
           <button class="alt" id="cloudRefresh">Refresh</button>
           <button class="alt" id="cloudExit">Sign out</button>
@@ -75,7 +76,7 @@
       const list=$('cloudList');list.replaceChildren();
       for(const row of rows){
         const label=row.player+' · '+new Date(row.created_at).toLocaleString();
-        const line=document.createElement('p');line.textContent=label+' ';
+        const line=document.createElement('p');line.textContent=label+'\n';
         const button=(name,fn)=>{
           const b=document.createElement('button');b.className='alt';b.textContent=name;
           b.onclick=()=>run(fn);line.append(b);

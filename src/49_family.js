@@ -87,7 +87,7 @@ const Family=(()=>{
     db.collection('players').onSnapshot(q=>{clearTimeout(slow);if(state!=='read'&&!q.metadata.fromCache)state='live';for(const c of q.docChanges()){const id=c.doc.id;if(!okId(id))continue;if(c.type==='removed'){if(id!==P.cur&&seen[id])delete P.list[id]}else{seen[id]=1;mix(id,c.doc.data())}}
       keep();paint();if(P.cur&&state==='live'&&!seen[P.cur]){isDirty=true;push()}},()=>{clearTimeout(slow);state='off';paint()})}
   const paint=()=>{chip();if(G.mode==='fam')board()};
-  const chip=()=>{const p=cur();$('bWho').textContent=p?'Logged in as '+p.n:'Log in'};
+  const chip=()=>{const p=cur();$('bWho').textContent=p?'Players · '+p.n:'Players & backups'};
   // one screen for everything: each player's row is their score and also how they log in
   function goBoard(b){for(const i of['whoN','famK','mvN'])$(i).value='';for(const i of['famX','mvX','whoS'])$(i).textContent='';sure='';$('grown').open=false;if(fam)pulse();back=b||'title';G.mode='fam';show('fam');$('fam').scrollTop=0;board()}
   const goWho=goBoard;
@@ -95,11 +95,11 @@ const Family=(()=>{
   function board(){const any=Object.values(P.list).some(p=>total(p)||p.star),t=any?tab:0,L=Object.entries(P.list).sort((a,b)=>val(b[1],t)-val(a[1],t));for(const b of $('famT').children)b.setAttribute('aria-selected',+b.dataset.t===t);
     $('famT').hidden=!any;const h=L.map(([id,p],i)=>{const v=val(p,t);return `<button class="${id===P.cur?'me':''}" data-id="${esc(id)}" aria-pressed="${id===P.cur}"><em class="${v?'r'+(i+1):''}">${v?i+1:esc(p.n[0].toUpperCase())}</em><span>${esc(p.n)}${id===P.cur?'<small>Playing now</small>':''}</span><b>${v?v.toLocaleString('en-US'):any?'-':'New'}</b></button>`}).join('');
     if(h!==drawn||!$('whoL').children.length)$('whoL').innerHTML=drawn=h; // left alone when nothing changed, so that a tap is never lost
-    $('famU').textContent=!L.length?'What’s your name? Add it to keep your career and scores.':(L.length>1||!P.cur?'Tap your name to play. ':'')+(!any?'':t===0?'Best show on each day, added up.':t===5?'Star power earned in career.':'Best single show: '+DAYS[t-1].name+'.');
+    $('famU').textContent=!L.length?'Add a nickname to save on this device. Open backups below to move progress.':(L.length>1||!P.cur?'Tap your name to play. ':'')+(!any?'':t===0?'Best show on each day, added up.':t===5?'Star power earned in career.':'Best single show: '+DAYS[t-1].name+'.');
     $('famS').textContent=state==='live'?'Shared live with your family.':state==='read'?'You can see the board, but your scores stay on this device. Send your score code to whoever shared the game.':state==='wait'?'Connecting to the family board.':(window.claude?'Showing scores from this device. To join the shared board, sign in to Claude or send your score code.':'Showing scores from this device. You can trade scores with a code.');
     if(net)$('famS').textContent=!fam?'':(state==='wait'?'Connecting to your family.':state==='live'?'Shared with your family.':'No connection right now. This device will catch up by itself.')+' Family code: '+pretty();
     $('famS').hidden=!$('famS').textContent;$('famJ').hidden=$('famJH').hidden=!net||!!fam;$('famU2').hidden=$('famQ').hidden=!fam;$('famF').hidden=!!net;$('famC').hidden=!!net||!P.cur||!total(cur());
-    $('whoOut').hidden=!P.cur;$('grownS').textContent=net?'Grown-ups: setup and backups':'Backups and more'}
+    $('whoOut').hidden=!P.cur;$('grownS').textContent=net?'Cloud backups & family setup':'Backups and more'}
   // a score as a short text, for people who cannot post
   const sum=s=>{let h=7;for(const c of s)h=(h*31+c.codePointAt(0))%99991;return h.toString(36)};
   const code=()=>{const p=cur(),b=[p.n,...p.best,p.star||0].join('~');return 'DRY '+b+'~'+sum(b)};
@@ -151,13 +151,13 @@ const Family=(()=>{
 #famJH{margin:10px 0 0}#mvH,#famJH{font-size:20px}
 #endFam{min-height:48px;font-size:16px}
 </style>
-<section id="fam" class="scr"><div class="bar2"><h2>Family</h2><button class="alt" id="famB">Back</button></div><div id="famT" role="tablist">${['All','Day 1','Day 2','Day 3','Day 4','Star'].map((n,i)=>`<button role="tab" data-t="${i}">${n}</button>`).join('')}</div><p id="famU"></p><div id="whoL"></div>
+<section id="fam" class="scr"><div class="bar2"><h2>Family players</h2><button class="alt" id="famB">Back</button></div><div id="famT" role="tablist">${['All','Day 1','Day 2','Day 3','Day 4','Star'].map((n,i)=>`<button role="tab" data-t="${i}">${n}</button>`).join('')}</div><p id="famU"></p><div id="whoL"></div>
 <form class="famF" id="whoF"><input id="whoN" type="text" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Add a nickname" aria-label="New player’s first name or nickname"><button class="alt" type="submit">Add</button></form><p id="whoS" role="status"></p>
 <p id="famX" role="status"></p><h3 id="famJH" hidden>Have a family code?</h3><form class="famF" id="famJ" hidden><input id="famK" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Family code" aria-label="Family code"><button class="alt" type="submit">Join</button></form><p id="famS" role="status"></p><button class="alt" id="famU2" hidden>Copy family link</button>
 <button class="alt" id="famC">Copy my score code</button><form class="famF" id="famF"><input id="famN" type="text" autocomplete="off" spellcheck="false" placeholder="Paste a score code" aria-label="Paste a score code"><button class="alt" type="submit">Add</button></form>
 <details id="grown"><summary id="grownS"></summary>
 <h3 id="mvH">Move or back up progress</h3><p id="mvP">Copy your progress here, then paste it into Dryline on the other phone or browser. Keep the text somewhere safe as a backup.</p><button class="alt" id="mvC">Copy my progress</button>
-<form class="famF" id="mvF"><input id="mvN" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste progress" aria-label="Paste progress"><button class="alt" type="submit">Load</button></form><p id="mvX" role="status"></p><button class="alt" id="whoOut">Log out</button><button class="alt" id="famQ" hidden>Leave family</button></details></section>`);
+<form class="famF" id="mvF"><input id="mvN" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste progress" aria-label="Paste progress"><button class="alt" type="submit">Load</button></form><p id="mvX" role="status"></p><button class="alt" id="whoOut">Play as guest</button><button class="alt" id="famQ" hidden>Leave family</button></details></section>`);
   Mods.add({
     init(){const f=$('title').querySelector('footer'),sm=f.querySelector('small');const w=document.createElement('button');w.className='alt fam';w.id='bWho';f.insertBefore(w,sm);
       const e=document.createElement('button');e.className='alt';e.id='endFam';$('end').append(e);

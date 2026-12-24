@@ -14,7 +14,7 @@ JS='''(a)=>{const d=dryline,[day,cr,seed]=a;let q=seed;Math.random=()=>{q|=0;q=q
   if(p){const e=ang(P.yaw,Math.atan2(p[0]-P.x,-(p[1]-P.z)));if(Math.abs(e)>.16)want=Math.sign(e)}
   if(Math.random()<dt*.18){dir=Math.random()<.5?-1:1;until=t+.3}         // a twitch
   else if(want!==dir&&t>until){if(!wait)wait=t+.28;if(t>wait){dir=want;until=t+.35;wait=0;if(want)turns++}}else if(want===dir)wait=0;
-  d.inp.l=dir<0?1:0;d.inp.r=dir>0?1:0;d.inp.boost=P.b>.6&&!T?1:0;d.step(dt)}
+  d.inp.l=dir<0?1:0;d.inp.r=dir>0?1:0;d.inp.go=1;d.step(dt)}
  return {off:off/n,out,mph:sum/n*2.237,turns}}'''
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])

@@ -222,7 +222,7 @@ const Post=(()=>{
       const u=dev.uniforms,vw=this.view,sp=Math.hypot(P0.vx,P0.vz),drive=G.mode==='drive',photo=G.mode==='cam'||G.mode==='air';
       // motion blur or photo focus
       let blur=0;if(mid&&(photo||drive&&!calm&&(sp>6||P0.air>0))){const q=mot.uniforms;q.t.value=chain[0].texture;q.d.value=dz;q.n.value=full?9:5;q.dof.value=photo?cl((60-cam.fov)/45)*9*(h/1230):0;
-        if(!photo){const f=(P0.boosting?.021:.0135)/Math.max(vw.dt,.004);m5.copy(cam.projectionMatrix).multiply(m4.compose(vw.p.clone().multiplyScalar(f),new T.Quaternion().slerp(vw.q,Math.min(f,1.6)),_s.set(1,1,1)));q.pm.value.copy(m5);_s.set(1,1,1)}
+        if(!photo){const f=.0135/Math.max(vw.dt,.004);m5.copy(cam.projectionMatrix).multiply(m4.compose(vw.p.clone().multiplyScalar(f),new T.Quaternion().slerp(vw.q,Math.min(f,1.6)),_s.set(1,1,1)));q.pm.value.copy(m5);_s.set(1,1,1)}
         if(!photo||q.dof.value>.5){pass(mot,mo);blur=1}}
       // light in the air
       let lit=0;if(mid&&U.uBeam.value>.5){const q=mist.uniforms;q.zt.value=U.uZ.value;q.cw.value.copy(cam.matrixWorld);q.dens.value=.0007+.0016*U.uWet.value+.0012*U.uDusty.value;pass(mist,air);lit=1}

@@ -12,7 +12,7 @@ const DOT=face('dot');
 const CREW=[
  {id:'mudcat',name:'Gus Tanaka',rig:'Mudcat',perk:'Best on dirt, and keeps moving in the fields.',v:62,ac:17,turn:1.24,grip:5.4,off:.56,arm:.25,lens:1,st:[.7,.65,.5,.5],
   hi:'Dirt road’s faster. Trust me.',pic:face('gus')},
- {id:'hopper',name:'Mika Sandoval',rig:'Hopper',perk:'Fastest rig on the road, and drifts fill boost quicker.',v:74,ac:21,turn:1.42,grip:4.6,off:.33,arm:.05,lens:1,st:[1,.95,.2,.5],
+ {id:'hopper',name:'Mika Sandoval',rig:'Hopper',perk:'Fastest rig on the road, and quickest through corners.',v:74,ac:21,turn:1.42,grip:4.6,off:.33,arm:.05,lens:1,st:[1,.95,.2,.5],
   hi:'Blink and we’re there.',pic:face('mika')},
  {id:'skillet',name:'Big Lon Fitch',rig:'Skillet',perk:'Hail bounces off. Can park closest of anyone.',v:55,ac:13,turn:1.08,grip:6.2,off:.47,arm:.8,lens:1,st:[.45,.45,1,.5],
   hi:'She’s slow. She’s also bulletproof. Mostly.',pic:face('lon')},

@@ -17,7 +17,7 @@ if not A.nobuild and subprocess.call(['bash',ROOT+'/tools/build.sh']): sys.exit(
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(s,*k): pass
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=ROOT+'/dist'));threading.Thread(target=srv.serve_forever,daemon=True).start()
-JS='''(a)=>{const d=dryline,[k,x,y,z,w]=a.s,n=v=>v===undefined?undefined:+v;const G=d.G;const go=(s,dt=.03)=>{for(let i=0;i<s;i++)d.step(dt)};
+JS='''(a)=>{const d=dryline,[k,x,y,z,w]=a.s,n=v=>v===undefined?undefined:+v;const G=d.G;d.inp.go=1;const go=(s,dt=.03)=>{for(let i=0;i<s;i++)d.step(dt)};
 const near=(day,typ,dist=430,sd=-.3)=>{G.crew=a.crew;d.begin(day);const s=d.storms[0],P=d.P0,an=P.yaw+sd;s.x=P.x+Math.sin(an)*(dist+45);s.z=P.z-Math.cos(an)*(dist+45);d.touch(s,typ,200);s.t=20;s.g=1;s.tor.d=1;s.tor.down=true;s.tor.x=s.x-15;s.tor.z=s.z+10;go(45);d.U.uFl.value.w=0;for(const b of [0])0;};
 const view=(day,cr,px,py,pz,yaw,pit,fov)=>{a.crew=G.crew=cr;near(day,1,700,-.5);d.G.mode='hold';const P=d.P0;P.sp=0;d.step(.001);const f=[Math.sin(P.yaw),-Math.cos(P.yaw)],r=[-f[1],f[0]];d.cam.position.set(P.x+f[0]*pz+r[0]*px,P.y+py,P.z+f[1]*pz+r[1]*px);d.cam.fov=fov;d.cam.lookAt(P.x+f[0]*0,P.y+pit,P.z);d.cam.updateProjectionMatrix();d.cam.updateMatrixWorld()};
 if(k==='title'){d.title();d.step(.016)}
@@ -37,7 +37,7 @@ else if(k==='front')view(+x,+y,-3.6,1.6,6.6,0,.75,40);
 else if(k==='rear')view(+x,+y,-3.4,1.9,-6.6,0,.8,40);
 else if(k==='traffic'){near(+x,1,700,-.5);const P=d.P0;P.vx*=.2;P.vz*=.2;go(20);let q=0;for(const c of d.cars.slice(0,3)){c.ax='x';c.k=Math.round(P.z/420);c.s=P.x+16+q*13;c.dir=q%2?-1:1;c.v=0;c.lane=8.5*.48;q++}d.step(.016);d.U.uFl.value.w=0}
 else if(k==='toss'){near(+x,1);const P=d.P0,s=d.storms[0];P.air=1.6;P.tor=s.tor;P.ta=2;P.tr=20;go(5)}
-else if(k==='boost'){near(+x,1);d.inp.boost=1;d.P0.b=1;go(30)}
+else if(k==='boost'){near(+x,1);go(30)}
 else if(k==='bolt'){near(+x,1,900);const P=d.P0;d.strike(P.x+Math.sin(P.yaw+.12)*620,P.z-Math.cos(P.yaw+.12)*620,true);d.step(.016)}
 else if(k==='radar'){near(0,1,900);d.openRadar();d.step(.2)}
 else if(k==='end'){near(0,1);d.openCam();go(8);d.snap();d.endAir(true);d.finish();d.step(.03)}

@@ -10,7 +10,7 @@ srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,director
 BOT='''(a)=>{const d=dryline,[day,cr]=a;d.G.crew=cr;d.begin(day);const G=d.G,P=d.P0;let cool=0,bad=0,off=0,n=0,maxs=0;
  const ang=(a,b)=>{let x=(b-a)%(Math.PI*2);if(x>Math.PI)x-=Math.PI*2;if(x<-Math.PI)x+=Math.PI*2;return x};
  for(let i=0;i<60000&&G.mode!=='end';i++){const dt=1/30;
-  if(G.mode==='drive'){n++;cool-=dt;if(P.road&&!P.road.onAny)off++;maxs=Math.max(maxs,P.sp);d.inp.l=d.inp.r=d.inp.drift=0;d.inp.boost=d.route.turn&&d.route.turn.d<260?0:P.b>.5?1:P.b<.1?0:d.inp.boost;
+  if(G.mode==='drive'){n++;cool-=dt;if(P.road&&!P.road.onAny)off++;maxs=Math.max(maxs,P.sp);d.inp.l=d.inp.r=d.inp.drift=0;d.inp.go=1;
     let t=null;for(const p of d.route.pts){if(Math.hypot(p[0]-P.x,p[1]-P.z)>18+P.sp*.45){t=p;break}}
     if(t){const e=ang(P.yaw,Math.atan2(t[0]-P.x,-(t[1]-P.z)));if(Math.abs(e)>.13){d.inp[e>0?'r':'l']=1;if(Math.abs(e)>.7&&P.sp>14)d.inp.drift=1}}
     let go=false;for(const s of d.storms){if(!s)continue;const q=s.tor,D=Math.hypot((q||s).x-P.x,(q||s).z-P.z);if(q&&q.d>=1&&D<600&&q.str>.3||s.st==='rot'&&D<500)go=true}
@@ -32,7 +32,7 @@ with sync_playwright() as p:
         for a in ([0,0],[1,1],[2,2],[3,3]): print(pg.evaluate(BOT,a))
         c.close()
     if 'bot' not in sys.argv:
-        for w,h in ((360,700),(412,820),(844,390),(320,568)):
+        for w,h in () if "keys" in sys.argv else ((360,700),(412,820),(844,390),(320,568)):
             c,pg=page(b,w,h,.35);pg.goto(U);pg.wait_for_timeout(1500);pg.evaluate('dryline.setTier(0)')
             m=lambda:pg.evaluate('dryline.G.mode')
             def tap(s,want=None):
@@ -49,7 +49,7 @@ with sync_playwright() as p:
         m=lambda:pg.evaluate('dryline.G.mode');print('1280 720 keyboard');pg.click('#bStart');pg.click('#bPick');pg.click('#dayList button');pg.wait_for_timeout(600);print('  begin ->',m());pg.evaluate('dryline.P0.air=0')
         def key(k,w=700): pg.keyboard.press(k);pg.wait_for_timeout(w);print('  key',k,'->',m(),pg.evaluate('[!!dryline.Media.rec,+dryline.Media.photo.toFixed(1)]'))
         key('c');key('Space');key('Space',900);key('c');key('v',2500);key('v');key('Space');key('r');key('r');key('p');key('p')
-        sp=lambda:pg.evaluate('[!!dryline.P0.park,Math.round(dryline.P0.sp*2.237)]');pg.evaluate('dryline.P0.air=0;for(let i=0;i<60;i++)dryline.step(.05)');run='for(let i=0;i<80;i++)dryline.step(.05)';print('  moving',sp());pg.keyboard.press('Space');pg.keyboard.press('Space');pg.evaluate(run);print('  double-tapped',sp());pg.evaluate(run);print('  still held',sp());pg.wait_for_timeout(400);pg.keyboard.press('Space');pg.evaluate(run);print('  tapped once',sp())
+        sp=lambda:pg.evaluate('[!!dryline.P0.park,Math.round(dryline.P0.sp*2.237)]');pg.evaluate('dryline.P0.air=0;for(let i=0;i<60;i++)dryline.step(.05)');run='for(let i=0;i<80;i++)dryline.step(.05)';pg.keyboard.down('ArrowUp');pg.evaluate(run);print('  moving',sp());pg.keyboard.up('ArrowUp');pg.evaluate("dryline.P0.air=0;for(let i=0;i<2;i++)for(const t of ['keydown','keyup'])dispatchEvent(new KeyboardEvent(t,{key:' '}))");pg.evaluate(run);print('  double-tapped',sp());pg.evaluate(run);print('  still held',sp());pg.wait_for_timeout(400);pg.keyboard.down('ArrowUp');pg.evaluate(run);print('  up held',sp());pg.keyboard.press('c');pg.wait_for_timeout(500);print('  camera while up is held',m());pg.keyboard.press('Escape');pg.evaluate(run);print('  back, up still held',sp());pg.keyboard.up('ArrowUp');pg.evaluate(run);pg.evaluate(run);pg.evaluate(run);pg.evaluate(run);pg.evaluate(run);print('  let go of up',sp());pg.keyboard.down('ArrowUp');pg.evaluate(run)
         pg.keyboard.down('Space');pg.evaluate('for(let i=0;i<40;i++)dryline.step(.05)');print('  Space held, straight',sp());pg.keyboard.up('Space');pg.evaluate(run);print('  let go',sp())
         pg.keyboard.down('ArrowLeft');pg.keyboard.press('Space');pg.keyboard.press('Space');print('  double tap while turning',sp());pg.keyboard.up('ArrowLeft');c.close()
     b.close()

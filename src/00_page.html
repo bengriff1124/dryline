@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Dryline storm chase</title>
-<meta name="claude:search" content="A realistic 3D storm-chasing racing game in the browser. Pick one of four invented chasers and their rig, race across the Great Plains with boost and drift, follow live radar to supercells and tornadoes, and send photos and video clips to a livestream host who pays in hype for rare, different shots. Highway-sign look, four chase days, works by touch or keyboard. Also: tornado game, weather racer, storm photography driving game.">
+<meta name="claude:search" content="A realistic 3D storm-chasing racing game in the browser. Pick one of four invented chasers and their rig, race across the Great Plains with drifting, follow live radar to supercells and tornadoes, and send photos and video clips to a livestream host who pays in hype for rare, different shots. Highway-sign look, four chase days, works by touch or keyboard. Also: tornado game, weather racer, storm photography driving game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=Overpass:wght@400;600;700;900&display=swap">
 <style>
@@ -176,11 +176,9 @@ h1{font-weight:900;font-size:clamp(58px,18vw,104px);line-height:.95;letter-spaci
 .rb.cool svg{opacity:.45}.rb.cool::after{content:"";position:absolute;inset:4.500%;border-radius:50%;background:conic-gradient(#0000 calc((1 - var(--cd,0))*360deg),#070a0bb8 0);pointer-events:none}
 #bCam.cool::after{inset:3%;border-radius:0;clip-path:polygon(50% 2%,98% 50%,50% 98%,2% 50%)}#bCam.cool::before{filter:saturate(.35) brightness(.86)}.rb.cool .lb{z-index:2}#bCam.cool .lb{color:#fff;text-shadow:0 0 3px #000,0 1px 2px #000}
 #bDrift{width:calc(90px*var(--k));height:calc(90px*var(--k));background:radial-gradient(circle at 42% 34%,#343b3e,#15191b 64%,#8f9698 66% 70%,#0000 71%)}.art #bDrift{background:var(--drift) center/100% no-repeat}
-#bBoost{width:calc(108px*var(--k));height:calc(108px*var(--k));--bc:#ffb300;background:radial-gradient(circle at 42% 34%,#343b3e,#15191b 46%,#060809 47% 64%,#8f9698 65% 69%,#0000 70%)}.art #bBoost{background:var(--boost) center/100% no-repeat}
+#bGo{width:calc(108px*var(--k));height:calc(108px*var(--k));--bc:#ffb300;background:radial-gradient(circle at 42% 34%,#343b3e,#15191b 46%,#060809 47% 64%,#8f9698 65% 69%,#0000 70%)}.art #bGo{background:var(--boost) center/100% no-repeat}
 /* boost level: a ring of lamps, amber, hot red while burning, dim red when nearly empty */
 #ring0{position:absolute!important;inset:9%;border-radius:50%;background:conic-gradient(var(--bc) calc(var(--b,0)*360deg),#30363a 0);-webkit-mask:radial-gradient(closest-side,#0000 81%,#000 83%),repeating-conic-gradient(#000 0 12deg,#0000 12.500deg 15deg);-webkit-mask-composite:source-in;mask:radial-gradient(closest-side,#0000 81%,#000 83%),repeating-conic-gradient(#000 0 12deg,#0000 12.500deg 15deg);mask-composite:intersect}
-#bBoost.full{--bc:#ffd95a}#bBoost.full::after{content:"";position:absolute;inset:7%;border-radius:50%;box-shadow:0 0 14px #ffc21a,inset 0 0 10px #ffc21a;opacity:.75}
-#bBoost.burn{--bc:#ff5a26}#bBoost.dry{--bc:#ff4632}#bBoost.dry svg,#bBoost.dry span{opacity:.6}
 /* keyboard hints, only where there is a mouse and a keyboard */
 kbd{display:none;position:absolute!important;z-index:3;min-width:21px;height:21px;padding:1px 5px 0;border-radius:4px;place-items:center;font:700 13px/1 var(--gear);color:#14191b;background:linear-gradient(#fff,#d5d9d6);box-shadow:0 0 0 1px #000a,0 2px 0 #8c9491,0 3px 5px #000a;pointer-events:none}
 #pop{position:absolute;left:10px;right:10px;top:calc(196px + var(--st));text-align:center;font-weight:900;font-size:25px;line-height:1.1;text-shadow:0 1px 2px #000,0 0 12px #000c;opacity:0}
@@ -215,7 +213,7 @@ kbd{display:none;position:absolute!important;z-index:3;min-width:21px;height:21p
       <button class="rb" id="bVid"><svg viewBox="0 0 24 24"><path d="M2.500 7.500a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2z" fill="currentColor"/><path d="m16.800 10.600 4.700-3.100v9l-4.700-3.100z" fill="currentColor"/><circle cx="9" cy="12" r="2.500" fill="#e3251b"/></svg><span class="lb">Video</span><kbd>V</kbd></button>
       <button class="rb" id="bCam"><svg viewBox="0 0 24 24"><path d="M8.200 5.200 9.700 3h4.600l1.500 2.200H20a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7.200a2 2 0 0 1 2-2z" fill="currentColor"/><circle cx="12" cy="12.500" r="4.700" fill="#ffc20e"/><circle cx="12" cy="12.500" r="2.500" fill="currentColor"/></svg><span class="lb">Camera</span><kbd>C</kbd></button>
       <button class="rb" id="bDrift"><svg viewBox="0 0 24 24"><path d="M5 23c-.5-8 2.500-14 10.500-17.500M12 23c-.5-6 1.500-10 7.500-13" fill="none" stroke="#fff" stroke-width="3.200" stroke-dasharray="4 1.800"/></svg><span class="lb">Drift</span><kbd>Space</kbd></button>
-      <button class="rb" id="bBoost"><i id="ring0"></i><svg viewBox="0 0 24 24"><path d="m5 12.500 7-8 7 8M5 20.500l7-8 7 8" fill="none" stroke="#fff" stroke-width="3.800"/></svg><span>Boost</span><kbd>Shift</kbd></button>
+      <button class="rb" id="bGo"><i id="ring0"></i><svg viewBox="0 0 24 24"><path d="m5 12.500 7-8 7 8M5 20.500l7-8 7 8" fill="none" stroke="#fff" stroke-width="3.800"/></svg><span>Go</span><kbd>↑</kbd></button>
     </div>
   </div>
 </div>
@@ -361,7 +359,7 @@ body:has(#rec.on) #bCam,body:has(#rec.on) #bVid{visibility:hidden}
 <section id="pause" class="scr sheet">
   <div class="sign lot"><em aria-hidden="true">P</em><h2>Paused</h2></div>
   <div class="menu"><button class="go" id="bRes">Keep chasing</button><button class="alt" id="bSnd"></button><button class="alt" id="bMus"></button><button class="alt" id="bGfx"></button><button class="alt" id="bQuit">Quit to crew</button></div>
-  <p class="keys">Keyboard: arrows steer. Hold Space to drift or brake, double-tap it to park. Shift boosts, C is the camera, V is video, R is the radar, P pauses.</p>
+  <p class="keys">Keyboard: up drives, left and right steer. Hold Space to drift or brake, double-tap it to park. C is the camera, V is video, R is the radar, P pauses.</p>
 </section>
 <section id="end" class="scr sheet">
   <h2 id="endH"></h2>

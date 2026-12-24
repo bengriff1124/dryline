@@ -17,8 +17,8 @@ MATS = {
 }
 xw = lambda g: g.rot(0, 0, -90)  # wheel parts: local y axis becomes the outward x axis
 
-def tyre(c, r, w, rim, n=26, seg=36, lug=.013, style='at', letter=True):
-    h = w/2; p = [(rim-.012, -h+.035), (rim+.006, -h+.016), (rim+.02, -h+.012), ((r+rim)/2, -h-.004), (r-.045, -h+.004), (r-.014, -h+.022), (r-lug, -h+.045), (r-lug+.002, 0), (r-lug, h-.045), (r-.014, h-.022), (r-.045, h-.004), ((r+rim)/2+.02, h+.004), ((r+rim)/2+.015, h+.0), ((r+rim)/2-.02, h+.002), (rim+.02, h-.012), (rim+.006, h-.016), (rim-.012, h-.035)]
+def tyre(c, r, w, rim, n=26, seg=32, lug=.013, style='at', letter=True):
+    h = w/2; p = [(rim-.012, -h+.035), (rim+.02, -h+.012), (r-.045, -h+.002), (r-lug, -h+.045), (r-lug+.002, 0), (r-lug, h-.045), (r-.014, h-.022), (r-.045, h-.004), ((r+rim)/2+.02, h+.004), ((r+rim)/2+.015, h+.0), ((r+rim)/2-.02, h+.002), (rim+.02, h-.012), (rim+.006, h-.016), (rim-.012, h-.035)]
     c.add(xw(lathe(p, seg, 30)), 'tyre', 'one'); pa = 360/n
     def lugb(x, a, wx, ln, tw=0, hh=lug, taper=.8):
         b = box(wx, hh+.012, ln, 0); V = b.V.copy(); top = V[:, 1] > 0; V[top, 0] *= taper; V[top, 2] *= taper; g = Geo(V, np.delete(b.F, [4, 5], 0)).rot(0, tw, 0).mv(0, r-hh/2-.006, 0); keep = g.shade(20); return keep.rot(a, 0, 0).mv(x)

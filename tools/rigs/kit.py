@@ -97,6 +97,7 @@ def lathe(prof, n=16, crease=38, a0=0, a1=360, cap=False):
     return Geo(V, F).shade(crease)
 def cyl(r, h, n=16, c=.004, r2=None):
     r2 = r if r2 is None else r2; c = min(c, h*.45, r*.9)
+    if n <= 8 and r < .017 and h < .03: return lathe([(r, -h/2), (r*.86, h/2), (0, h/2)], 5 if r < .01 else 6, 20)  # bolt head
     return lathe([(0, -h/2), (r-c, -h/2), (r, -h/2+c), (r2, h/2-c), (r2-c, h/2), (0, h/2)], n)
 def disc(r, n=16): return lathe([(r, 0), (0, 0)], n)
 def ball(r, n=16, m=10, a=-90, b=90): t = np.radians(np.linspace(a, b, m+1)); return lathe(np.c_[np.cos(t)*r, np.sin(t)*r], n, 80)
@@ -226,7 +227,7 @@ class Surf:
             else: C.append((p[0], p[1], s.v(p[2]), p[3] if len(p) > 3 else 0))
         n = len(C); X = np.array([s.T(c[0], c[1], c[2]) for c in C]); out = []
         def edge(i, j):
-            a, b = C[i], C[j]; m = max(1, int(math.ceil(np.linalg.norm(X[i]-X[j])/step))); t = np.linspace(0, 1, m+1)
+            a, b = C[i], C[j]; m = max(1, int(math.ceil(np.linalg.norm(X[i]-X[j])/(step*(2.2 if a[0] == b[0] == 'S' and abs(a[2]-b[2]) < .02 else 1))))); t = np.linspace(0, 1, m+1)
             return s.finer(np.array([s.T(a[0], a[1]+(b[1]-a[1])*q, a[2]+(b[2]-a[2])*q) for q in t]) if a[0] == b[0] else X[i]+(X[j]-X[i])*t[:, None])
         rg = range(n if closed else n-1); E = [edge(i, (i+1) % n) for i in rg]
         cut = [min(C[i][3], .45*np.linalg.norm(X[i]-X[i-1]), .45*np.linalg.norm(X[i]-X[(i+1) % n])) for i in range(n)]
@@ -244,7 +245,7 @@ class Shell(Surf):
     """Wrap round the car: outline at each height is a rounded rectangle with nose zf(y), tail zr(y), half width hw(y).
     The top edge rolls inwards with radius rtop. Kinds: F x on the nose, C 0..1 front corner, S z on the side, D rear corner, R x on the tail."""
     def __init__(s, zf, zr, hw, rf=.1, rr=.1, ytop=9., rtop=.05, ffd=None, h=.06, rows=None):
-        s.zf, s.zr, s.hw, s.rf, s.rr = map(fn, (zf, zr, hw, rf, rr)); s.ytop, s.rtop, s.ffd, s.h = ytop, rtop, ffd, h; y1 = ytop-rtop; s.rows = sorted([r for r in (np.arange(.2, 4, h) if rows is None else rows) if r < y1-.02]+[y1+rtop*q for q in (0, .5, 1., 1.45)]); m = min(ytop, 1.)*.8; s.A = float(s.rf(m))*pi/2; s.B = float(s.rr(m))*pi/2
+        s.zf, s.zr, s.hw, s.rf, s.rr = map(fn, (zf, zr, hw, rf, rr)); s.ytop, s.rtop, s.ffd, s.h = ytop, rtop, ffd, h; y1 = ytop-rtop; s.rows = sorted([r for r in (np.arange(.2, 4, h) if rows is None else rows) if r < y1-.02]+[y1+rtop*q for q in ((0, .7, 1.3) if h > .19 else (0, .5, 1., 1.45))]); m = min(ytop, 1.)*.8; s.A = float(s.rf(m))*pi/2; s.B = float(s.rr(m))*pi/2
     def v(s, v):
         if isinstance(v, str): k = float(v[3:] or 0); return s.ytop-s.rtop+s.rtop*pi/2+k  # 'top', 'top+.05'
         return v
@@ -257,7 +258,7 @@ class Shell(Surf):
             tb = float(s.corners((a[1]+b[1])/2)); m = 1; lo, hi = min(a[0], b[0]), max(a[0], b[0])
             for c0, L in ((0, s.A), (tb, s.B)):
                 ov = min(hi, c0+L)-max(lo, c0)
-                if ov > 1e-6: m = max(m, int(math.ceil((hi-lo)/(L/max(3, min(5, L/.035))))))
+                if ov > 1e-6: m = max(m, int(math.ceil((hi-lo)/(L/(2.5 if s.h > .19 else max(3, min(5, L/.035)))))))
             for q in range(1, m+1): out.append(a+(b-a)*q/m)
         return np.array(out)
     def base(s, v):
@@ -285,7 +286,7 @@ class Flat(Surf):
     def at(s, Q, off=0., nrm=False): Q = np.asarray(Q, float); n = np.cross(s.u, s.w); p = s.map(Q); return p+n*(np.asarray(off, float).reshape(-1, 1) if np.ndim(off) else off), np.repeat(n[None], len(Q), 0)
 
 class Car:
-    def __init__(s, mats, wheels=(), wr=.4): s.parts = []; s.dec = []; s.mats = mats; s.wheels = wheels; s.wr = wr; s.fine = 1.
+    def __init__(s, mats, wheels=(), wr=.4): s.parts = []; s.dec = []; s.mats = mats; s.wheels = wheels; s.wr = wr; s.fine = 1.; s.lite = False
     def add(s, g, mat, side='both'):
         """side: both = mirrored, one = as modelled, L = mirrored to the left only"""
         if g.N is None: g = g.shade()
@@ -300,6 +301,7 @@ class Car:
             t = np.where(t < S.A, t, np.where(t > a, t-a+b, S.A+(t-S.A)*(b-S.A)/(a-S.A))); return np.c_[t, v if inv else np.interp(v, r, w)]
         return f
     def panel(s, S, poly, mat, holes=(), gap=.0028, r=.006, depth=.024, off=0., h=None, side='both', seal=True, flip=False, edge=None, pad=.45):
+        if s.lite and r > 0: gap, r, depth, seal = 0, min(r, .007), .013, False
         h = (h or S.h)*s.fine; L = [ccw(clean(P)) for P in [poly]]+[ccw(clean(P))[::-1] for P in holes]; I = []; cen = []
         flat = isinstance(S, Flat)
         for P in L:
@@ -310,7 +312,7 @@ class Car:
             for i, v in enumerate(rows):
                 if lo[1] < v < hi[1]: t = np.arange(lo[0]+h*(.25 if i % 2 else .75), hi[0], h); 
                 if lo[1] < v < hi[1] and isinstance(S, Shell):  # extra columns round the corner posts
-                    tb = float(S.corners(v)); t = np.concatenate([t[(t > S.A+h*.3) & (t < tb-h*.3) | (t < -h*.3) | (t > tb+S.B+h*.3)], S.A*np.linspace(0, 1, 5), tb+S.B*np.linspace(0, 1, 5)]); t = t[(t > lo[0]) & (t < hi[0])]
+                    tb = float(S.corners(v)); t = np.concatenate([t[(t > S.A+h*.3) & (t < tb-h*.3) | (t < -h*.3) | (t > tb+S.B+h*.3)], S.A*np.linspace(0, 1, 5 if h < .19 else 4), tb+S.B*np.linspace(0, 1, 5 if h < .19 else 4)]); t = t[(t > lo[0]) & (t < hi[0])]
                 if lo[1] < v < hi[1]: ex.append(np.c_[t, np.full(len(t), v), np.full(len(t), gp[i]*pad)])
             ex = np.concatenate(ex) if ex else np.zeros((0, 3))
             for zc, yc, R, w in S.arcs:  # rings of points that carry a wheel-arch swelling
@@ -332,7 +334,8 @@ class Car:
             ln = unit(np.cross(t3, n0)); ln *= np.sign(((ring(P0, 0)[0]-ring(P0+(P0-Pi)*.2, 0)[0])*-ln).sum(1).mean() or 1)
             if c.any(): ln = unit(ln-n0*(ln*n0).sum(1, keepdims=True))
             V = np.concatenate([p1, p0, pd]); N = np.concatenate([n1, unit(ln+n0*.45), ln]); F = []
-            for q in range(2): u, w = q*m, (q+1)*m; F += [np.c_[u+a, u+b, w+b], np.c_[u+a, w+b, w+a]]
+            if s.lite: V = np.concatenate([p1, pd]); N = np.concatenate([n1, unit(ln+n0*.5)])
+            for q in range(1 if s.lite else 2): u, w = q*m, (q+1)*m; F += [np.c_[u+a, u+b, w+b], np.c_[u+a, w+b, w+a]]
             F = np.concatenate(F); fnn = np.cross(V[F[:, 1]]-V[F[:, 0]], V[F[:, 2]]-V[F[:, 0]]); sg = (fnn*N[F].mean(1)).sum(1).sum()
             s.add(Geo(V, F if sg > 0 else F[:, ::-1], N), edge or mat, side)
             if seal:
@@ -342,7 +345,7 @@ class Car:
         """rubber seal, printed black border and the pane, sunk into the hole `poly`"""
         P = ccw(clean(poly)); c = np.abs(S.map(P)[:, 0]) < 2e-3; c &= np.roll(c, -1); q = lambda d: loop_offset(P, np.where(c, 0, d))
         s.panel(S, q(-.004), 'rubber', [q(seal)] if not c.any() else [], gap=0, r=0, off=off+.003, side=side) if not c.any() else s.strip2(S, P, c, -.004, seal, 'rubber', off+.003, side)
-        if frit: s.strip2(S, P, c, seal, seal+frit, 'frit', off-.004, side)
+        if frit and not s.lite: s.strip2(S, P, c, seal, seal+frit, 'frit', off-.004, side)
         s.panel(S, q(seal-.002), glass, gap=0, r=0, off=off, side=side, h=S.h*1.6)
     def strip2(s, S, P, c, d0, d1, mat, off, side='both'):
         """band that follows a loop between two inset distances"""

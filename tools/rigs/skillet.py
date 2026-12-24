@@ -59,11 +59,11 @@ def skillet():
     for z in (-.60, .02, 1.28, 2.08): tie(c, (-tp+.06, ry+.15, z), (tp-.06, ry+.15, z), .017, 'satin', 'one'); 
     [tie(c, (tp-.06, ry, z), (tp-.06, ry+.15, z), .015, 'satin') for z in (.02, .66, 1.28)]
     zc = .66; c.add(lathe([(.50, 0), (.50, .03), (.44, .05), (.44, .15), (.47, .165), (.47, .20), (.41, .21)], 36).mv(0, ry, zc), 'steeld', 'one'); [c.add(cyl(.013, .014, 6, .003).mv(.47*math.cos(a), ry+.036, zc+.47*math.sin(a)), 'bolt', 'one') for a in np.arange(14)*pi/7]
-    c.add(lathe([(.415*math.cos(t), .20+.40*math.sin(t)) for t in np.radians(np.linspace(0, 90, 11))], 36, 80).mv(0, ry, zc), 'radm', 'one'); c.add(torus(.418, .012, 36, 5).mv(0, ry+.205, zc), 'steel', 'one'); [c.add(tube([(.42*math.cos(t)*math.cos(a), ry+.20+.405*math.sin(t), zc+.42*math.cos(t)*math.sin(a)) for t in np.radians(np.linspace(0, 180, 13))], .009, 5), 'steeld', 'one') for a in (pi/4, 3*pi/4)]
+    c.add(lathe([(.415*math.cos(t), .20+.40*math.sin(t)) for t in np.radians(np.linspace(0, 90, 9))], 30, 80).mv(0, ry, zc), 'radm', 'one'); c.add(torus(.418, .012, 36, 5).mv(0, ry+.205, zc), 'steel', 'one'); [c.add(tube([(.42*math.cos(t)*math.cos(a), ry+.20+.405*math.sin(t), zc+.42*math.cos(t)*math.sin(a)) for t in np.radians(np.linspace(0, 180, 11))], .009, 5), 'steeld', 'one') for a in (pi/4, 3*pi/4)]
     c.add(cyl(.38, .02, 24).mv(0, ry+.19, zc), 'cabin', 'one'); c.add(box(.10, .16, .10, .01).mv(0, ry+.27, zc), 'plastic', 'one'); c.add(box(.13, .13, .30, .015).rot(-8, 14, 0).mv(0, ry+.41, zc-.02), 'grey', 'one'); c.add(cyl(.052, .12, 18).rot(-98, 0, 0).rot(0, 14, 0).mv(-.045, ry+.435, zc-.22), 'plastic', 'one'); c.add(disc(.045, 16).rot(-98, 0, 0).rot(0, 14, 0).mv(-.06, ry+.443, zc-.281), 'chrome', 'one'); c.add(box(.02, .03, .01, 0).mv(.03, ry+.45, zc+.135), 'tled', 'one')
     ledbar(c, 1.34, .085, .08, (0, ry+.20, -.72), 22); [work_lamp(c, (x, ry+.21, 2.14)) for x in (-.62, .62)]; [work_lamp(c, (x, ry+.21, z)) for x, z in ()]
     antenna(c, (.72, ry+.01, -.35), 1.0, .06); antenna(c, (-.72, ry+.01, .05), .7, .05); antenna(c, (-.72, ry+.01, -.30), .35, 0); anemo(c, (.80, ry+.18, 1.86), .52, 'one')
-    sp = Car(MATS); tyre(sp, .50, .30, .26, 16, 24, style='road'); [c.add(q.rot(0, 0, 90).mv(-.18, ry+.20, 1.70), m_, 'one') for q, m_, _ in sp.parts]; c.add(cyl(.24, .05, 20).mv(-.18, ry+.22, 1.70), 'steeld', 'one'); case(c, .42, .2, .7, (.52, ry+.02, -.28), 'olive', 0); case(c, .34, .24, .34, (.50, ry+.02, 1.55), 'orange', 6)
+    sp = Car(MATS); tyre(sp, .50, .30, .26, 14, 20, style='road'); [c.add(q.rot(0, 0, 90).mv(-.18, ry+.20, 1.70), m_, 'one') for q, m_, _ in sp.parts]; c.add(cyl(.24, .05, 20).mv(-.18, ry+.22, 1.70), 'steeld', 'one'); case(c, .42, .2, .7, (.52, ry+.02, -.28), 'olive', 0); case(c, .34, .24, .34, (.50, ry+.02, 1.55), 'orange', 6)
     # tail: sloped upper plate, door with porthole, ladder, lamps, bumper
     tz = lambda x, y: (x, y, zt(y)); ph = lambda R_, d=0: [(x, y+2.0, zt(y+2.0)+d) for x, y in ngon(R_, 26)]
     phh = [(x, y, z) for x, y, z in ph(.17) if True]; ny = unit(A(0, .62, 1.))
@@ -72,9 +72,9 @@ def skillet():
     for a in np.arange(10)*pi/5: u = A(1, 0, 0); v = np.cross(ny, u); c.add(aim(cyl(.0105, .012, 6, .003), A(0, 2.0, zt(2.0))+u*.192*math.cos(a)+v*.192*math.sin(a)+ny*.030, ny), 'bolt', 'one')
     zr = lambda y: 2.72-(1.62-y)*-.0+(0 if y > .95 else -(.95-y)*.1); dz = 2.72
     tl = [(1.0+x*.5, 1.31+y*.5) for x, y in ngon(.0001, 4)]
-    lampH = lambda y: [(x+1.045, q+y, dz) for x, q in ngon(.082, 22)]
+    lampH = lambda y: [(x+1.045, q+y, dz) for x, q in ngon(.082, 16)]
     c.add(plate([(.66, .80, dz), (xl(1.)-.002, .80, dz), (X0-.002, yb-g, dz), (.66, yb-g, dz)], T, .005, [lampH(1.40), lampH(1.20), lampH(1.02)], (0, 1, 30)), P0); c.add(plate([(-.65, .80, dz), (.65, .80, dz), (.65, yb-g, dz), (-.65, yb-g, dz)], T, .006, (), (0, 1, 30)), P0, 'one')
-    for y, bowl, led, ln in ((1.40, 'tref', 'tled', 'lensr'), (1.20, 'tref', 'tled', 'lensr'), (1.02, 'reflect', 'rev', 'lens')): c.add(lathe([(.05, -.04), (.084, 0)], 20).flip().rot(90, 0, 0).mv(1.045, y, dz), bowl); c.add(cyl(.05, .01, 16).rot(90, 0, 0).mv(1.045, y, dz-.035), led); c.add(ball(.080, 20, 3, 60, 90).sc(1, .4, 1).rot(90, 0, 0).mv(1.045, y, dz-.018), ln); c.add(torus(.088, .009, 22, 5).rot(90, 0, 0).mv(1.045, y, dz+.003), 'steeld')
+    for y, bowl, led, ln in ((1.40, 'tref', 'tled', 'lensr'), (1.20, 'tref', 'tled', 'lensr'), (1.02, 'reflect', 'rev', 'lens')): c.add(lathe([(.05, -.04), (.084, 0)], 14).flip().rot(90, 0, 0).mv(1.045, y, dz), bowl); c.add(cyl(.05, .01, 16).rot(90, 0, 0).mv(1.045, y, dz-.035), led); c.add(ball(.080, 14, 2, 60, 90).sc(1, .4, 1).rot(90, 0, 0).mv(1.045, y, dz-.018), ln); c.add(torus(.088, .009, 16, 4).rot(90, 0, 0).mv(1.045, y, dz+.003), 'steeld')
     for y in (.95, 1.45): c.add(box(.10, .07, .035, .008).mv(-.66, y, dz+.018), 'steeld', 'one'); c.add(cyl(.014, .12, 8).mv(-.66, y, dz+.034), 'steel', 'one')
     c.add(tube(bend([(.50, 1.08, dz), (.50, 1.08, dz+.06), (.50, 1.34, dz+.06), (.50, 1.34, dz)], .03), .013, 7), 'satin', 'one'); c.add(box(.07, .05, .02, .006).mv(.50, 1.21, dz+.012), 'steeld', 'one')
     for x in (-.52, -.24): c.add(tube(bend([(x, .72, dz+.03), (x, .76, dz+.09), (x, 1.62, dz+.09), (x, yt+.15, zt(yt)+.06), (x, yt+.15, zt(yt)-.10)], .08), .015, 7), 'satin', 'one')
@@ -101,7 +101,7 @@ def skillet():
         for t in np.radians(np.linspace(150, 30, 6)): c.add(cyl(.012, .012, 6, .003).rot(0, 0, -90).mv(X0+.006, yc+(R+.065)*math.sin(t), q+(R+.065)*math.cos(t)), 'bolt')
     # inside
     fl = .92; c.add(box(2.2, .04, 4.2, 0).mv(0, fl, .55), 'cabin', 'one'); L = lambda pts, h_: c.add(plate(pts, .004, 0.0005, (), h_), 'cabin')
-    c.add(box(.02, .70, 4.2, 0).mv(X0-.05, 1.28, .55), 'cabin'); c.add(box(2.0, .02, 3.1, 0).mv(0, yt-.04, .72), 'liner', 'one'); c.add(box(2.2, 1.35, .02, 0).mv(0, 1.60, 1.95), 'cabin', 'one')
+    c.add(box(.02, .70, 4.2, 0).mv(X0-.05, 1.28, .55), 'cabin'); c.add(box(1.88, .02, 2.75, 0).mv(0, yt-.04, .55), 'liner', 'one'); c.add(box(2.2, .70, .02, 0).mv(0, 1.27, 1.95), 'cabin', 'one'); c.add(box(1.92, .68, .02, 0).mv(0, 1.95, 1.95), 'cabin', 'one')
     for z in (.02+.06, 1.02): c.add(plate([(X0-.04, yb, z-.06), (X0-.04, yb, z+.08), (xu(yt)-.03, yt-.03, z+.08), (xu(yt)-.03, yt-.03, z-.06)], .02, .003, (), (-9, 2, z)), 'steeld')
     seat(c, .52, -.55, fl, 'seat', h=.66); cabin_front(c, -1.38, 1.66, 1.0, -.52, fl); figure(c, -.52, -.50, fl+.36, None, hands=[(-.62, 1.57, -.95), (-.42, 1.57, -.95)]); seat(c, .50, .62, fl, 'seat', 'both', .5, True, .6)
     c.add(box(.5, .04, .9, .008).mv(-.62, 1.62, 1.35), 'plasticg', 'one'); c.decal(Flat((0, 1.92, 1.935), (1, 0, 0), (0, 1, 0)), ('F', -.40, -.13), ('F', -.02, -.13), ('F', -.02, .13), ('F', -.40, .13), 'screen', (1, 1), 0, 'one'); c.decal(Flat((0, 1.92, 1.935), (1, 0, 0), (0, 1, 0)), ('F', .04, -.13), ('F', .42, -.13), ('F', .42, .13), ('F', .04, .13), 'laptop', (1, 1), 0, 'one')

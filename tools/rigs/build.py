@@ -7,7 +7,7 @@ from kit import *
 import parts
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); CACHE = '/tmp/rigs_cache'; os.makedirs(CACHE, exist_ok=True)
 JOBS = {'mudcat': ('mudcat', 'mudcat'), 'w_mudcat': ('mudcat', 'wheel_mudcat'), 'hopper': ('hopper', 'hopper'), 'w_hopper': ('hopper', 'wheel_hopper'), 'skillet': ('skillet', 'skillet'), 'w_skillet': ('skillet', 'wheel_skillet'), 'kingfisher': ('kingfisher', 'kingfisher'), 'w_kingfisher': ('kingfisher', 'wheel_kingfisher'),
- 'sedan': ('traffic', 'sedan'), 'suv': ('traffic', 'suv'), 'pickup': ('traffic', 'pickup'), 'semi': ('traffic', 'semi')}
+ 'sedan': ('traffic', 'sedan'), 'suv': ('traffic', 'suv'), 'pickup': ('traffic', 'pickup'), 'semi': ('traffic', 'semi'), **{'w_'+n: ('traffic', 'w_'+n) for n in ('sedan', 'suv', 'pickup', 'semi', 'dual')}}
 def wheel_dirt(V, N, a, c0):
     r = np.hypot(V[:, 1], V[:, 2]); R = r.max(); return .28+.5*(1-a)+.35*ss(.62, .8, r/R)*ss(1., .93, r/R)
 for n in sys.argv[1:] or list(JOBS):

@@ -8,7 +8,7 @@ def mudcat():
         for q in (zf, zr): d = np.hypot(z-q, y-yc); f = np.maximum(f, .022*ss(R+.15, R+.02, d)*ss(.45, .75, y))
         x = x*(1-.045*ss(-1.0, -2.75, z))+f*ss(.7, .95, x); return np.stack([x, y+slope(z)*ss(.8, 1.34, y)+.028*(1-k*k)*ss(1.1, 1.36, y)*ss(-.9, -1.4, z), z-.085*(1-k*k)*w], -1)
     hw = curve((.5, .925), (.62, .95), (.8, .976), (1.0, .988), (1.105, .99), (1.135, .98), (1.25, .972), (1.36, .955))
-    B = Shell(curve((.5, -2.60), (.85, -2.635), (1.0, -2.655), (1.2, -2.65), (1.36, -2.60)), .87, hw, .15, .05, 1.36, .045, ffd, .115, [.68, .77, .87, .97, 1.05, 1.105, 1.135, 1.21, 1.29]); top = 'top+.045'; B.arcs = [(zf, yc, R, .15)]
+    B = Shell(curve((.5, -2.60), (.85, -2.635), (1.0, -2.655), (1.2, -2.65), (1.36, -2.60)), .87, hw, .15, .05, 1.36, .045, ffd, .13, [.68, .77, .87, .97, 1.05, 1.105, 1.135, 1.21, 1.29]); top = 'top+.045'; B.arcs = [(zf, yc, R, .15)]
     # ---- nose
     lampP = B.path([('F', .56, .975, .02), ('C', .62, .975, .02), ('C', .62, 1.225, .03), ('F', .54, 1.225, .02)]); gr = B.path([('F', 0, .925), ('F', .50, .925, .03), ('F', .485, 1.225, .03), ('F', 0, 1.225)]); mk = B.path([('C', .70, .985, .012), ('C', 1.0, .985, .012), ('C', 1.0, 1.21, .012), ('C', .70, 1.21, .012)], .03)
     c.panel(B, B.path([('F', 0, .86), ('C', 1.12, .86), ('C', 1.12, 1.265), ('F', 0, 1.265)]), 'paint', [lampP, gr, mk], depth=.03)
@@ -38,7 +38,7 @@ def mudcat():
     c.panel(K, K.path([('F', 0, -1.355), ('F', xh+.02, -1.355), ('F', xh+.02, -1.18), ('F', 0, -1.18)]), 'plastic', off=-.012, r=.004)
     # ---- cab above the waist
     def gfd(P): x, y, z = P.T; k = x/.85; return np.stack([x, y+.034*(1-k*k)*ss(1.6, 2.02, y), z-.085*(1-k*k)*ss(.4, -.6, z)+.02*(1-k*k)*ss(.2, .7, z)], -1)
-    G = Shell(curve((1.28, -1.37), (1.36, -1.30), (2.02, -.70)), curve((1.3, .85), (2.02, .77)), curve((1.28, .912), (1.36, .902), (1.62, .862), (1.85, .812), (2.02, .765)), .085, .07, 2.03, .055, gfd, .15)
+    G = Shell(curve((1.28, -1.37), (1.36, -1.30), (2.02, -.70)), curve((1.3, .85), (2.02, .77)), curve((1.28, .912), (1.36, .902), (1.62, .862), (1.85, .812), (2.02, .765)), .085, .07, 2.03, .055, gfd, .17)
     ws = G.path([('F', 0, 1.40), ('F', .785, 1.40, .05), ('F', .69, 1.945, .05), ('F', 0, 1.945)]); rw = G.path([('R', .66, 1.41, .04), ('R', 0, 1.41), ('R', 0, 1.90), ('R', .62, 1.90, .04)])
     c.panel(G, G.path([('F', 0, 1.29), ('C', .82, 1.29), ('C', .82, 1.965), ('D', .15, 1.965), ('D', .15, 1.29), ('R', 0, 1.29), ('R', 0, 'top+.02'), ('F', 0, 'top+.02')]), 'paint', [ws, rw], depth=.02) if False else None
     c.panel(G, G.path([('F', 0, 1.29), ('C', .82, 1.29), ('C', .82, 1.965), ('S', .05, 1.965), ('S', .05, 'top+.03'), ('F', 0, 'top+.03')]), 'paint', [ws], depth=.02); c.panel(G, G.path([('S', .05, 1.965), ('D', .12, 1.965), ('D', .12, 1.29), ('R', 0, 1.29), ('R', 0, 'top+.03'), ('S', .05, 'top+.03')]), 'paint', [rw], depth=.02, gap=.001, r=.002)
@@ -58,7 +58,7 @@ def mudcat():
     c.add(box(1.66, .7, .04, 0).mv(0, 1.02, .81), 'cabin', 'one'); seat(c, .42, -.32, fl, 'seatt'); c.add(box(1.3, .14, .42, .05).mv(0, fl+.3, .48), 'seatt', 'one'); c.add(box(1.3, .5, .12, .05).rot(8, 0, 0).mv(0, fl+.6, .70), 'seatt', 'one')
     cabin_front(c, -1.12, 1.36, .84, -.42, fl); figure(c, -.42, -.26, fl+.36, 'yellow', hands=[(-.52, 1.27, -.72), (-.32, 1.27, -.72)])
     # ---- bed
-    D = Shell(.905, 2.70, hw, .04, .07, 1.36, .034, ffd, .115, B.rows); D.arcs = [(zr, yc, R, .15)]; tl = D.path([('D', .30, .955, .02), ('R', .835, .955, .02), ('R', .835, 1.265, .02), ('D', .30, 1.265, .02)], .04)
+    D = Shell(.905, 2.70, hw, .04, .07, 1.36, .034, ffd, .13, B.rows); D.arcs = [(zr, yc, R, .15)]; tl = D.path([('D', .30, .955, .02), ('R', .835, .955, .02), ('R', .835, 1.265, .02), ('D', .30, 1.265, .02)], .04)
     fu = [D.path([('S', 1.05, 1.13, .03), ('S', 1.21, 1.13, .03), ('S', 1.21, 1.29, .03), ('S', 1.05, 1.29, .03)], .04)]
     bs = D.path([('C', .2, .612), ('arc', zr, yc, R, 172, 8), ('S', 2.52, .63), ('D', .0, .70), ('D', .0, 'top+.04'), ('C', .2, 'top+.04')]); c.panel(D, bs, 'paint', depth=.035)
     c.panel(D, D.path([('D', .0, .70), ('R', .815, .70), ('R', .815, 'top+.04'), ('D', .0, 'top+.04')]), 'paint', [tl], gap=.0012, r=.003, depth=.03)
@@ -142,11 +142,11 @@ def taillamp(c, S, poly, xs, stop, turn, red='lensr'):
 def hook(c, p, mat='red', s=1):
     c.add(tube(bend([(0, .055, 0), (0, .03, 0), (.028, .0, 0), (.0, -.032, 0), (-.026, -.008, 0)], .03, 4), .009, 7).rot(0, 90, 0).mv(*p), mat, 'one')
 def shackle(c, p, s=-1, mat='red', side='both'):
-    x, y, z = p; c.add(box(.022, .06, .06, .008).mv(x, y, z-s*.0), 'satin', side); c.add(tube(bend([(x-.028, y, z+s*.02), (x-.032, y-.03, z+s*.05), (x, y-.075, z+s*.06), (x+.032, y-.03, z+s*.05), (x+.028, y, z+s*.02)], .04, 4), .0095, 7), mat, side); c.add(cyl(.011, .085, 8).rot(0, 0, 90).mv(x, y, z+s*.018), 'steel', side)
+    x, y, z = p; c.add(box(.022, .06, .06, .008).mv(x, y, z-s*.0), 'satin', side); c.add(tube(bend([(x-.028, y, z+s*.02), (x-.032, y-.03, z+s*.05), (x, y-.075, z+s*.06), (x+.032, y-.03, z+s*.05), (x+.028, y, z+s*.02)], .04, 2), .0095, 5), mat, side); c.add(cyl(.011, .085, 8).rot(0, 0, 90).mv(x, y, z+s*.018), 'steel', side)
 def work_lamp(c, p, side='one', back=True):
     x, y, z = p; c.add(box(.11, .085, .05, .014).mv(x, y, z), 'plastic', side); V = 1 if back else -1; c.add(box(.095, .07, .006, .003).mv(x, y, z+V*.026), 'reflect', side); [c.add(box(.022, .022, .006, .002).mv(x+i*.03, y+j*.016, z+V*.029), 'barled', side) for i in (-1, 0, 1) for j in (-1, 1)]; c.add(box(.02, .05, .02, .004).mv(x, y-.055, z), 'satin', side)
 def antenna(c, p, L, lean=.05, side='one'):
-    x, y, z = p; c.add(lathe([(.034, 0), (.032, .012), (.016, .02), (.012, .05), (0, .055)], 14).mv(x, y, z), 'plastic', side); c.add(coil(.009, .003, .06, 7, 7, 4).mv(x, y+.05, z), 'steel', side); t = np.linspace(0, 1, 5); c.add(tube(np.c_[x+0*t, y+.10+t*L, z+lean*L*t*t], .0035, 5), 'plastic', side); c.add(ball(.008, 8, 6).mv(x, y+.10+L, z+lean*L), 'plastic', side)
+    x, y, z = p; c.add(lathe([(.034, 0), (.032, .012), (.016, .02), (.012, .05), (0, .055)], 10).mv(x, y, z), 'plastic', side); c.add(coil(.009, .003, .06, 5, 5, 3).mv(x, y+.05, z), 'steel', side); t = np.linspace(0, 1, 5); c.add(tube(np.c_[x+0*t, y+.10+t*L, z+lean*L*t*t], .0035, 5), 'plastic', side); c.add(ball(.008, 8, 6).mv(x, y+.10+L, z+lean*L), 'plastic', side)
 def dome(c, p, r, glass='gloss'):
     x, y, z = p; c.add(lathe([(r*1.15, 0), (r*1.12, r*.3), (r, r*.42), (0, r*.42)], 24).mv(x, y, z), 'plastic', 'one'); c.add(ball(r*.93, 24, 8, 0, 90).mv(x, y+r*.42, z), glass, 'one'); c.add(torus(r*.95, r*.05, 24, 5).mv(x, y+r*.42, z), 'steel', 'one')
 def anemo(c, p, h, side='one'):
@@ -159,7 +159,7 @@ def mudflap(c, x, z, w, y1, h, pic=None):
     c.add(box(w, h, .012, .004).rot(5, 0, 0).mv(x, y1-h/2, z), 'rubber'); c.add(box(w*.9, .02, .014, .004).rot(5, 0, 0).mv(x, y1-h+.03, z+.012), 'steel')
 def gear(c, fy):
     """what Gus hauls: spare, cases, fuel, rope, hail dents and all"""
-    sp = Car(MATS); tyre(sp, .44, .26, .26, 18, 24, style='road'); rim_steel(sp, .262, .2)
+    sp = Car(MATS); tyre(sp, .44, .26, .26, 14, 20, style='road'); sp.add(xw(lathe([(.262, .06), (.20, .10), (.16, .06), (.08, .05), (0, .055)], 20)), 'alloyd', 'one')
     for g, m, _ in sp.parts: c.add(g.rot(0, 0, 90).rot(0, 20, 0).mv(-.36, fy+.17, 1.50), m, 'one')
     case(c, .62, .34, .42, (.42, fy+.03, 1.22), 'orange', 4); case(c, .5, .26, .36, (.44, fy+.03, 1.68), 'grey', -5); case(c, .40, .2, .3, (.43, fy+.375, 1.23), 'olive', 9)
     c.add(box(.17, .44, .34, .03).mv(-.70, fy+.24, 2.22), 'red', 'one'); c.add(box(.03, .30, .2, .01).mv(-.612, fy+.25, 2.22), 'red', 'one'); c.add(cyl(.028, .05, 10).mv(-.70, fy+.48, 2.12), 'plastic', 'one'); c.add(tube(bend([(-.70, fy+.46, 2.18), (-.70, fy+.53, 2.2), (-.70, fy+.53, 2.33), (-.70, fy+.46, 2.35)], .03), .014, 7), 'red', 'one')
@@ -174,7 +174,7 @@ def pod(c, p):
 def rim_steel(c, R, w, mat='alloyd', n=8):
     barrel(c, R, w, mat, 32, mat); c.add(rim_face(R-.012, [sector(R*.52, R*.80, i*360/n+6, (i+1)*360/n-6, .014) for i in range(n)], .012, .004, lambda r: w*.5-.055-.03*ss(R*.55, R*.2, r), 32), mat, 'one'); hub(c, .045, w*.5-.07, 6, .075)
 def wheel_mudcat():
-    c = Car(MATS); R = .272; tyre(c, .5, .31, R, 25, 44); barrel(c, R, .30, 'alloyd', 40, 'alloy'); brake(c, R*.72, -.02)
+    c = Car(MATS); R = .272; tyre(c, .5, .31, R, 25, 32); barrel(c, R, .30, 'alloyd', 32, 'alloy'); brake(c, R*.72, -.02)
     wins = [sector(R*.36, R*.86, i*60+7, i*60+53, .022, 3, 4, 4) for i in range(6)]; c.add(rim_face(R-.01, wins, .03, .008, lambda r: .075+.028*ss(R*.25, R*.95, r), 48), 'alloyd', 'one'); hub(c, .042, .10, 6, .074, 'chrome')
     for i in range(18): a = i*20*pi/180; c.add(xw(cyl(.0075, .012, 6, .002)).mv(.146, (R-.012)*math.sin(a), (R-.012)*math.cos(a)), 'bolt', 'one')
     return c

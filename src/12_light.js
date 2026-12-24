@@ -12,10 +12,10 @@ const LOOK=[
 //  expo: base exposure. adapt: how far the lens may open or close by itself, in stops. key: brightness it aims for.
 //  wb: white balance. con, sat: contrast and saturation. lo, hi: colour pushed into shadows and highlights.
 const LENS=[
- {sun:'#ffdcae',sunI:3.3,env:1.0,dusty:.45,beam:.0,expo:1.0,adapt:.9,key:.30,wb:[1.0,1.0,1.02],con:1.17,sat:1.12,lo:[-.006,.0,.010],hi:[.014,.004,-.012]},
- {sun:'#ffb983',sunI:3.0,env:1.0,dusty:.9,beam:.35,expo:1.05,adapt:.9,key:.28,wb:[.96,1.0,1.06],con:1.18,sat:1.02,lo:[-.002,-.002,.012],hi:[.018,.004,-.014]},
- {sun:'#fff0d2',sunI:3.1,env:1.0,dusty:.2,beam:.2,expo:.95,adapt:.9,key:.29,wb:[1.04,.99,1.0],con:1.15,sat:.98,lo:[-.004,.004,.006],hi:[.012,.008,-.008]},
- {sun:'#a9bbe6',sunI:.42,env:2.6,dusty:.25,beam:4.2,expo:2.1,adapt:1.0,key:.13,wb:[1.0,1.0,1.0],con:1.10,sat:.95,lo:[-.004,.0,.014],hi:[.008,.003,-.006]}
+ {sun:'#ffdcae',sunI:3.3,env:1.0,dusty:.45,beam:.0,expo:1.0,adapt:.9,key:.26,wb:[.955,1.0,1.10],con:1.17,sat:1.12,lo:[-.006,.0,.010],hi:[.014,.004,-.012]},
+ {sun:'#ffb983',sunI:3.0,env:1.0,dusty:.9,beam:.35,expo:1.05,adapt:.9,key:.24,wb:[.93,1.0,1.12],con:1.18,sat:1.02,lo:[-.002,-.002,.012],hi:[.018,.004,-.014]},
+ {sun:'#fff0d2',sunI:3.1,env:1.0,dusty:.2,beam:.2,expo:.95,adapt:.9,key:.25,wb:[1.04,.99,1.0],con:1.15,sat:.98,lo:[-.004,.004,.006],hi:[.012,.008,-.008]},
+ {sun:'#a9bbe6',sunI:.42,env:2.6,dusty:.25,beam:3.4,expo:2.0,adapt:1.0,key:.13,wb:[1.0,1.0,1.0],con:1.14,sat:.86,lo:[-.004,.0,.014],hi:[.008,.003,-.006]}
 ];
 const sunL=new T.DirectionalLight(0xffffff,3);sunL.layers.enableAll();scene.add(sunL,sunL.target); // its shadows come from Shade below, shared with the custom shaders
 const caster=o=>{o.traverse(c=>{if(c.isMesh){c.castShadow=true;c.receiveShadow=true}});return o};
@@ -111,8 +111,8 @@ const Post=(()=>{
     vec2 ex=vec2(px.x,0.),ey=vec2(0.,px.y);float r=lz(d,vU+ex),l=lz(d,vU-ex),t=lz(d,vU+ey),b=lz(d,vU-ey);
     vec3 X=abs(r-z)<abs(l-z)?vp(vU+ex,r)-P:P-vp(vU-ex,l),Y=abs(t-z)<abs(b-z)?vp(vU+ey,t)-P:P-vp(vU-ey,b),N=normalize(cross(X,Y));
     float R=.75+z*.022,s=min(R/(z*pr.y)*.5,.13),a=ign(gl_FragCoord.xy)*6.2832;
-    for(int i=0;i<n;i++){float q=(float(i)+.6)/float(n);vec2 u=vU+vec2(cos(a),sin(a))*vec2(px.x/px.y,1.)*s*q;a+=2.4;vec3 v=vp(u,lz(d,u))-P;float e=dot(v,v);o+=max(dot(v,N)-.012*z*.12-.015,0.)*max(1.-e/(R*R*1.5),0.)/(e+.03*R)*R;}
-    o=clamp(o*.62/float(n),0.,1.);}
+    for(int i=0;i<n;i++){float q=(float(i)+.6)/float(n);vec2 u=clamp(vU+vec2(cos(a),sin(a))*vec2(px.x/px.y,1.)*s*q,px,1.-px);a+=2.4;vec3 v=vp(u,lz(d,u))-P;float e=dot(v,v);o+=max(dot(v,N)-.012*z*.12-.015,0.)*max(1.-e/(R*R*1.5),0.)/(e+.03*R)*R;}
+    o=clamp(o*.85/float(n),0.,1.);}
     gl_FragColor=vec4(1.-o,z,0.,1.);}`,{d:tex(),pr,px,n:{value:8}});
   const occB=fs(`uniform sampler2D t;uniform vec2 px;void main(){vec2 c=texture2D(t,vU).rg;float s=c.r,w=1.;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){if(x==0&&y==0)continue;vec2 q=texture2D(t,vU+vec2(float(x),float(y))*px*1.5).rg;float k=max(0.,1.-abs(q.g-c.g)/(c.g*.03+.06));s+=q.r*k;w+=k;}gl_FragColor=vec4(s/w,c.g,0.,1.);}`,{t:tex(),px});
   const occA=fs(`uniform sampler2D t;void main(){float a=texture2D(t,vU).r;gl_FragColor=vec4(pow(vec3(a),vec3(1.12,1.18,1.2)),1.);}`,{t:tex()});
@@ -133,7 +133,7 @@ const Post=(()=>{
   const mist=fs(COMMON+LZ.replace(/float ign[^\n]*/,'')+`uniform sampler2D zt;uniform mat4 cw;uniform float dens;void main(){float z=min(texture2D(zt,vU).g,75.);vec3 d=mat3(cw)*vec3((vU*2.-1.)*pr.xy,-1.);vec3 s=vec3(0.);float n=0.,j=ign(gl_FragCoord.xy);
     for(int i=0;i<10;i++){float q=(float(i)+j)*.1,t=q*q*z;vec3 p=uEye+d*t;float g=.5+texture2D(uN,p.xz*.021+vec2(uT*.05,p.y*.06)).r;s+=beam(p)*g*(2.*q*z*.1);}
     gl_FragColor=vec4(s*dens,1.);}`,Object.assign({},U,{pr,zt:tex(),cw:{value:new T.Matrix4()},dens:{value:.01}}));
-  const shaft=fs(`uniform sampler2D t,zt;uniform vec4 sp;float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}void main(){vec2 v=(sp.xy-vU);vec3 s=vec3(0.);float j=ign(gl_FragCoord.xy);for(int i=0;i<12;i++){float q=(float(i)+j)/12.;vec2 u=vU+v*q*.85;float g=step(3000.,texture2D(zt,u).g);s+=min(texture2D(t,u).rgb,vec3(3.))*g*(1.-q*.6)*exp(-dot(u-sp.xy,u-sp.xy)*14.);}gl_FragColor=vec4(s*sp.w*.018,1.);}`,{t:tex(),zt:tex(),sp:vec(0,0,0,0)});
+  const shaft=fs(`uniform sampler2D t,zt;uniform vec4 sp;float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}void main(){vec2 v=(sp.xy-vU);vec3 s=vec3(0.);float j=ign(gl_FragCoord.xy);for(int i=0;i<12;i++){float q=(float(i)+j)/12.;vec2 u=vU+v*q*.85;float g=step(3000.,texture2D(zt,u).g);s+=min(texture2D(t,u).rgb,vec3(3.))*g*(1.-q*.6)*exp(-dot(u-sp.xy,u-sp.xy)*14.);}gl_FragColor=vec4(s*sp.w*.009,1.);}`,{t:tex(),zt:tex(),sp:vec(0,0,0,0)});
   const tiny=fs('uniform sampler2D t;void main(){vec3 c=vec3(0.);for(int y=0;y<4;y++)for(int x=0;x<4;x++){vec3 q=texture2D(t,vU+(vec2(float(x),float(y))-1.5)*vec2(.25/14.,.25/18.)).rgb;c+=min(q,vec3(6.));}gl_FragColor=vec4(c/16.,1.);}',{t:tex()});
   // exposure: one pixel that drifts toward what the scene needs
   const eyeM=fs(`uniform sampler2D t,o;uniform float rate,key,lim;void main(){float s=0.,w=0.;for(int y=0;y<9;y++)for(int x=0;x<7;x++){vec2 u=(vec2(float(x),float(y))+.5)/vec2(7.,9.);float k=exp(-dot(u-vec2(.5,.45),u-vec2(.5,.45))*3.);vec3 c=texture2D(t,u).rgb;s+=log2(clamp(dot(c,vec3(.25,.65,.1)),.002,6.))*k;w+=k;}
@@ -141,7 +141,7 @@ const Post=(()=>{
   // rain and mud on the glass. rg: how far the picture is bent, b: blur from water film, a: mud
   const glass=fs(`uniform sampler2D uN;uniform float tm,wet,mud,asp,run;float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
    vec3 drops(vec2 u,float n,float sp,float s){vec2 g=u*n;float c=floor(g.x);g.y+=tm*sp*(.4+h(vec2(c,s)))+h(vec2(c,s+9.))*17.;vec2 i=floor(g),f=fract(g)-.5;float r=h(i+s),q=fract(r*7.+tm*(.12+.2*r));if(r>wet*.62)return vec3(0.);
-     vec2 o=(vec2(h(i+s+3.),h(i+s+5.))-.5)*.5;f-=o;f.x+=.05*sin(g.y*9.+r*40.);float R=(.07+.15*fract(r*31.))*smoothstep(1.,.75,q)*smoothstep(0.,.05,q),d=length(f*vec2(1.,sp>0.?.72:1.));float m=smoothstep(R,R*.55,d);return vec3(f/max(R,.02)*m,m);}
+     vec2 o=(vec2(h(i+s+3.),h(i+s+5.))-.5)*.5;f-=o;f.x+=.05*sin(g.y*9.+r*40.);float R=(.05+.12*fract(r*31.))*smoothstep(1.,.75,q)*smoothstep(0.,.05,q),d=length(f*vec2(1.,sp>0.?.72:1.));float m=smoothstep(R,R*.55,d);return vec3(f/max(R,.02)*m,m);}
    void main(){vec2 u=vec2(vU.x*asp,vU.y);vec3 a=vec3(0.);float mu=0.,film=0.;
     if(wet>.01){vec3 b=drops(u,5.,.05,1.),c=drops(u*1.13+3.7,11.,0.,2.),e=drops(u+1.9,3.2,.5+run,4.);a=b+c*.8+e;
      // thin water dragged up the glass by the wind, wiped by the airflow in slow bands
@@ -156,7 +156,7 @@ const Post=(()=>{
    float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
    void main(){vec2 u=vU,c0=vU-.5,p=1./res;vec4 gl=vec4(0.);
     if(sh.y>0.){float w=exp(-pow((u.y-sh.x)*26.,2.));if(w>.02)u+=(vec2(texture2D(uN,vec2(u.x*3.,u.y*9.-tm*.35)).r,texture2D(uN,vec2(u.x*4.+.5,u.y*12.-tm*.5)).g)-.5)*p*sh.y*w;}
-    if(sh.z>0.){gl=texture2D(g,vU);u+=gl.xy*vec2(.018,.018);}
+    if(sh.z>0.){gl=texture2D(g,vU);u+=gl.xy*.013;}
     vec3 c=texture2D(t,u).rgb;
     if(k.y>0.){vec3 a=texture2D(t,u+vec2(p.x,p.y)*.8).rgb+texture2D(t,u+vec2(-p.x,p.y)*.8).rgb+texture2D(t,u+vec2(p.x,-p.y)*.8).rgb+texture2D(t,u-p*.8).rgb;a*=.25;
       // sharpen in proportion, so that bright edges do not ring
@@ -164,9 +164,9 @@ const Post=(()=>{
     if(k.x>0.){vec2 f=c0*dot(c0,c0)*k.x;c.r=mix(c.r,texture2D(t,u+f).r,.8);c.b=mix(c.b,texture2D(t,u-f).b,.8);}
     if(k.z>0.){vec4 q=texture2D(m,u);c=mix(c,q.rgb,q.a);}
     vec3 bm=texture2D(b,u).rgb;c+=bm*bl;
-    if(sh.z>0.){c=mix(c,texture2D(m,u+gl.xy*.05).rgb*1.04+bm*.02,gl.z*.75);c=mix(c,dirt*(.6+.4*h(floor(vU*90.))),gl.w*.9);}
+    if(sh.z>0.){c=mix(c,texture2D(m,u+gl.xy*.026).rgb*1.04+bm*.02,gl.z*.75);c=mix(c,dirt*(.6+.4*h(floor(vU*90.))),gl.w*.9);}
     if(k.w>0.)c+=texture2D(ai,vU).rgb;
-    if(vS>0.){vec2 a=vec2(res.x/res.y,1.),d=(vU-sp.xy)*a;float r=length(d);vec3 s=vec3(1.,.82,.6)*(.30*exp(-r*5.)+.10*exp(-r*1.6));
+    if(vS>0.){vec2 a=vec2(res.x/res.y,1.),d=(vU-sp.xy)*a;float r=length(d);vec3 s=vec3(1.,.82,.6)*(3.*exp(-r*r*2600.)+.5*exp(-r*22.)+.16*exp(-r*5.)+.035*exp(-r*1.6));
       for(int i=0;i<3;i++){float q=i==0?.55:i==1?1.35:1.8;vec2 o=(vU-mix(sp.xy,vec2(1.)-sp.xy,q*.72))*a;float R=i==0?.035:i==1?.07:.11;s+=(i==1?vec3(.5,.7,.5):vec3(.75,.5,.35))*smoothstep(R,R*.82,length(o))*.018;}
       c+=s*vS*sp.w;}
     c*=wb*expo*exp2(vE);c*=1.-vig*dot(c0,c0)*(1.4+dot(c0,c0));
@@ -216,7 +216,7 @@ const Post=(()=>{
         if(!photo){const f=(P0.boosting?.021:.0135)/Math.max(vw.dt,.004);m5.copy(cam.projectionMatrix).multiply(m4.compose(vw.p.clone().multiplyScalar(f),new T.Quaternion().slerp(vw.q,Math.min(f,1.6)),_s.set(1,1,1)));q.pm.value.copy(m5);_s.set(1,1,1)}
         if(!photo||q.dof.value>.5){pass(mot,mo);blur=1}}
       // light in the air
-      let lit=0;if(mid&&U.uBeam.value>.5){const q=mist.uniforms;q.zt.value=U.uZ.value;q.cw.value.copy(cam.matrixWorld);q.dens.value=.0022+.011*U.uWet.value+.004*U.uDusty.value;pass(mist,air);lit=1}
+      let lit=0;if(mid&&U.uBeam.value>.5){const q=mist.uniforms;q.zt.value=U.uZ.value;q.cw.value.copy(cam.matrixWorld);q.dens.value=.0007+.0016*U.uWet.value+.0012*U.uDusty.value;pass(mist,air);lit=1}
       sunS.copy(U.uSun.value).transformDirection(cam.matrixWorldInverse);const front=-sunS.z,sx=sunS.x/front/pr.value.x*.5+.5,sy=sunS.y/front/pr.value.y*.5+.5,edge=front>.05?cl(1.6-2*Math.max(Math.abs(sx-.5),Math.abs(sy-.5))):0,day=1-U.uNight.value;
       if(edge>0&&day>.3){u.sp.value.set(sx,sy,.012,edge*day);if(full&&!lit){const q=shaft.uniforms;q.t.value=chain[0].texture;q.zt.value=U.uZ.value;q.sp.value.copy(u.sp.value);pass(shaft,air);lit=1}}else u.sp.value.w=0;
       // water and mud on the glass

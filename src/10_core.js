@@ -115,8 +115,8 @@ float sunVis(vec2 p){float l=length(uSun.xz),tn=uSun.y/l,v=1.;vec2 s=uSun.xz/l;
 // light from the sky on a matte surface facing n, from the captured sky (spherical harmonics, see Env)
 vec3 ambient(vec3 n){return max(uSH[0]+uSH[1]*n.y+uSH[2]*n.z+uSH[3]*n.x+uSH[4]*(n.x*n.y)+uSH[5]*(n.y*n.z)+uSH[6]*(3.*n.z*n.z-1.)+uSH[7]*(n.x*n.z)+uSH[8]*(n.x*n.x-n.y*n.y),vec3(0.));}
 // lightning: strength at p, and what it adds to a surface
-float flash(vec3 p){vec3 q=p-uFl.xyz;return uFl.w*uFlk*mix(.4,1.,uNight)/(1.+dot(q,q)*3.4e-7);}
-vec3 flashL(vec3 p,vec3 n){return vec3(.8,.85,1.08)*flash(p)*(.35+.9*max(dot(n,normalize(uFl.xyz-p)),0.));}
+float flash(vec3 p){vec3 q=p-uFl.xyz;return uFl.w*uFlk*mix(.38,.7,uNight)/(1.+dot(q,q)*3.4e-7);}
+vec3 flashL(vec3 p,vec3 n){return vec3(.8,.85,1.08)*flash(p)*(.25+1.3*max(dot(n,normalize(uFl.xyz-p)),0.));}
 // light of the player's rig at wp: two headlamps with a hot spot and a wide spill, and the glow of the tail lamps
 vec3 beam(vec3 wp){vec3 c=vec3(0.),r=wp-uTail.xyz;float q=dot(r,r);if(q<60.)c+=vec3(1.,.055,.02)*uTail.w/(1.+q*1.4)*(1.-q/60.);
  if(uBeam<.01)return c;r=wp-uLmp;float f=dot(r,uLmD);if(f<.05||f>260.)return c;
@@ -133,15 +133,17 @@ float sunShadow(vec3 wp){if(uShN<1)return 1.;
  if(ed>0.){float z=p.z-.035/uShP.x,w=.045,n=0.,m=0.;vec2 u=1./uShP.yz;
   if(uShN>5){for(int i=0;i<4;i++){float a=r+float(i)*1.571,q=.06+.26*float(i),d=_ud(texture2D(uShD,p.xy+vec2(cos(a),sin(a))*q*u));if(d<z){m+=d;n+=1.;}}
    if(n>0.)w=clamp((z-m/n)*uShP.x*.013,.014,.75);}
-  float c=0.;for(int i=0;i<uShN;i++){float a=r+float(i)*2.4,q=sqrt((float(i)+.5)/float(uShN))*w;c+=texture(uShT,vec3(p.xy+vec2(cos(a),sin(a))*q*u,z));}v=c/float(uShN);}
+  int N=uShN>5&&n<1.?3:uShN;float c=0.;for(int i=0;i<N;i++){float a=r+float(i)*2.4,q=sqrt((float(i)+.5)/float(N))*w;c+=texture(uShT,vec3(p.xy+vec2(cos(a),sin(a))*q*u,z));}v=c/float(N);}
  if(ed<1.){p=(uShG*vec4(wp,1.)).xyz;b=abs(p.xy-.5);float ef=smoothstep(.5,.42,max(b.x,b.y)),c=1.;if(ef>0.&&p.z<1.){float z=p.z-.3/uShQ.x;vec2 u=.42/uShQ.yz;c=0.;
    for(int i=0;i<3;i++){float a=r+float(i)*2.094,q=.4+.3*float(i);c+=texture(uShF,vec3(p.xy+vec2(cos(a),sin(a))*q*u,z));}c=mix(1.,c/3.,ef);}
   v=mix(c,v,ed);}
  return v;}
 #endif
+// sky light left on the ground under the player's rig
+float underRig(vec3 wp){vec2 v=wp.xz-uCar.xy;if(dot(v,v)>25.)return 1.;vec2 b=max(abs(vec2(dot(v,vec2(-uCar.w,uCar.z)),dot(v,uCar.zw)))-vec2(.7,2.3),0.);return 1.-.86*exp(-dot(b,b)*3.2)*smoothstep(1.,.1,abs(wp.y-uTail.y+.95));}
 // all light falling on a matte surface: albedo * lightAt(...)
 vec3 beamL(vec3 wp,vec3 N){return beam(wp)*(.3+.9*max(dot(N,normalize(uLmp-wp)),0.));}
-vec3 lightAt(vec3 wp,vec3 N,float sh){return uSunC*max(dot(N,uSun),0.)*sh*sunVis(wp.xz)+ambient(N)*mix(.5,1.,stormShade(wp.xz))+flashL(wp,N)+beamL(wp,N);}
+vec3 lightAt(vec3 wp,vec3 N,float sh){return uSunC*max(dot(N,uSun),0.)*sh*sunVis(wp.xz)+ambient(N)*mix(.5,1.,stormShade(wp.xz))*underRig(wp)+flashL(wp,N)+beamL(wp,N);}
 `;
 const mat=(vs,fs,o={},u={})=>new T.ShaderMaterial(Object.assign({uniforms:Object.assign({},U,u),vertexShader:'precision highp float;\n#define VERT\n'+COMMON+vs,fragmentShader:'precision highp float;\n'+COMMON+fs},o));
 // hook a built-in three.js material into the same haze, storm shade, lightning and headlights

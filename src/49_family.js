@@ -55,8 +55,8 @@ const Family=(()=>{
       const r=await rpc('dryline_family_put',{p_code:code,p_id:id,p_name:p.n,p_best:p.best,p_star:p.star||0,p_save:mine?j:null,p_rev:m.rev});if(code!==fam)return;
       if(!r){leave();return}state='live';seen[id]=1;mix(id,r);keep();
       if(r.save==null){setMeta(id,{rev:r.rev,h:mine?h:m.h});return}
-      let q=null;try{q=wash(JSON.parse(r.save))}catch(e){}
-      if(q&&typeof q==='object'&&(!mine||(+q.hype||0)>=(+o.hype||0))){
+      let q=null;try{q=wash(checkTree(JSON.parse(r.save)));if(!checkedBackup({n:'',best:[],s:q}))q=null}catch(e){q=null}
+      if(q&&(!mine||(+q.hype||0)>=(+o.hype||0))){
         if(id===P.cur){if(!MENU.includes(G.mode))return;load(q);save();setMeta(id,{rev:r.rev,h:mark(slim(SAVE))});if(G.mode==='title')home()} // never swap a career in the middle of a chase
         else{try{localStorage.setItem('dryline.v1.'+id,JSON.stringify(q))}catch(e){return}setMeta(id,{rev:r.rev,h:mark(slim(q))})}
         return}

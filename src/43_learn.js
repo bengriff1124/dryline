@@ -62,7 +62,7 @@ Mods.html(`<style>
 #rTeach{width:100%;display:grid;gap:9px}#rTeach .lesson{min-height:112px}#rTeach p{padding-bottom:4px}#rTeach .alt{min-height:44px;font-size:16px;padding:7px 16px 3px}
 #rTeach div:last-child{display:flex;gap:9px}#rTeach div:last-child .alt{flex:1}
 @media (max-width:359px){#rSeg .seg button{min-width:98px;padding:4px 8px}}
-@media (orientation:portrait) and (max-height:640px){#radar.les h2{display:none}#rTeach .lesson{font-size:14.5px;padding:8px 12px 6px;min-height:0}}
+@media (orientation:portrait) and (max-height:640px){#radar{gap:10px;padding-top:12px;padding-bottom:12px}#radar h2{font-size:20px}#radar #bigBox{width:min(372px,calc(100% - 14px),36vh)}#radar #cells button{min-height:46px}#radar #bRX{min-height:52px}#radar.les h2{display:none}#rTeach .lesson{font-size:14.5px;padding:8px 12px 6px;min-height:0}}
 @media (orientation:landscape) and (max-height:520px){#rTeach .lesson{font-size:14.5px;padding:8px 12px 6px;min-height:0}}
 </style>
 <div id="gToast" role="status"></div>

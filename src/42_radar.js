@@ -66,4 +66,4 @@ function drawRadar(cv,range,big){
 }
 const mi=d=>{const m=d/804.7;return m<.95?(Math.round(m*10)/10||.1)+' mi':m.toFixed(1)+' mi'}; // half-scale miles so the plains feel big
 // the stage of its life a storm is in, in the words the field guide uses
-const stText=s=>{const t=s.tor;return s.st==='tor'?(t.d<1&&!t.down?'Funnel dropping':s.dur-s.t<14?'Roping out':t.str<.5?'Touching down':t.o.n):s.st==='rot'?(s.g<.8?'Starting to turn':'Turning, wall cloud'):s.st==='die'?'Fading':s.g<.45?'Young tower':'Growing tower'};
+const stText=s=>{const t=s.tor;return s.st==='tor'?(t.d<1&&!t.down?'Funnel dropping':s.dur-s.t<14?'Roping out':t.str<.5?'Touching down':t.o.n):s.st==='rot'?(s.g<.8?'Turning':'Wall cloud'):s.st==='die'?'Fading':s.g<.45?'Young tower':'Growing tower'};

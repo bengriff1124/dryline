@@ -12,8 +12,8 @@
   // and it also switches by itself when the game is put away or comes back on the title. Never during a chase.
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had)return;if(!used)return go();fresh=true;offer()});
   function offer(){const t=document.getElementById('title');if(!t||document.getElementById('newV'))return;
-    const b=document.createElement('button');b.id='newV';b.className='go';b.textContent='New version ready. Tap to update';
-    b.style.cssText='position:absolute;z-index:9;left:50%;transform:translateX(-50%);top:max(10px,env(safe-area-inset-top));width:max-content;max-width:92%;min-height:48px;font-size:17px;padding:8px 22px 4px';
+    const b=document.createElement('button');b.id='newV';b.className='go';b.textContent='New version. Tap to update';
+    b.style.cssText='position:absolute;z-index:9;left:50%;transform:translateX(-50%);top:max(10px,env(safe-area-inset-top));width:max-content;max-width:92%;min-height:48px;font-size:16px;padding:8px 38px 4px;white-space:nowrap';
     b.onclick=go;t.append(b)}
   document.addEventListener('visibilitychange',()=>{if(fresh&&onTitle())return go();look()});
   addEventListener('pageshow',look);addEventListener('online',look);setInterval(look,600000);

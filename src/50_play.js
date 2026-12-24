@@ -11,7 +11,7 @@ function subject(){ // what the lens should swing to
   let b=null;for(const s of storms){if(!s||s.g<.3)continue;const t=s.tor,D=Math.hypot((t||s).x-P0.x,(t||s).z-P0.z),v=D-(t&&t.d>.35?2600:s.st==='rot'?900:0)-(s.k===G.target?250:0);if(!b||v<b.v)b={v,s,D}}return b&&b.s}
 function subjPoint(s,o){const t=s.tor;if(t&&t.d>.35)return o.set(mix(t.x,s.x,.5),hgt(t.x,t.z)+CLOUD*.5,mix(t.z,s.z,.5));const D=Math.hypot(s.x-P0.x,s.z-P0.z);return s.st==='rot'&&D<1300?o.set(s.x,300,s.z):o.set(s.x+120*s.g,620,s.z-90*s.g)}
 function subjFill(s){const t=s.tor,D=Math.hypot(s.x-P0.x,s.z-P0.z);return t&&t.d>.35?[CLOUD,D]:s.st==='rot'&&D<1300?[640,D]:[1300,D]}
-function openCam(){if(G.mode!=='drive'||P0.air>0)return;G.mode='cam';K.ox=K.oy=0;K.sub=subject();inp.boost=inp.drift=inp.l=inp.r=0;inp.ana=0;padDot(0);
+function openCam(){if(G.mode!=='drive'||P0.air>0)return;G.mode='cam';K.camAt=performance.now();K.ox=K.oy=0;K.sub=subject();inp.boost=inp.drift=inp.l=inp.r=0;inp.ana=0;padDot(0);
   if(K.sub){const[h,D]=subjFill(K.sub),a=2*Math.atan(h/2/D),want=a/.6;K.zoom=fovZoom(cl(2*Math.atan(Math.tan(Math.min(want,2.4)/2)/(K.fr.h/H))*57.3,8,108))}else K.zoom=.2;$('zoom').value=K.zoom*100;
   $('cam').classList.add('on');$('hud').classList.remove('on');rig.visible=false;Snd.tick2()}
 function closeCam(){G.mode='drive';$('cam').classList.remove('on');$('hud').classList.add('on');rig.visible=true}
@@ -129,6 +129,12 @@ function closeRadar(){if(G.mode!=='radar')return;G.mode='drive';show('');plan()}
 function park(on){if(on){if(G.mode!=='drive')return;G.mode='pause';$('bSnd').textContent='Sound: '+(G.snd?'on':'off');$('bMus').textContent='Music: '+(G.mus?'on':'off');show('pause')}else if(G.mode==='pause'){G.mode='drive';show('');Snd.init()}}
 
 // ===== Controls =====
+// A tap counts only on the control the finger went down on. Some screens open or close on pointerdown, and the click
+// that follows would otherwise land on whatever has just appeared under the same finger.
+let pressed=null;
+addEventListener('pointerdown',e=>{pressed=e.target.closest('button,input')},true);
+addEventListener('click',e=>{if(e.detail===0)return; // keyboard or script
+  const b=e.target.closest('button,input');if(b&&b!==pressed){e.stopImmediatePropagation();e.preventDefault()}},true);
 const tap=(id,f)=>$(id).addEventListener('click',f);
 const padDot=v=>{$('pad').lastElementChild.style.transform=`translateX(${v*52}px)`};
 if(!noGL){
@@ -138,9 +144,9 @@ if(!noGL){
   $('cells').addEventListener('click',e=>{const b=e.target.closest('button');if(b){G.target=+b.dataset.k;G.userTarget=true;G.tcy=storms[G.target].cy;Snd.tick2();plan();rT=0}});
   tap('bPause',()=>park(true));tap('bRes',()=>park(false));tap('bSnd',()=>{G.snd=!G.snd;save();$('bSnd').textContent='Sound: '+(G.snd?'on':'off')});tap('bMus',()=>{G.mus=!G.mus;save();$('bMus').textContent='Music: '+(G.mus?'on':'off')});tap('bQuit',goCrew);
   tap('bAgain',()=>begin(G.next));tap('bCrew',goCrew);const rl=n=>$('reel').scrollBy({left:n*$('reel').clientWidth*.6,behavior:calm?'auto':'smooth'});tap('rP',()=>rl(-1));tap('rN',()=>rl(1));
-  $('air').addEventListener('pointerdown',endAir);tap('bCamX',closeCam);
+  $('air').addEventListener('pointerdown',endAir);tap('bCamX',()=>{if(performance.now()-K.camAt>400)closeCam()});
   $('shut').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();snap()});$('shut').addEventListener('keydown',e=>{if(e.key==='Enter')snap()});
-  $('bCam').addEventListener('pointerdown',e=>{e.preventDefault();openCam()});
+  $('bCam').addEventListener('pointerdown',e=>{e.preventDefault();openCam()});tap('bCam',e=>{if(e.detail===0)openCam()});
   const hold=(id,k)=>{const b=$(id),up=()=>{inp[k]=0;b.classList.remove('dn')};b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);inp[k]=1;b.classList.add('dn')});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,up)};hold('bDrift','drift');hold('bBoost','boost');
   const pad=$('pad');let pid=null;const pm=e=>{const r=pad.getBoundingClientRect(),v=cl((e.clientX-r.left-r.width/2)/(r.width*.3),-1,1);inp.ana=Math.abs(v)<.1?0:v;padDot(v);pad.setAttribute('aria-valuenow',v.toFixed(1))};
   pad.addEventListener('pointerdown',e=>{e.preventDefault();pid=e.pointerId;pad.setPointerCapture(pid);pm(e)});pad.addEventListener('pointermove',e=>{if(e.pointerId===pid)pm(e)});for(const n of['pointerup','pointercancel'])pad.addEventListener(n,e=>{if(e.pointerId===pid){pid=null;inp.ana=0;padDot(0)}});

@@ -21,7 +21,7 @@ const RigKit=(()=>{
     const I=new Uint32Array(2*(d.g[0]+d.g[1]+d.g[2])+d.g[3]+d.g[4]+d.g[5]),G=[];let w=0;const st=[0];d.g.forEach((x,i)=>st.push(st[i]+x));
     for(let g=0;g<3;g++){const w0=w;for(let i=st[g];i<st[g+1];i++)I[w++]=raw[i];for(let i=st[g];i<st[g+1];i+=3){I[w++]=raw[i]+n;I[w++]=raw[i+2]+n;I[w++]=raw[i+1]+n}for(let i=st[g+3];i<st[g+4];i++)I[w++]=raw[i];G.push([w0,w-w0])}
     const A={position:new T.BufferAttribute(P,3),normal:new T.BufferAttribute(Nr,4,true),aC:new T.BufferAttribute(C,4,true),aM:new T.BufferAttribute(M,4,true),aE:new T.BufferAttribute(E,4,true)};
-    const geo=g=>{const o=new T.BufferGeometry();for(const k in A)o.setAttribute(k,A[k]);o.setIndex(new T.BufferAttribute(g===undefined?I:I.subarray(G[g][0],G[g][0]+G[g][1]),1));o.boundingSphere=new T.Sphere(V(0,1.2,0),6+(d.sz[2]>8?4:0));return o};
+    const gs={},geo=g=>{if(gs[g])return gs[g];const o=gs[g]=new T.BufferGeometry();for(const k in A)o.setAttribute(k,A[k]);o.setIndex(new T.BufferAttribute(g===undefined?I:I.subarray(G[g][0],G[g][0]+G[g][1]),1));o.boundingSphere=new T.Sphere(V(0,1.2,0),6+(d.sz[2]>8?4:0));return o};
     let dec=null;if(d.dec){const e=d.dec,p=new Uint16Array(bytes(e.p).buffer),nn=new Int8Array(bytes(e.n).buffer),uv=bytes(e.uv),P=new Float32Array(e.c*3),UV=new Float32Array(e.c*2),gl=new Float32Array(e.c),Nn=new Float32Array(e.c*3);let i=0;
       for(const[k,c]of e.k){const r=Sheet.cell(k),lit=/^(gauge|radio|laptop|screen)/.test(k)?1:/^plate/.test(k)?.12:0;for(let j=0;j<c;j++,i++){for(let q=0;q<3;q++){P[i*3+q]=d.lo[q]+p[i*3+q]/65535*d.sz[q];Nn[i*3+q]=nn[i*3+q]/127}UV[i*2]=(r[0]+1+uv[i*2]/255*(r[2]-2))/Sheet.S;UV[i*2+1]=1-(r[1]+1+(1-uv[i*2+1]/255)*(r[3]-2))/Sheet.S;gl[i]=lit}}
       dec=new T.BufferGeometry();dec.setAttribute('position',new T.BufferAttribute(P,3));dec.setAttribute('normal',new T.BufferAttribute(Nn,3));dec.setAttribute('uv',new T.BufferAttribute(UV,2));dec.setAttribute('aG',new T.BufferAttribute(gl,1));dec.setIndex(new T.BufferAttribute(new Uint16Array(bytes(e.i).buffer),1))}
@@ -162,17 +162,19 @@ const RigKit=(()=>{
   // red wash that the lamps throw on the road behind the car
   const poolM=mat(`varying vec2 vP;void main(){vP=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,`varying vec2 vP;uniform float uK,uWk;uniform vec2 uW;void main(){vec2 q=vP-vec2(0.,uW.y);float a=0.;for(int i=0;i<2;i++){vec2 d=q-vec2(i==0?-uW.x:uW.x,.25);a+=pow(1./(1.+dot(d,d)*1.1),1.6);}float e=max(0.,1.-length(vec2(q.x/4.4,(q.y-1.)/4.4)));a*=smoothstep(-.3,.5,q.y)*e*uK;vec2 w=q-vec2(0.,.6);float b=pow(1./(1.+dot(w,w)*.5),1.5)*smoothstep(-.2,.9,q.y)*e*uWk;gl_FragColor=vec4(vec3(1.,.07,.025)*a+vec3(1.,.86,.66)*b,1.);}`,{transparent:true,depthWrite:false,blending:T.AdditiveBlending},{uK:{value:0},uWk:{value:0},uW:{value:new T.Vector2(.9,2.7)}});
 
-  let rigNow=null;
+  let rigNow=null;const made={};
   function rig(id){
-    const d=RIGS[id],g=new T.Group(),b=new T.Group(),m=decode(id),w=decode('w_'+id),k=looks[id];
-    own.uCol.value.set(k.c);own.uCol2.value.set(k.c2);own.uLiv.value=k.liv;own.uDirt.value=k.dirt;own.uDent.value=k.dent;own.uTail.value.set(...k.tail);own.uWork.value.set(...k.work);
-    b.add(new T.Mesh(m.geo(0),paint),new T.Mesh(m.geo(1),trim));caster(b);const gl=new T.Mesh(m.geo(2),glass);gl.renderOrder=58;gl.receiveShadow=false;b.add(fx(gl));
+    const d=RIGS[id],k=looks[id];own.uCol.value.set(k.c);own.uCol2.value.set(k.c2);own.uLiv.value=k.liv;own.uDirt.value=k.dirt;own.uDent.value=k.dent;own.uTail.value.set(...k.tail);own.uWork.value.set(...k.work);poolM.uniforms.uW.value.set(k.tail[0],k.tail[2]+.05);
+    if(!made[id])made[id]=build(id,d,k);const g=rigNow=made[id];RS.set([...g.userData.b.children.slice(0,2)]);scene.add(g);return g}
+  function build(id,d,k){
+    const g=new T.Group(),b=new T.Group(),m=decode(id),w=decode('w_'+id);
+    b.add(new T.Mesh(m.geo(0),paint),new T.Mesh(m.geo(1),trim));caster(b);b.children[1].castShadow=Q.tier>1;const gl=new T.Mesh(m.geo(2),glass);gl.renderOrder=58;gl.receiveShadow=false;b.add(fx(gl));
     if(m.dec){const p=new T.Mesh(m.dec,pics);p.receiveShadow=true;p.renderOrder=3;b.add(p)}
     const wh=[],wg=w.geo(1);for(const z of d.ax)for(const s of[-1,1]){const p=new T.Group(),q=new T.Group(),c=new T.Mesh(wg,trim);c.rotation.y=s<0?Math.PI:0;q.add(c);p.add(q);caster(p);p.position.set(s*d.tr,d.r,-z);g.add(p);wh.push({p,m:q,front:z>0})}
     const fl=glare(lamps[id].flatMap(l=>[l,[-l[0],...l.slice(1)]]));b.add(fl);const jet=flame(tips[id]);b.add(jet);
-    RS.set([...b.children.slice(0,2),...wh.map(w=>w.m.children[0])]);const sh=new T.Mesh(m.sh.g,new T.MeshBasicMaterial({map:m.sh.t,color:0,transparent:true,opacity:.92,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));sh.position.y=.065;sh.renderOrder=1;g.add(fx(sh));
-    const pool=new T.Mesh(new T.PlaneGeometry(9,6).rotateX(-Math.PI/2).translate(0,0,k.tail[2]+2.6),poolM);pool.position.y=.07;pool.renderOrder=2;poolM.uniforms.uW.value.set(k.tail[0],k.tail[2]+.05);g.add(fx(pool));
-    g.add(b);g.userData={b,wh,jet,pool,sh,r:d.r,id};scene.add(g);rigNow=g;return g}
+    const sh=new T.Mesh(m.sh.g,new T.MeshBasicMaterial({map:m.sh.t,color:0,transparent:true,opacity:.92,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));sh.position.y=.065;sh.renderOrder=1;g.add(fx(sh));
+    const pool=new T.Mesh(new T.PlaneGeometry(9,6).rotateX(-Math.PI/2).translate(0,0,k.tail[2]+2.6),poolM);pool.position.y=.07;pool.renderOrder=2;g.add(fx(pool));
+    g.add(b);g.userData={b,wh,jet,pool,sh,r:d.r,id};return g}
   // lamp levels and other per-frame state; brake 0..1, boost 0..1
   const hv=new T.Vector2();let bk=0;
   function lights(u,brake,boost){if(Q.tier>0&&rigNow&&rigNow.visible)RS.draw(rigNow);const n=NIGHT.value,dk=Math.max(sm(.0,.6,n),(K.rain||0)*.5),v=LV.value;bk+=(brake-bk)*.45;v[0]=0;v[1]=mix(.2,1,dk);v[2]=mix(.16,.62,dk)+bk*mix(1.7,1.5,dk);v[3]=mix(.35,1,dk);v[4]=mix(.25,1,dk);v[5]=mix(0,.9,sm(.5,1,n));v[6]=mix(.0,1,dk);
@@ -180,7 +182,7 @@ const RigKit=(()=>{
     GND.value.copy(U.uSunC.value).multiplyScalar(Math.max(U.uSun.value.y,.05)*.09).add(_c.copy(U.uSkyUp.value).multiplyScalar(.085));
     R.getDrawingBufferSize(hv);GH.value=hv.y;GK.value=mix(.35,1,dk);const lt=LT.value;lt[1]=mix(.3,1,dk);lt[2]=mix(.14,.6,dk);lt[3]=dk*.6;lt[4]=mix(.3,1,dk);lt[6]=dk;poolM.uniforms.uK.value=v[2]*mix(.006,.055,dk);poolM.uniforms.uWk.value=v[5]*own.uWork.value.w*.05;u.sh.visible=!(P0.air>0);u.pool.visible=u.sh.visible&&(dk>.05||bk>.1);
     u.jet.visible=boost>0;if(boost>0){const t=U.uT.value;flameM.uniforms.uL.value=.8+.16*Math.sin(t*47)+.12*Math.sin(t*83+1)+(calm?0:rnd(-.06,.06));flameM.uniforms.uS.value=t*.37%1;flameM.uniforms.uK.value=mix(1.1,2.2,dk)}}
-  Q.on.push(()=>{if(noGL)return;const p=[paint,trim,glass,pics];make();scene.traverse(o=>{const i=p.indexOf(o.material);if(i>=0)o.material=[paint,trim,glass,pics][i]});for(const m of pool){const b=m.userData.body,o=b.material;b.material=carMat(o.userData.u.uCol.value);Object.assign(b.material.userData.u.uDirt,{value:o.userData.u.uDirt.value});m.traverse(c=>{const i=p.indexOf(c.material);if(i>=0)c.material=[paint,trim,glass,pics][i]});o.dispose()}p.forEach(m=>m.dispose())});
+  Q.on.push(()=>{if(noGL)return;const p=[paint,trim,glass,pics];make();for(const g of Object.values(made)){g.traverse(o=>{const i=p.indexOf(o.material);if(i>=0)o.material=[paint,trim,glass,pics][i]});g.userData.b.children[1].castShadow=Q.tier>1}for(const m of pool){const b=m.userData.body,o=b.material;b.material=carMat(o.userData.u.uCol.value);Object.assign(b.material.userData.u.uDirt,{value:o.userData.u.uDirt.value});m.traverse(c=>{const i=p.indexOf(c.material);if(i>=0)c.material=[paint,trim,glass,pics][i]});o.dispose()}p.forEach(m=>m.dispose())});
 
   // ----- everyday traffic: one draw call for a whole car, wheels turned in the vertex shader, cars pooled and reused -----
   const TR=[{id:'sedan',r:.335,ax:[-1.42,1.38],tr:.78,len:2.35,wid:.95,wt:5,front:[.66,.70,-2.3],back:[.70,.78,2.32]},{id:'suv',r:.37,ax:[-1.4,1.4],tr:.8,len:2.3,wid:.98,wt:4,front:[.68,.84,-2.2],back:[.76,.95,2.24]},{id:'pickup',r:.41,ax:[-1.78,1.78],tr:.84,len:2.8,wid:1.02,wt:4,front:[.74,.92,-2.7],back:[.9,1.0,2.8]},
@@ -206,6 +208,8 @@ const RigKit=(()=>{
       const u=()=>b.material.userData.u;let lx=0,lz=0;b.onBeforeRender=(r,s,c)=>{if(c!==cam)return;const P=m.position,D=Math.hypot(P.x-lx,P.z-lz);lx=P.x;lz=P.z;if(D<9)u().uSpin.value=(u().uSpin.value-D/t.r)%6.2832;const q=Math.hypot(P.x-cam.position.x,P.z-cam.position.z);p.visible=q<(t.id==='semi'?500:45);sh.visible=q<260};
       m.userData={t,len:t.len,wid:t.wid,body:b};pool.push(m)}
     const u=m.userData.body.material.userData.u;u.uCol.value.set(hex);u.uSeed.value=Math.random();u.uDirt.value=rnd(.5,1.15);m.rotation.set(0,0,0);scene.add(m);return m}
+  // unpack everything else in quiet moments after the start, so that changing rigs or meeting a new car never stutters
+  if(!noGL){const todo=[()=>Sheet.tex,...TR.map(t=>()=>trafficGeo(t)),...Object.keys(RIGS).flatMap(k=>[()=>decode(k),()=>decode('w_'+k)])],next=()=>{const f=todo.shift();if(f){f();setTimeout(next,140)}};setTimeout(next,900)}
   return{rig,lights,traffic,TR,pool,carMat,decode,D,hook,paintCut,own,glare,glareM,looks,LV,DIRT}})();
 const makeRig=id=>RigKit.rig(id);
 const makeTraffic=()=>RigKit.traffic();

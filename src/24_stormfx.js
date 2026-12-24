@@ -103,13 +103,13 @@ float bump(vec3 p,float near){
  float ea=smoothstep(1010.,1120.,p.y)*smoothstep(420.,760.,length(p.xz-SHEAR*150.));
  float con=(1.-lam)*(1.-ea);
  if(lam>.01){ // smooth rotating base and mid-level: spiral streaks and stacked plates
-  float a=1.15*log(r*.004+.35)-uT*.05;
+  float a=uT*.05-1.15*log(r*.004+.35); // counterclockwise seen from above, like nearly every storm north of the equator
   vec4 n=texture(uN3,vec3(rot(a)*p.xz/1000.,p.y/420.+Id));
   float pl=(p.y+n.g*120.+n.a*50.)/54.;pl=fract(pl);pl=smoothstep(0.,.62,pl)*smoothstep(1.,.8,pl); // lipped plates
   vec4 m=texture(uN3,vec3(rot(a*1.6)*p.xz/360.,p.y/120.+Id));
   float w=near>.02?texture(uN3,vec3(rot(a*.8)*p.xz,p.y*1.6)/118.+Id).r-.62:0.;o+=lam*(1.-.55*smoothstep(560.,900.,r))*((n.g-.5)*95.+(m.g-.5)*42.*(.5+near)+w*15.*near+(pl-.5)*30.*smoothstep(372.,420.,p.y));}
  if(con>.01){ // boiling convection, drifting upward
-  vec3 q=vec3(rot(-uT*.02)*p.xz,p.y-uT*7.)/520.+Id;float n=texture(uN3,q).r;float f=near>.02?texture(uN3,q*3.7+.3).r:.62;
+  vec3 q=vec3(rot(uT*.02)*p.xz,p.y-uT*7.)/520.+Id;float n=texture(uN3,q).r;float f=near>.02?texture(uN3,q*3.7+.3).r:.62;
   o+=con*((n-.62)*120.+(f-.62)*34.*near);}
  if(ea>.01){ // anvil: combed ice on top, hanging pouches underneath
   float a=dot(p.xz,SHEAR),b=dot(p.xz,vec2(.6,.8));
@@ -180,6 +180,8 @@ void main(){
      vec3 sun=uCt*1.22*vis*mix(dl,.75,ice*.6)*ph*mix(.26,1.,smoothstep(290.,640.,q.y));
      float ao=mix(.55,1.1,clamp(b*.011+.5,0.,1.));
      vec3 amb=uCd*(.5+1.15*v.b)*ao+uSkyDn*.07*(1.-smoothstep(340.,560.,q.y))*(.6+.8*clamp(b*.012+.4,0.,1.));
+     // clear slot: sinking dry air thins and brightens an arc of the base southwest of the wall cloud
+     if(q.y<480.){float rr=length(q.xz),k=(rr-335.)/75.,sl=exp(-k*k)*smoothstep(.70,.94,dot(q.xz,vec2(-.669,.743))/max(rr,1.))*smoothstep(480.,390.,q.y);ro_*=1.-.85*sl;amb=mix(amb,sky*.85,sl*.65);}
      L+=ro_*(sun+amb);rh+=ro_;glow=.35+ao*ao;}
    }else ds=sd-60.;
    // --- funnel and debris
@@ -188,7 +190,7 @@ void main(){
     float am=.2*r+1.5;float ft=(max(r*.16,.9)+t*zm*.0022)*FINE;
     float cs2=dot(rel,uSun.xz)/max(length(uSun.xz),.01);
     if(d<am*1.5){
-     vec2 e=rel/max(r,3.);float sp=hh*5.-uT*X.y;
+     vec2 e=rel/max(r,3.);float sp=uT*X.y-hh*5.;
      float k=texture(uN3,vec3(rot(sp)*e*.3,hh*.8-uT*.03)+Id).g*.65+texture(uN3,vec3(rot(sp*1.35+1.)*e*.62,hh*2.3-uT*.06)+Id).g*.35;
      float tz=t*zm;if(tz<900.)k+=(texture(uN3,vec3(rot(sp*1.2)*e*1.7,hh*7.-uT*.12)+Id).r-.62)*.16*(1.-tz/900.);
      float s=d-(k-.5)*am*2.4;
@@ -209,7 +211,7 @@ void main(){
      float d2=(length(vec3(g.xz/(R1*1.5),max(g.y,0.)/(H1*.3+3.)))-1.)*(H1*.3+3.);
      float dd=min(d1,d2),amp=min(R1,H1)*.75;
      if(dd<amp){
-      float a=gl/R1*1.1-uT*X.y*.45;
+      float a=uT*X.y*.45-gl/R1*1.1;
       vec3 z=vec3(rot(a)*g.xz/(R1*2.1),g.y/(H1*2.6)-uT*.07)+Id;
       float k=texture(uN3,z).r*.62+texture(uN3,z*2.9+.2).r*.38;
       float s=dd-(k-.7)*amp*2.7;ds=min(ds,max(s*.6,(R1*.07+t*.003)*FINE*(.7+.6*J)));
@@ -332,7 +334,7 @@ function drawStorms(){
     const q=o[i]&&o[i][1];if(!q||q.g<=.01){u.uS.value[i].set(0,0,0,0);continue}
     const g=cl(q.g),die=q.st==='die',t=q.tor,gy=hgt(q.x,q.z)*.5,S0=SLOT[q.k];
     u.uS.value[i].set(e.x-q.x,e.y-gy,e.z-q.z,1);
-    u.uSg.value[i].set(die?mix(.8,1,g):mix(.15,1,Math.pow(g,1.15)),die?mix(.75,1,g):mix(.24,1,Math.pow(g,.8)),die?(1-g)*120:(1-sm(.0,.5,g))*14,sm(.0,.25,g));
+    u.uSg.value[i].set(die?mix(.8,1,g):mix(.15,1,Math.pow(g,1.15)),(die?mix(.75,1,g):mix(.24,1,Math.pow(g,.8)))*(q.tall||1),die?(1-g)*120:(1-sm(.0,.5,g))*14,sm(.0,.25,g));
     u.uId.value.setComponent(i,q.k*.37);
     if(t&&t.d>.02){const left=q.dur-q.t,rope=sm(16,4,left),w=mix(.45,1,t.str)*mix(1,.3,rope),r0=t.o.f[0]*w,r1=t.o.f[1]*mix(1,.45,rope);
       u.uF.value[i].set(r0,r1,t.o.f[2],t.d);u.uO.value[i].set(t.x-q.x,t.z-q.z,1,t.o.b*mix(1,2.4,rope));u.uX.value[i].set(hgt(t.x,t.z)-gy,62/(r0*.6+r1*.4+14),t.str,sm(.9,1,t.d)*mix(.35,1,t.str))}

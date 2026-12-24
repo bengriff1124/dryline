@@ -86,9 +86,9 @@ function render(){
   const gp=k.gp||0,brake=inp.drift&&G.mode==='drive'?1:.4;U.uLmp.value.set(k.x+sn*(L-.1),k.y+.95+gp*L,k.z+cs*(L-.1));U.uLmD.value.set(sn*Math.cos(gp),Math.sin(gp)-.012,cs*Math.cos(gp)).normalize();
   U.uTail.value.set(k.x-sn*(L+.35),rig&&rig.visible?k.y+.95:-99,k.z-cs*(L+.35),rig&&rig.visible?brake*(.12+.75*U.uNight.value):0);
   // dust drawn in around each tornado, and what sunlit dust looks like from here
-  for(let i=0;i<3;i++){const t=storms[i]&&storms[i].tor,w=U.uTw.value[i];if(t&&t.str>.01)w.set(t.x,t.z,t.str*.75,(t.o.f[0]+9)*2.2+55);else w.z=0}
+  for(let i=0;i<3;i++){const t=storms[i]&&storms[i].tor,w=U.uTw.value[i];if(t&&t.str>.01)w.set(t.x,t.z,t.str*.6,(t.o.f[0]+9)*2.2+55);else w.z=0}
   const F=U.uSun.value,look=cl(-(F.x*Math.sin(-cam.rotation.y)*-1+F.z*-Math.cos(cam.rotation.y))*.5+.5),u=U.uSkyUp.value,c=U.uSunC.value,d=U.uDust.value;
-  {const g=.16+.3*look*look;U.uDustL.value.setRGB(d.r*(u.r*1.1+c.r*g),d.g*(u.g*1.1+c.g*g),d.b*(u.b*1.1+c.b*g))}
+  {const g=.16+.3*look*look,m=(d.r+d.g+d.b)*.13+.03,f=(d,u,c)=>(d*.6+m)*(u*1.1+c*g);U.uDustL.value.setRGB(f(d.r,u.r,c.r),f(d.g,u.g,c.g),f(d.b,u.b,c.b))}
   weather();drawStorms();if(G.on)drawRoute();else chev.count=0;poseRig();Post.render()}
 let hudT=0,rT=0,qT=0,pT=0;
 const NAV={s:'M24 44V10M11 22 24 8l13 14',l:'M36 44V25q0-9-9-9H11M21 4 9 16l12 12',r:'M12 44V25q0-9 9-9h16M27 4l12 12-12 12',u:'M37 44V19q0-11-12-11T13 19v17M2 26l11 12 11-12'};

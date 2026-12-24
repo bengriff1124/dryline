@@ -125,7 +125,7 @@ vec3 beam(vec3 wp){vec3 c=vec3(0.),r=wp-uTail.xyz;float q=dot(r,r);if(q<60.)c+=v
  return c+vec3(1.,.93,.8)*a*uBeam*smoothstep(.1,2.5,f)/(1.+f*f*.0017);}
 #ifndef VERT
 // sun shadow: a sharp map near the car with a penumbra that widens with distance from the caster, and a coarse far map for farms and trees
-precision highp sampler2DShadow;uniform sampler2DShadow uShT,uShF;uniform sampler2D uShD;uniform mat4 uShM,uShG;uniform vec3 uShP,uShQ;uniform int uShN;
+precision highp sampler2D;precision highp sampler2DShadow;uniform sampler2DShadow uShT,uShF;uniform sampler2D uShD;uniform mat4 uShM,uShG;uniform vec3 uShP,uShQ;uniform int uShN;
 float _ud(vec4 v){return dot(v,(255./256.)/vec4(16777216.,65536.,256.,1.));}
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 float sunShadow(vec3 wp){if(uShN<1)return 1.;
@@ -145,7 +145,7 @@ float underRig(vec3 wp){vec2 v=wp.xz-uCar.xy;if(dot(v,v)>25.)return 1.;vec2 b=ma
 vec3 beamL(vec3 wp,vec3 N){return beam(wp)*(.3+.9*max(dot(N,normalize(uLmp-wp)),0.));}
 vec3 lightAt(vec3 wp,vec3 N,float sh){return uSunC*max(dot(N,uSun),0.)*sh*sunVis(wp.xz)+ambient(N)*mix(.5,1.,stormShade(wp.xz))*underRig(wp)+flashL(wp,N)+beamL(wp,N);}
 `;
-const mat=(vs,fs,o={},u={})=>new T.ShaderMaterial(Object.assign({uniforms:Object.assign({},U,u),vertexShader:'precision highp float;\n#define VERT\n'+COMMON+vs,fragmentShader:'precision highp float;\n'+COMMON+fs},o));
+const mat=(vs,fs,o={},u={})=>new T.ShaderMaterial(Object.assign({uniforms:Object.assign({},U,u),vertexShader:'precision highp float;\n#define VERT\n'+COMMON+vs,fragmentShader:'precision highp float;precision highp sampler2D;\n'+COMMON+fs},o));
 // hook a built-in three.js material into the same haze, storm shade, lightning and headlights
 const world=m=>{m.fog=false;const o=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{Object.assign(s.uniforms,U);
   s.vertexShader='varying vec3 vWp;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>

@@ -1,6 +1,6 @@
 
 // ===== Light and lens: day looks, sun, shadows, reflections, HDR develop =====
-// One entry per chase day. Colours are sRGB hex. sunC and sky strengths are in scene units where 1.0 lights white paper to 1.0.
+// One entry per chase day. Colours are sRGB hex. Strengths are in scene units where 1.0 lights white paper to 1.0. LOOK holds the sky and cloud colours; LENS below holds the light and the film.
 const LOOK=[
  {top:'#3a5f86',mid:'#8fa9b8',hor:'#e6c79a',glow:'#ffc678',sky:1.0,sun:'#ffd9a8',sunI:3.2,up:'#a9bed4',upI:.62,dn:'#8a7450',dnI:.34,cd:'#4a5661',ct:'#fff0d8',expo:.82},
  {top:'#38345e',mid:'#9a6480',hor:'#f0965c',glow:'#ff8a46',sky:1.0,sun:'#ffab74',sunI:2.6,up:'#a48bb0',upI:.55,dn:'#8a5540',dnI:.3,cd:'#40384f',ct:'#ffb48c',expo:.9},
@@ -77,7 +77,7 @@ const Env=(()=>{
   shell.frustumCulled=false;shell.renderOrder=50;sc.add(shell);
   // nine numbers that hold the soft light, summed on the GPU from a small copy of the cube
   const K9=new T.WebGLRenderTarget(9,1,{type:T.HalfFloatType,minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthBuffer:false}),goal=U.uSH.value.map(()=>V()),buf=new Float32Array(36),gl=R.getContext();
-  const sum=new T.ShaderMaterial({vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',depthTest:false,depthWrite:false,uniforms:{c:{value:cube.texture}},fragmentShader:`precision highp float;uniform samplerCube c;
+  const sum=new T.ShaderMaterial({vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',depthTest:false,depthWrite:false,uniforms:{c:{value:cube.texture}},fragmentShader:`precision highp float;precision highp samplerCube;uniform samplerCube c;
    void main(){int q=int(gl_FragCoord.x);vec3 s=vec3(0.);for(int f=0;f<6;f++)for(int y=0;y<8;y++)for(int x=0;x<8;x++){vec2 u=(vec2(float(x),float(y))+.5)*.25-1.;
     vec3 d=f==0?vec3(1.,u.y,u.x):f==1?vec3(-1.,u.y,u.x):f==2?vec3(u.x,1.,u.y):f==3?vec3(u.x,-1.,u.y):f==4?vec3(u.x,u.y,1.):vec3(u.x,u.y,-1.);float r=dot(d,d),w=.0625/(r*sqrt(r));vec3 n=d/sqrt(r);
     float b=q==0?.0795775:q==1?.159155*n.y:q==2?.159155*n.z:q==3?.159155*n.x:q==4?.298415*n.x*n.y:q==5?.298415*n.y*n.z:q==6?.0248679*(3.*n.z*n.z-1.):q==7?.298415*n.x*n.z:.0746039*(n.x*n.x-n.y*n.y);
@@ -106,18 +106,19 @@ const Env=(()=>{
 // ----- the lens: HDR picture, contact shading, bloom, motion, water on the glass, exposure and film -----
 const Post=(()=>{
   const V0='varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',sc=new T.Scene(),oc=new T.OrthographicCamera(-1,1,1,-1,0,1),qd=new T.Mesh(new T.PlaneGeometry(2,2));qd.frustumCulled=false;sc.add(qd);
-  const fs=(f,u,vs)=>new T.ShaderMaterial({vertexShader:vs||V0,fragmentShader:'precision highp float;varying vec2 vU;\n'+f,uniforms:u,depthTest:false,depthWrite:false});
+  const fs=(f,u,vs)=>new T.ShaderMaterial({vertexShader:vs||V0,fragmentShader:'precision highp float;precision highp sampler2D;varying vec2 vU;\n'+f,uniforms:u,depthTest:false,depthWrite:false});
   const pass=(m,t)=>{qd.material=m;R.setRenderTarget(t||null);R.render(sc,oc)};
   const rtO=(w,h,o={})=>new T.WebGLRenderTarget(w,h,Object.assign({type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false},o));
   const vec=(...a)=>({value:a.length===2?new T.Vector2(...a):a.length===3?V(...a):new T.Vector4(...a)}),tex=()=>({value:null});
   const pr=vec(1,1,.3,14000),px=vec(1,1); // lens shape for turning depth back into metres; size of a half-resolution pixel
   const LZ='uniform vec4 pr;float lz(sampler2D d,vec2 u){float z=texture2D(d,u).r*2.-1.;return 2.*pr.z*pr.w/(pr.w+pr.z-z*(pr.w-pr.z));}vec3 vp(vec2 u,float z){return vec3((u*2.-1.)*pr.xy*z,-z);}float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}\n';
   // darkening where things meet, from depth. r: light left, g: distance in metres, b: 1/(1+distance/50), which blends well between pixels (U.uZ, for soft dust and rain)
-  const occ=fs(LZ+`uniform sampler2D d;uniform vec2 px;uniform int n;void main(){float z=lz(d,vU),o=0.;if(z<700.&&n>0){vec3 P=vp(vU,z);
-    vec2 ex=vec2(px.x,0.),ey=vec2(0.,px.y);float r=lz(d,vU+ex),l=lz(d,vU-ex),t=lz(d,vU+ey),b=lz(d,vU-ey);
-    vec3 X=abs(r-z)<abs(l-z)?vp(vU+ex,r)-P:P-vp(vU-ex,l),Y=abs(t-z)<abs(b-z)?vp(vU+ey,t)-P:P-vp(vU-ey,b),N=normalize(cross(X,Y));
+  const occ=fs(LZ+`uniform sampler2D d;uniform vec2 px;uniform int n;vec2 at(vec2 u){vec2 f=px*.5;return(floor(clamp(u,px,1.-px)/f)+.5)*f;}
+    void main(){vec2 c=at(vU+px*.25);float z=lz(d,c),o=0.;if(z<700.&&n>0){vec3 P=vp(c,z); // every read sits on the middle of a depth pixel, or flat ground shows stripes
+    vec2 ex=vec2(px.x,0.),ey=vec2(0.,px.y);float r=lz(d,c+ex),l=lz(d,c-ex),t=lz(d,c+ey),b=lz(d,c-ey);
+    vec3 X=abs(r-z)<abs(l-z)?vp(c+ex,r)-P:P-vp(c-ex,l),Y=abs(t-z)<abs(b-z)?vp(c+ey,t)-P:P-vp(c-ey,b),N=normalize(cross(X,Y));
     float R=.75+z*.022,s=min(R/(z*pr.y)*.5,.13),a=ign(gl_FragCoord.xy)*6.2832;
-    for(int i=0;i<n;i++){float q=(float(i)+.6)/float(n);vec2 u=clamp(vU+vec2(cos(a),sin(a))*vec2(px.x/px.y,1.)*s*q,px,1.-px);a+=2.4;vec3 v=vp(u,lz(d,u))-P;float e=dot(v,v);o+=max(dot(v,N)-.012*z*.12-.015,0.)*max(1.-e/(R*R*1.5),0.)/(e+.03*R)*R;}
+    for(int i=0;i<n;i++){float q=(float(i)+.6)/float(n);vec2 u=at(vU+vec2(cos(a),sin(a))*vec2(px.x/px.y,1.)*s*q);a+=2.4;vec3 v=vp(u,lz(d,u))-P;float e=dot(v,v);o+=max(dot(v,N)-.012*z*.12-.015,0.)*max(1.-e/(R*R*1.5),0.)/(e+.03*R)*R;}
     o=clamp(o*.85/float(n),0.,1.);}
     gl_FragColor=vec4(1.-o,z,1./(1.+z*.02),1.);}`,{d:tex(),pr,px,n:{value:8}});
   const occB=fs(`uniform sampler2D t;uniform vec2 px;void main(){vec3 c=texture2D(t,vU).rgb;float s=c.r,w=1.;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){if(x==0&&y==0)continue;vec2 q=texture2D(t,vU+vec2(float(x),float(y))*px*1.5).rg;float k=max(0.,1.-abs(q.g-c.g)/(c.g*.03+.06));s+=q.r*k;w+=k;}gl_FragColor=vec4(s/w,c.gb,1.);}`,{t:tex(),px});
@@ -197,7 +198,7 @@ const Post=(()=>{
       if(Q.tier>0){ms=rtO(w,h,{depthBuffer:true,depthTexture:d,samples:4});ms.texture=main.texture;R.setRenderTarget(ms)}
       R.setRenderTarget(main);R.setRenderTarget(null);
       chain=[];let a=w,b=h;for(let i=0;i<6;i++){a=Math.max(2,a>>1);b=Math.max(2,b>>1);chain.push(rtO(a,b))}
-      aoA=aoB=mo=air=gls=null;if(Q.tier>0){aoA=rtO(hw,hh,{minFilter:T.NearestFilter,magFilter:T.LinearFilter});if(Q.tier>1)aoB=rtO(hw,hh,{minFilter:T.NearestFilter,magFilter:T.LinearFilter});mo=rtO(hw,hh);air=rtO(hw>>1,hh>>1)}
+      aoA=aoB=mo=air=gls=null;if(Q.tier>0){aoA=rtO(hw,hh,{minFilter:T.NearestFilter,magFilter:T.LinearFilter});aoB=rtO(hw,hh,{minFilter:T.NearestFilter,magFilter:T.LinearFilter});mo=rtO(hw,hh);air=rtO(hw>>1,hh>>1)}
       gls=rtO(hw,hh,{});px.value.set(1/hw,1/hh);U.uRes.value.set(w,h);
       if(this.clouds&&this.clouds.size)this.clouds.size(w,h)},
     render(){
@@ -208,7 +209,7 @@ const Post=(()=>{
       cam.layers.set(0);R.setRenderTarget(ms||main);R.clear(true,true,true);R.render(scene,cam);
       if(ms&&gl.invalidateFramebuffer){R.setRenderTarget(ms);gl.invalidateFramebuffer(gl.FRAMEBUFFER,[gl.COLOR_ATTACHMENT0,gl.DEPTH_ATTACHMENT])} // the samples are not needed again
       const dz=main.depthTexture;
-      if(mid){const u=occ.uniforms;u.d.value=dz;u.n.value=full?9:5;pass(occ,aoA);let s=aoA;if(full){occB.uniforms.t.value=aoA.texture;pass(occB,aoB);s=aoB}occA.uniforms.t.value=s.texture;pass(occA,main);U.uZ.value=s.texture;U.uZOn.value=1}else U.uZOn.value=0;
+      if(mid){const u=occ.uniforms;u.d.value=dz;u.n.value=full?9:5;pass(occ,aoA);occB.uniforms.t.value=aoA.texture;pass(occB,aoB);occA.uniforms.t.value=aoB.texture;pass(occA,main);U.uZ.value=aoB.texture;U.uZOn.value=1}else U.uZOn.value=0;
       if(this.clouds)this.clouds.render(main,pass); // may read main.depthTexture into its own target, then blend over main
       cam.layers.set(1);R.setRenderTarget(main);R.render(scene,cam);cam.layers.enableAll();
       // half-size copy, then bloom

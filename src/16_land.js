@@ -29,7 +29,7 @@ const Fields=(()=>{
     {k:[[3,.2],[7,.26],[1,.14],[5,.16],[4,.24]],soil:'#7d5440',grav:'#b0907a',dry:'#b79f6e'},
     {k:[[6,.34],[2,.16],[4,.26],[1,.1],[6,.14]],soil:'#8f7a58',grav:'#b9ad94',dry:'#bdb07a'},
     {k:[[4,.3],[1,.18],[2,.14],[3,.1],[6,.28]],soil:'#6b4a3a',grav:'#a08672',dry:'#9c9058'}],
-   H=[.95,.26,2.25,.0,.36,1.2,.8,.58],ROW=[0,0,.76,.95,0,.76,0,.98]; // full height and row spacing in metres
+   H=[.95,.26,2.25,.0,.36,1.2,.8,.58],ROW=[0,.42,.76,.95,0,.76,0,.98]; // full height and row spacing in metres
   const N=64,M=N*2,q=new Uint8Array(M*M*4),c=new Float32Array(N*N*4),tq=new T.DataTexture(q,M,M),tc=new T.DataTexture(c,N,N,T.RGBAFormat,T.FloatType);
   for(const t of[tq,tc]){t.magFilter=t.minFilter=T.NearestFilter;t.wrapS=t.wrapT=T.RepeatWrapping;t.needsUpdate=true}
   // mean colour of each plant card in linear light, so that cards and far fields match
@@ -69,6 +69,9 @@ vec3 yardAt(vec2 p,vec4 f,float d1,float d2){vec3 o=vec3(0.);float n=(texture2D(
  else if(abs(f.z-5.)<.3){vec2 q=p-f.xy;o.x=1.-smoothstep(12.,15.,length(q)+n*2.);o.y=1.-smoothstep(-.5,.5,max(abs(q.y)-2.,q.x)+n*.6);}
  if(f.w>.5&&d1>0.&&d2>0.){vec2 b=abs(vec2(d2,d1)-vec2(27.,29.))-vec2(19.,23.);float e=max(b.x,b.y);o.z=1.-smoothstep(-.05,.05,e);o.x=max(o.x,1.-smoothstep(3.,5.,e+n*2.));}
  return o;}
+// pools of lamp light around fuel stops and in farmyards after dark
+vec3 lampAt(vec2 p,vec4 f,float d1,float d2){if(uNight<.3)return vec3(0.);vec3 l=vec3(0.);if(f.w>.5&&d1>0.&&d2>0.){vec2 q=max(abs(vec2(d2,d1)-vec2(27.,26.))-vec2(7.,3.5),0.);l+=vec3(1.,.84,.58)*.55/(1.+dot(q,q)*.045);q=abs(vec2(d2,d1)-vec2(27.,35.5));l+=vec3(1.,.7,.34)*.3*exp(-dot(q*vec2(.12,.25),q));}
+ if(abs(f.z-1.)<.3){vec2 q=p-f.xy;vec2 a=q-vec2(27.,17.),b=q-vec2(-2.5,31.);l+=vec3(.72,.86,1.)*.34/(1.+dot(a,a)*.035);l+=vec3(1.,.66,.3)*.14*exp(-dot(b,b)*.02);}return l*uNight;}
 // moving gusts, 0 calm to 1 bent over; stronger near the storms
 float gustAt(vec2 p){float w=.35;for(int k=0;k<3;k++)w+=.75*uSt[k].z*exp(-length(p-uSt[k].xy)*.0021);float g=texture2D(uN,p*.0052-vec2(.021,.013)*uT).b*.65+texture2D(uN,p*.019-vec2(.05,.03)*uT).g*.35;return clamp(w,0.,1.3)*(.35+1.1*g);}
 // plants catch light like many small upright leaves: bend the normal toward the viewer, and let the sun glow through when looking into it
@@ -110,14 +113,14 @@ void main(){
   vec4 g=G(p,soily>.5?.29:.385,lay),g2=uLq>.5?G(p.yx+31.,.057,lay):vec4(.5);
   float patch_=(n-.5)*.75+(m-.5)*.5;                       // damp hollows, poor ground
   vec3 so=uSoil*(g.r*2.)*(.82+.5*m)*(1.-.35*smoothstep(.1,.5,n-.35));so=mix(so,uDry*1.1*g.r*2.,smoothstep(.75,.95,g.g));
-  float rows=1.-smoothstep(.22,.55,fr/max(sp,.1)),rp=sp>0.?cos(r*6.2832/sp):0.;
+  r+=(m-.5)*1.1+(f-.5)*.3;float rows=1.-smoothstep(.22,.55,fr/max(sp,.1)),rp=sp>0.?cos(r*6.2832/sp):0.;
   nn=(g.ba-.5)*2.;
   if(turf){float dead=clamp(g.g*.75+patch_*1.1+(g2.g-.5)*.8+.06,0.,1.);c=mix(can*.92,uDry*.9,dead*.62)*(.3+1.4*g.r)*(.55+.9*g2.r);veg=1.;
    float tus=smoothstep(.5,.72,texture2D(uN,p*.052).b);c*=1.-.28*tus*(1.-smoothstep(150.,400.,D));}
   else{
    if(k<1.5)c=mix(uSoil*.8,uDry*1.25,g.g)*(g.r*2.);else{c=so;nn.x+=0.;}
-   if(k>2.5&&k<3.5){c*=1.+rows*.3*rp;nn+=mix(vec2(1.,0.),vec2(0.,1.),ax)*rows*.42*sin(r*6.2832/sp);nn*=1.25;c*=.9+.2*g2.r;}
-   if(k<1.5&&k>.5){float dr=cos(r*6.2832/.38)*(1.-smoothstep(.1,.24,fr));c*=1.+.22*dr;veg=.35;c*=1.+.16*smoothstep(.6,1.,abs(sin(r*.35)))*(1.-smoothstep(1.5,5.,fr));}
+   if(k>2.5&&k<3.5){c*=1.+rows*.3*rp*(.3+1.4*g.r);nn+=mix(vec2(1.,0.),vec2(0.,1.),ax)*rows*.42*sin(r*6.2832/sp)*(.45+1.1*f);nn*=1.25;c*=.9+.2*g2.r;}
+   if(k<1.5&&k>.5){float dr=rows*rp;c*=1.+.22*dr;veg=.35;c*=1.+.16*smoothstep(.6,1.,abs(sin(r*.35)))*(1.-smoothstep(1.5,5.,fr));}
    // the crop canopy as seen from afar, where the standing plants thin out
    if(ht>.3){float cv=smoothstep(14.,75.,D);cv=mix(cv,1.,cv);vec3 cp=can*(.52+.96*g2.r)*(.75+.5*g.r);cp*=mix(1.,.72+.5*(.5+.5*rp),rows*(k>6.5?1.:.55));
     if(k>6.5)cp=mix(cp,so,.34*(1.-rows)+rows*smoothstep(.1,-.7,rp)*.8);
@@ -132,14 +135,14 @@ void main(){
   // ---- verge: ditch, mown strip, tall grass ----
   if(vg>.001||E<12.){vec4 t=lay==3.?g:G(p,.385,3.),t2=uLq>.5&&lay!=3.?G(p.yx+31.,.057,3.):g2;float dead=clamp(t.g*.8+(m-.5)*1.1+(f-.5)*.7+.1,0.,1.);
    vec3 vc=mix(uVerge*.95,uDry*.95,dead*.6)*(.3+1.4*t.r)*(.65+.7*t2.r);vc*=mix(1.,.62,smoothstep(2.6,5.,E)*(1.-smoothstep(6.,9.,E))*(1.-yd.x)); // damp ditch floor
-   vc=mix(vc,mix(uVerge,uDry,.2)*(.4+1.2*t.r),yd.x*.7);
+   vc=mix(vc,mix(uVerge,uDry,.12+.35*m)*(.25+1.5*t.r)*(.6+.8*t2.r)*(.8+.4*f),yd.x*.8);
    c=mix(c,vc,vg);veg=mix(veg,1.,vg);nn=mix(nn,(t.ba-.5)*2.,vg);
    float dz=(E-5.4)/2.3;nn-=gE*.62*dz*exp(-dz*dz)*(1.-max(yd.y,yd.z))*(1.-smoothstep(120.,260.,D))*-1.;}
   // ---- gravel shoulder, drives, yards, field entrances ----
   float isP=(hi1>.5&&e1<e2+.5||hi2>.5&&e2<e1+.5)?1.:0.,sw=mix(.5,1.7,isP);vec4 q=G(p,.385,1.);
   float gs=1.-smoothstep(-.28,.28,E-sw+(f-.5)*2.2-(q.r-.5)*1.1);gs=max(gs,yd.y*smoothstep(.1,.6,yd.y+q.r-.4));
   if(gs>.003){vec3 gc=mix(uGrav*.8,uGrav*vec3(1.18,1.14,1.1),q.g)*(q.r*2.)*(.78+.34*m);gc=mix(gc,uSoil*(.7+.6*q.r),.25*f+.12);c=mix(c,gc,gs);veg*=1.-gs;nn=mix(nn,(q.ba-.5)*2.,gs);film=gs*.5;}
-  if(yd.z>.01){vec2 jt=abs(fract(p/4.6)-.5)*4.6;float jl=max(line(2.3-jt.x,.012,fp),line(2.3-jt.y,.012,fp));vec4 a=G(p,.385,0.);vec3 cq=vec3(.36,.345,.32)*(.75+.5*a.r)*(.8+.4*m)*(1.-.5*jl);cq*=1.-.45*smoothstep(.62,.8,texture2D(uN,p*.045).b);c=mix(c,cq,yd.z);veg*=1.-yd.z;nn=mix(nn,(a.ba-.5)*.6,yd.z);film=mix(film,1.,yd.z);}
+  if(yd.z>.01){vec2 jt=abs(fract(p/4.6)-.5)*4.6;float jl=max(line(2.3-jt.x,.012,fp),line(2.3-jt.y,.012,fp));vec4 a=G(p,.385,0.);vec3 cq=vec3(.36,.345,.32)*(.75+.5*a.r)*(.8+.4*m)*(1.-.5*jl);cq*=1.-.2*smoothstep(.6,.85,texture2D(uN,p*.045).b);c=mix(c,cq,yd.z);veg*=1.-yd.z;nn=mix(nn,(a.ba-.5)*.6,yd.z);film=mix(film,1.,yd.z);}
   // tall crops throw their shadow over the verge
   if(uLq>1.5&&E>-.5&&E<13.&&D<220.){vec2 sd=normalize(uSun.xz),q2=p+sd*5.;float a1,a2,b1,b2;vec2 c2=cellOf(q2,a1,a2,b1,b2);float ee=min(abs(a1)-mix(6.5,8.5,isHi(b1)),abs(a2)-mix(6.5,8.5,isHi(b2)));vec4 f2=fieldAt(c2,q2);float h2=uKind[int(f2.r+.5)].y;sh*=1.-.75*smoothstep(1.,2.,h2)*smoothstep(9.5,12.,ee)*(1.-smoothstep(150.,220.,D));}
  }
@@ -189,7 +192,7 @@ void main(){
  vec3 N=normalize(vN2);float nf=1.-smoothstep(90.,260.,D);N=normalize(vec3(N.x+nn.x*nf,N.y,N.z+nn.y*nf));
  float wt=uWet*film;c*=1.-.52*max(wt,pud*.9)*(1.-retro*.4);c*=1.-uWet*.25*veg;
  vec3 L=lightAt(vW,N,sh);if(veg>.01)L=mix(L,vegLight(vW,N,v,sh,.5),veg);
- vec3 col=c*L;col+=retro*c*beam(vW)*2.6;
+ L+=lampAt(p,th,d1,d2);vec3 col=c*L;col+=retro*c*beam(vW)*2.6;
  // sheen: rough asphalt lights up a little at grazing angles, wet film and puddles mirror the sky
  float sheen=max(gloss*.3,max(wt*.75,pud));
  if(sheen>.01){vec3 Nr=normalize(mix(N,normalize(vN2),max(pud,.35)));
@@ -222,7 +225,7 @@ void main(){
  if(sp>0.&&k!=3.){float g=sp*max(1.,floor(uR.w));if(ax>.5)w.y=(floor(w.y/g)+.5)*g+(r-.5)*.08;else w.x=(floor(w.x/g)+.5)*g+(r-.5)*.08;cc=cellOf(w,d1,d2,i,j);}
  float e1=abs(d1)-mix(6.5,8.5,isHi(i)),e2=abs(d2)-mix(6.5,8.5,isHi(j));vec2 ru=max(6.-vec2(e1,e2),0.);float E=max(6.,min(e1,e2))-length(ru);
  vec4 th=thingAt(cc);vec3 yd=yardAt(w,th,d1,d2);float nz=texture2D(uN,w*.052).b,ng=texture2D(uN,w*.0061).r,edge=seam(cc,w,fd.b);
- vec4 ce=vec4(0.);vec2 sz=vec2(1.);vec3 ti=vec3(1.);float h=0.,dens=1.,sway=1.,ruff=1.;
+ vec4 ce=vec4(0.);vec2 sz=vec2(1.);vec3 ti=vec3(1.);float h=0.,dens=1.,sway=1.,ruff=1.,lean=.45,soft=0.;
  float paved=(isHi(i)>.5&&e1<=e2+3.||isHi(j)>.5&&e2<=e1+3.)?1.:0.;
  if(E<11.+(nz-.5)*3.||edge<2.+nz){ // verge
   float lo=mix(.9,2.,paved);if(E<lo+(r2-.5)*.9)return;
@@ -237,35 +240,36 @@ void main(){
   if(k<.5)${pickC(0,'wheat','h=ht*(.86+.2*r)*(.88+.24*ng);')}
   else if(k<1.5)${pickC(0,'stub','h=ht*2.*(.7+.5*r)/1.1;sway=.05;if(r2>.955&&uR.w<1.5){h=.42;}')}
   else if(k<2.5){${`if(r<.5)`+pickC(0,'corn1','')+`else `+pickC(0,'corn2','')}h=ht*(.88+.2*r2)*(.86+.28*ng);sway=.45;}
-  else if(k<3.5){if(r2<.93)return;${pickC(0,'stub','h=.16;sway=.05;')}}
+  else if(k<3.5)return;
   else if(k<4.5){if(r<.8||nz<.45)${pickC(0,'short','h=ht*(.55+.7*nz+.35*r2);')}else if(r<.93)${pickC(0,'tall','h=.55+.35*r2;ti*=vec3(1.1,.97,.9);')}else ${pickC(0,'yucca','h=.5+.3*r2;ti=vec3(1.);sway=.08;if(r2<.55)return;')}}
   else if(k<5.5)${pickC(0,'milo','h=ht*(.9+.2*r2);sway=.4;')}
   else if(k<6.5){if(r<.62)${pickC(0,'tall','h=ht*(.45+.75*nz+.3*r2);')}else if(r<.9)${pickC(0,'short','h=.42*(.7+.7*r2);')}else if(r<.955)${pickC(0,'forbs','h=.7+.5*r2;')}else ${pickC(0,'yucca','h=.55+.3*r2;ti=vec3(1.);sway=.08;')}}
   else ${pickC(0,'cotton','h=ht*(.85+.3*r2);sway=.3;')}
   ti*=1.+(ng-.5)*.45;
  }
- if(yd.x>.4){if(yd.y>.25||r<.4)return;${pickC(0,'short','h=.13+.1*r2;ti=uTintV*vec3(.86,1.05,.8);')}}
+ if(yd.x>.45){if(r<.35||yd.y>.2)return;${pickC(0,'short','h=.12+.12*r2;ti=uTintV*vec3(.88,1.04,.8);')}}
+ if(sz.y<.6&&sz.x<1.12&&sway>.5&&h<.75){soft=1.;lean=1.3;if(uR.w<1.5){sz.x*=.5;ce.z*=.5;if(r>.5)ce.x+=ce.z;h*=1.1;}}
  if(max(yd.y,yd.z)>.2)return;
  // pressed flat by the car and for a while behind it
  vec2 cv=w-uCar.xy;float al=dot(cv,uCar.zw),sd2=abs(dot(cv,vec2(-uCar.w,uCar.z)));float pr=(1.-smoothstep(1.,1.45,sd2))*step(-34.,al)*(1.-smoothstep(1.8,3.2,al));
  h*=keep;float wide=h/max(sz.y,.01);wide=max(wide,min(1.,keep));float rep=max(1.,floor(uR.w+.01));if(k>1.5&&k<2.5&&E>11.)rep=max(1.,rep);
  vec2 wd=vec2(sz.x*mix(clamp(wide,.75,1.5),1.,.3)*rep*uR.z,h);
- float a=r*6.2832+r2*2.;vec2 cd=vec2(cos(a),sin(a));vec3 P=vec3(w.x,hgt(w),w.y);float y=position.y,gu=gustAt(w);
- P.xz+=cd*position.x*wd.x;P.y+=y*wd.y*(1.-.94*pr)-.02;P.xz+=(uCar.zw+cd*(r2-.5)*.7)*y*wd.y*.95*pr;
+ float a=r*6.2832+r2*2.;if(E>12.&&(k>.5&&k<1.5||k>4.5&&k<5.5||k>6.5))a=(ax>.5?0.:1.5708)+(r-.5)*.3+step(.5,r2)*3.1416;vec2 cd=vec2(cos(a),sin(a));vec3 P=vec3(w.x,hgt(w),w.y);float y=position.y,gu=gustAt(w);
+ P.xz+=cd*position.x*wd.x+vec2(-cd.y,cd.x)*y*h*(r2-.5)*lean;P.y+=y*wd.y*(1.-.94*pr)-.02;P.xz+=(uCar.zw+cd*(r2-.5)*.7)*y*wd.y*.95*pr;
  float fl=sin(uT*(3.1+r)+r2*6.+w.x*.3)*.35+sin(uT*7.3+r*9.)*.12;vec2 dir=normalize(vec2(.8,.5));
  float st0=uSt[0].z*exp(-length(w-uSt[0].xy)*.0021);dir=normalize(dir+(uSt[0].xy-w)*.004*st0);
  float bend=y*y*h*sway*(gu*(.42+.2*fl)+.04);P.xz+=dir*bend;P.y-=bend*bend*.35/max(h,.1);
  // light, per vertex: shade gathers at the root
  vec3 v=normalize(P-uEye);float sh=1.;if(uLq>.5&&D<95.)sh=shV(P+vec3(0.,.12,0.));
- vec3 N=normalize(vec3((r-.5)*.5,1.,(r2-.5)*.5));float rt=mix(uR.w>3.?.82:uR.w>1.?.55:E<11.?.42:.3,1.,smoothstep(0.,h>1.2?.75:.6,y*(.6+.4*min(1.,h*2.))+(1.-min(1.,h*2.5))*.5));
+ vec3 N=normalize(vec3((r-.5)*.5,1.,(r2-.5)*.5));float rt=mix(uR.w>3.?.82:uR.w>1.?.55:E<11.?.42:.3,1.,smoothstep(0.,h>1.2?.75:.6,y*(.6+.4*min(1.,h*2.))+(1.-min(1.,h*1.7))*.62));rt*=mix(1.+.5*(1.-smoothstep(.35,.75,h)),1.,min(1.,y*1.6));
  float dep=E>12.&&uR.w<3.?mix(.72,1.,y):1.; // neighbours shade the lower part from the sun as well
- vL=vegLight(P,N,v,sh*dep,(.55+.4*y))*ti*rt*(.8+.4*r2)*(1.+(gu-.5)*.22*y);
+ vL=(vegLight(P,N,v,sh*dep,(.55+.4*y))+lampAt(w,th,d1,d2))*ti*rt*(.8+.4*r2)*(1.+(gu-.5)*.22*y);
  float F=fogA(length(P-uEye));vL*=1.-F;vH=hz(v)*F;
- vU=vec2((position.x+.5)*rep,1.-y);if(r2>.5)vU.x=rep-vU.x;vCe=ce;vF=1.;
+ vU=vec2((position.x+.5)*rep,1.-y);if(r2>.5)vU.x=rep-vU.x;vCe=ce;vF=soft;
  gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`;
   const fs=`uniform sampler2D uPl;uniform float uA2C;varying vec2 vU;varying vec4 vCe;varying vec3 vL,vH;varying float vF;
 void main(){vec2 u=vec2(fract(vU.x),clamp(vU.y,.004,.996)),k=vCe.zw;vec2 gx=dFdx(vU)*k,gy=dFdy(vU)*k;vec4 t=textureGrad(uPl,vCe.xy+u*k,gx,gy);
- float lod=max(0.,.5*log2(max(dot(gx*vec2(2048.,1536.),gx*vec2(2048.,1536.)),dot(gy*vec2(2048.,1536.),gy*vec2(2048.,1536.)))));float a=t.a*(1.+lod*.42);
+ float lod=max(0.,.5*log2(max(dot(gx*vec2(2048.,1536.),gx*vec2(2048.,1536.)),dot(gy*vec2(2048.,1536.),gy*vec2(2048.,1536.)))));float a=t.a*(1.+lod*.42);a*=mix(1.,smoothstep(1.,.62,u.y+t.g*.2),vF);
  if(uA2C>.5){a=clamp((a-.36)/max(fwidth(a),.12)+.5,0.,1.);if(a<.06)discard;}else if(a<.42)discard;
  gl_FragColor=vec4(t.rgb*vL+vH,a);}`;
   const MAX=15000,sdA=new Float32Array(MAX*4);{let a=12345;const rn=()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};for(let i=0;i<MAX*4;i++)sdA[i]=rn()}

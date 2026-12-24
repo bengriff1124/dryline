@@ -120,7 +120,7 @@ def cluster(m,W,cols,ls,lw,per,bark,kind,hang=.6):
         if dp>1:return
         for q in range(per):
             k=rr(0,4.99);j=int(k);o=P[j]*(1-k+j)+P[j+1]*(k-j);d=R.normal(0,1,3)-Z*hang;d/=np.linalg.norm(d);oo=o+d*rr(.01,.05);m.leaf(oo,d,R.normal(0,.6,3)+Z*.9,rr(*ls),rr(*lw),cols(),kind)
-    for a in(-1.2,-.6,-.1,.45,1.,1.7,-1.8,2.5,-2.5):branch(m,np.array([rr(-.05,.05),0,.42*W]),np.array([math.sin(a),rr(-.35,.35),math.cos(a)]),W*rr(.17,.23),.007*W,2,bark,put,.5,(3,5),.8,.0)
+    for a in(-1.2,-.6,-.1,.45,1.,1.7,-1.8,2.5,-2.5):branch(m,np.array([rr(-.05,.05),0,.42*W]),np.array([math.sin(a),rr(-.35,.35),math.cos(a)]),W*rr(.18,.27),.006*W,2,bark,put,.45,(3,6),.85,.0)
 def cedar(m,W):
     cs=pal('#3f5a34','#4a6638','#36502f','#587044','#64723f','#6f6a3c')
     def put(P,dp):
@@ -138,8 +138,8 @@ G=lambda *h:pal(*h)
 CELLS={
  'corn1':(0,0,256,512,1.15,lambda m,W:corn(m,1)),'corn2':(256,0,256,512,1.15,lambda m,W:corn(m,2)),
  'milo':(512,0,512,512,1.42,milo),
- 'cotton1':(1024,0,512,512,2.4,lambda m,W:cluster(m,W,G('#6f8f42','#7d9c4a','#61803a','#8ca653','#92a45c'),(.07,.105),(.065,.095),15,lin('#8a7a64'),0)),
- 'elm':(1536,0,512,512,2.4,lambda m,W:cluster(m,W,G('#4f6c30','#5a7836','#446029','#67843f'),(.06,.09),(.034,.05),22,lin('#5c4c3e'),1,.3)),
+ 'cotton1':(1024,0,512,512,2.4,lambda m,W:cluster(m,W,G('#6f8f42','#7d9c4a','#61803a','#8ca653','#92a45c'),(.075,.115),(.07,.1),7,lin('#8a7a64'),0)),
+ 'elm':(1536,0,512,512,2.4,lambda m,W:cluster(m,W,G('#4f6c30','#5a7836','#446029','#67843f'),(.065,.1),(.036,.056),10,lin('#5c4c3e'),1,.3)),
  'wheat':(0,512,512,512,1.0,wheat),
  'tall':(512,512,512,512,1.15,lambda m,W:grass(m,W,430,(.45,.98),(.0018,.0036),G('#7e8f48','#8f9a55','#a8a062','#b5a56c','#6d8240'),.26,.9,26,G('#b59c68','#c4ae7c','#a58a5a'))),
  'cedar':(1024,512,512,512,1.7,cedar),'bare':(1536,512,512,512,2.6,bare),

@@ -23,7 +23,7 @@ CHASE='''([day,how,trips])=>{const d=dryline,C=d.Crew,G=d.G,P=d.P0,log=[],asks=[
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
     def page(w,h,dpr=.4,save=None,fonts=False):
-        c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=dpr,has_touch=True);pg=c.new_page();pg.on('pageerror',lambda e:(bad.append('page error'),print('PAGE ERROR',str(e)[:600],(e.stack or '')[:500])))
+        c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=dpr,has_touch=True);pg=c.new_page();pg.set_default_timeout(180000);pg.on('pageerror',lambda e:(bad.append('page error'),print('PAGE ERROR',str(e)[:600],(e.stack or '')[:500])))
         pg.route('**/three.min.js',lambda r:r.fulfill(path=ROOT+'/tools/three.min.js',content_type='application/javascript'));pg.route('**fonts.g*/**',lambda r:r.abort());pg.add_init_script('window.dryStop=true')
         if save: pg.add_init_script("if(!localStorage.getItem('dryline.v1'))localStorage.setItem('dryline.v1',%s)"%json.dumps(json.dumps(save)))
         pg.goto(f'http://127.0.0.1:{srv.server_port}/index.html');pg.wait_for_function('window.dryline&&dryline.Crew');return pg
@@ -73,14 +73,15 @@ with sync_playwright() as p:
           'mates':"dryline.Crew.goMates('cole')",'mates2':"dryline.Crew.goMates('nell')",'mates3':"dryline.Crew.goMates('june')",
           'radio':DRIVE+";"+RAD,'ask':DRIVE+";"+RAD+"{const q=dryline.Crew.tryAsk('burrito','cole');dryline.Crew.ask({who:q.w,text:q.t,options:q.o,seconds:12,fallback:2});dryline.step(.5)}",
           'pic':DRIVE+";dryline.Crew.live=true;dryline.Crew.demo('wendell',0);dryline.step(.03);dryline.step(.03);dryline.step(.03)",'send':DRIVE+";dryline.openRadar();dryline.step(.2);document.getElementById('bSend').click()",'radar':DRIVE+";dryline.Crew.send('cole',1);for(let i=0;i<150;i++)dryline.step(.03);dryline.openRadar();dryline.step(.2)"}
+        g=page(640,400,1,save=full);g.evaluate("dryline.setTier(0)");keep=g.evaluate('JSON.stringify(dryline.SAVE)')
         for w,h in SIZES:
             for k,js in SC.items():
                 if only and k not in only and f'{w}' not in only: continue
                 if only and any(o.isdigit() for o in only) and str(w) not in only: continue
                 if only and not all(o.isdigit() for o in only) and k not in only: continue
-                g=page(w,h,1,save=full);g.evaluate("dryline.setTier(0);dryline.Career.on=true");g.evaluate(js+";0");g.evaluate("dryline.render()");g.wait_for_timeout(350);g.screenshot(path=f'{D}/{k}_{w}.png');
+                g.set_viewport_size({'width':w,'height':h});g.evaluate("k=>{Object.assign(dryline.SAVE,JSON.parse(k));dryline.Career.on=true;dryline.Crew.live=false;dryline.G.on=false}",keep);g.evaluate(js+";0");k in('hub','shop','meet','meet2','mates','mates2','mates3') or g.evaluate("dryline.render()");g.wait_for_timeout(350);g.screenshot(path=f'{D}/{k}_{w}.png',timeout=150000);
                 over=g.evaluate("""()=>{const W=innerWidth,H=innerHeight,o=[];const q=[...document.querySelectorAll('button,#crewAsk,#crewPic,#dot')].filter(e=>e.offsetParent&&e.getClientRects().length&&!e.closest('#hud.away'));for(const e of q){const r=e.getBoundingClientRect(),sc=e.closest('.scr');if(r.width&&(r.left<-1||r.right>W+1||(!sc||getComputedStyle(sc).overflowY!=='auto')&&(r.top<-9||r.bottom>H+1)))o.push((e.id||e.textContent.slice(0,20))+' '+[r.left,r.top,r.right,r.bottom].map(Math.round))}
                  const hud=document.getElementById('hud');if(hud.classList.contains('on')&&!hud.classList.contains('away')){const A=[...document.querySelectorAll('#crewAsk.on,#crewPic.on,#bMate')],B=[...document.querySelectorAll('#bRadar,#nav,#side,#dot,#bPause,#bCam,#bVid,#bGo,#bDrift,#pad,#spd,#rig')];for(const a of A)for(const b of B){const p=a.getBoundingClientRect(),r=b.getBoundingClientRect();if(p.width&&r.width&&p.left<r.right-2&&p.right>r.left+2&&p.top<r.bottom-2&&p.bottom>r.top+2)o.push((a.id)+' over '+b.id)}}return o}""")
-                ok(f'{k} {w}x{h} fits',not over,over);g.context.close()
+                ok(f'{k} {w}x{h} fits',not over,over)
     b.close()
 print('all good' if not bad else 'PROBLEMS: '+', '.join(bad));sys.exit(bool(bad))

@@ -11,6 +11,15 @@ const Family=(()=>{
   const rows=t=>Object.entries(P.list).filter(([,p])=>val(p,t)>0).sort((a,b)=>val(b[1],t)-val(a[1],t));
   const mix=(id,o)=>{const p=P.list[id]??={n:clean(o.n)||'Player',best:[0,0,0,0],star:0};let up=false;[0,1,2,3].forEach(i=>{const v=n0(o.best&&o.best[i]);if(v>p.best[i]){p.best[i]=v;up=true}});if(n0(o.star)>(p.star||0)){p.star=n0(o.star);up=true}return up};
   // text from a shared copy never reaches the page as markup
+  function checkTree(value,depth=0){
+    if(depth>32)throw Error('Save too deeply nested');
+    if(typeof value==='number'&&!Number.isFinite(value))throw Error('Invalid number');
+    if(value&&typeof value==='object')for(const [key,child] of Object.entries(value)){
+      if(['__proto__','prototype','constructor'].includes(key)||/[<>"`]/.test(key))throw Error('Invalid field');
+      checkTree(child,depth+1);
+    }
+    return value;
+  }
   const wash=v=>typeof v==='string'?v.replace(/[<>"`]/g,''):Array.isArray(v)?v.map(wash):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).filter(([k])=>k!=='__proto__').map(([k,x])=>[wash(k),wash(x)])):v;
   const load=o=>{const d={};for(const k of DEV)if(SAVE[k]!==undefined)d[k]=SAVE[k];SAVE={hype:0,best:{},crew:0,snd:true,mus:true,...o,...d};G.crew=Math.min(CREW.length-1,Math.max(0,SAVE.crew|0));Career.on=false};
   const local=id=>{try{return JSON.parse(localStorage.getItem('dryline.v1.'+id)||'null')}catch(e){return null}};
@@ -54,10 +63,33 @@ const Family=(()=>{
     const q=m[1].split('~'),n=clean(q[0]);if(!n)return 'That code has no name in it.';const f=Object.entries(P.list).find(([,p])=>p.n.toLowerCase()===n.toLowerCase()),id=f?f[0]:'p'+Math.random().toString(36).slice(2,11);mix(id,{n,best:q.slice(1,5),star:q[5]});keep();
     if(db&&state!=='read')(async()=>{try{const r=db.doc('players/'+id),s=await r.get();if(s.exists)mix(id,s.data());const p=P.list[id];await r.set({n:p.n,best:p.best,star:p.star||0,t:Date.now()})}catch(e){}})();board();return n+' is on the board.'}
   // all progress as one long text, to carry it to another phone or browser, or to keep as a backup
-  const pack=()=>{save();const p=cur(),j=JSON.stringify({n:p?p.n:'',best:p?p.best:[],star:p?p.star:0,s:SAVE});return 'DRYSAVE '+btoa(String.fromCharCode(...new TextEncoder().encode(j)))+'~'+sum(j)};
-  let sure='';function unpack(t){const bad='That code does not look right. Copy all of it, starting with DRYSAVE.',m=/DRYSAVE\s+([A-Za-z0-9+/=\s]+)~([a-z0-9]+)/.exec(t||'');let o;if(!m)return bad;
-    try{const j=new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/\s/g,'')),c=>c.charCodeAt(0)));if(sum(j)!==m[2])return bad;o=wash(JSON.parse(j))}catch(e){return bad}
-    if(!o||!o.s||typeof o.s!=='object'||Array.isArray(o.s))return bad;
+  // Validate before switching profiles or changing persistent data.
+  const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+  function checkedBackup(o){
+    if(!record(o)||!record(o.s)||(o.version!==undefined&&o.version!==1))return false;
+    if(typeof o.n!=='string'||(o.n&&!clean(o.n))||!Array.isArray(o.best)||o.best.length>4)return false;
+    const s=o.s;
+    if(s.hype!=null&&(!Number.isFinite(s.hype)||s.hype<0))return false;
+    if(s.crew!=null&&(!Number.isInteger(s.crew)||s.crew<0||s.crew>=CREW.length))return false;
+    if(s.career!=null&&!record(s.career))return false;
+    for(const field of ['looks','designs']){
+      if(s[field]==null)continue;
+      if(!record(s[field]))return false;
+      for(const [id,item] of Object.entries(s[field])){
+        if(!Object.hasOwn(RigKit.looks,id)||!record(item))return false;
+        if(field==='looks')s.looks[id]=checkedRigLook(id,item);
+        else for(const [slot,look] of Object.entries(item)){
+          if(!/^[012]$/.test(slot)||!record(look))return false;
+          item[slot]=checkedRigLook(id,look);
+        }
+      }
+    }
+    return true;
+  }
+  const pack=()=>{save();const p=cur(),j=JSON.stringify({version:1,n:p?p.n:'',best:p?p.best:[],star:p?p.star:0,s:SAVE});return 'DRYSAVE '+btoa(String.fromCharCode(...new TextEncoder().encode(j)))+'~'+sum(j)};
+  let sure='';function unpack(t){const bad='That code does not look right. Copy all of it, starting with DRYSAVE.',m=typeof t==='string'&&t.length<=196608&&/DRYSAVE\s+([A-Za-z0-9+/=\s]+)~([a-z0-9]+)/.exec(t||'');let o;if(!m)return bad;
+    try{const j=new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/\s/g,'')),c=>c.charCodeAt(0)));if(sum(j)!==m[2])return bad;o=wash(checkTree(JSON.parse(j)))}catch(e){return bad}
+    if(!checkedBackup(o))return bad;
     const n=clean(o.n),f=n&&Object.entries(P.list).find(([,p])=>p.n.toLowerCase()===n.toLowerCase()),id=n?f?f[0]:'p'+Math.random().toString(36).slice(2,11):P.cur,old=id===P.cur?SAVE:local(id);
     if(old&&(old.hype||old.career||old.looks||old.designs)&&sure!==m[0]){sure=m[0];return `This replaces the progress ${id?P.list[id].n+' has':'you have'} on this device. Tap Load again to do it.`}
     sure='';if(id!==P.cur){Mods.run('playerChanged');save();push()}if(n)mix(id,{n,best:o.best,star:o.star});P.cur=id;keep();load(o.s);save();push();chip();people();$('mvN').value='';return 'Done. Your progress is on this device.'}

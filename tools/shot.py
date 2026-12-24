@@ -19,7 +19,7 @@ class H(http.server.SimpleHTTPRequestHandler):
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=ROOT+'/dist'));threading.Thread(target=srv.serve_forever,daemon=True).start()
 JS='''(a)=>{const d=dryline,[k,x,y,z,w]=a.s,n=v=>v===undefined?undefined:+v;const G=d.G;const go=(s,dt=.03)=>{for(let i=0;i<s;i++)d.step(dt)};
 const near=(day,typ,dist=430,sd=-.3)=>{G.crew=a.crew;d.begin(day);const s=d.storms[0],P=d.P0,an=P.yaw+sd;s.x=P.x+Math.sin(an)*(dist+45);s.z=P.z-Math.cos(an)*(dist+45);d.touch(s,typ,200);s.t=20;s.g=1;s.tor.d=1;s.tor.down=true;s.tor.x=s.x-15;s.tor.z=s.z+10;go(45);d.U.uFl.value.w=0;for(const b of [0])0;};
-const view=(day,cr,px,py,pz,yaw,pit,fov)=>{G.crew=cr;near(day,1,700,-.5);d.G.mode='hold';const P=d.P0;P.sp=0;d.step(.001);const f=[Math.sin(P.yaw),-Math.cos(P.yaw)],r=[-f[1],f[0]];d.cam.position.set(P.x+f[0]*pz+r[0]*px,P.y+py,P.z+f[1]*pz+r[1]*px);d.cam.fov=fov;d.cam.lookAt(P.x+f[0]*0,P.y+pit,P.z);d.cam.updateProjectionMatrix();d.cam.updateMatrixWorld()};
+const view=(day,cr,px,py,pz,yaw,pit,fov)=>{a.crew=G.crew=cr;near(day,1,700,-.5);d.G.mode='hold';const P=d.P0;P.sp=0;d.step(.001);const f=[Math.sin(P.yaw),-Math.cos(P.yaw)],r=[-f[1],f[0]];d.cam.position.set(P.x+f[0]*pz+r[0]*px,P.y+py,P.z+f[1]*pz+r[1]*px);d.cam.fov=fov;d.cam.lookAt(P.x+f[0]*0,P.y+pit,P.z);d.cam.updateProjectionMatrix();d.cam.updateMatrixWorld()};
 if(k==='title'){d.title();d.step(.016)}
 else if(k==='crew'){d.goCrew();for(let i=0;i<+x;i++)d.turn(1);d.step(.016)}
 else if(k==='days'){d.goCrew();d.goDays();d.step(.016)}

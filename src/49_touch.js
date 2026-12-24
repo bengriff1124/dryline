@@ -11,7 +11,7 @@ const Touch=(()=>{
   const buzz=p=>{if(coarse&&SAVE.buzz!==0&&navigator.vibrate)try{navigator.vibrate(p)}catch(_){ }};
   // cruise: double-tap Go and it stays down; tap Go again, or Drift, to let go
   let goAt=-1e9,held=0;const cruise=v=>{if(!!G.cruise===!!v)return;G.cruise=v?1:0;$('bGo').classList.toggle('cru',!!v);$('bGo').querySelector('span').textContent=v?'Cruise':'Go'};
-  const goDown=t=>{if(G.cruise){cruise(0);goAt=-1e9;return}if(t-goAt<340){cruise(1);pop('Cruise on');buzz(14);goAt=-1e9}else goAt=t};
+  const goDown=t=>{if(P0.reverse||P0.park){goAt=-1e9;cruise(0);return}if(G.cruise){cruise(0);goAt=-1e9;return}if(t-goAt<340){cruise(1);pop('Cruise on');buzz(14);goAt=-1e9}else goAt=t};
   const sides=()=>document.documentElement.classList.toggle('lefty',!!SAVE.lefty);
   const label=()=>{$('bSide').textContent=`Steer with: ${SAVE.lefty?'right':'left'} thumb`;$('bBuzz').textContent='Vibration: '+(SAVE.buzz===0?'off':'on')};
   Mods.html(`<style>
@@ -35,11 +35,12 @@ img{-webkit-touch-callout:none;-webkit-user-drag:none}
     begin(){cruise(0);goAt=-1e9;G.went=SAVE.went||window.dryStop&&!window.dryTouch?1:0;held=0},
     hud(dt){const go=inp.go||G.cruise||(held+=dt||0)>25;if(go&&!G.went){G.went=1;SAVE.went=1;save()}$('bGo').classList.toggle('cue',!G.went);
       const s=coarse&&!!G.went&&!SAVE.steered&&G.t>4;$('pad').classList.toggle('cue',s);if(Math.abs(inp.ana)>.3&&!SAVE.steered){SAVE.steered=1;save()}
-      if(P0.park&&G.cruise)cruise(0);
+      if((P0.park||P0.reverse)&&G.cruise)cruise(0);
       // tips come one at a time, when they are of use
       const T=SAVE.tipsB??={},kb=!coarse,tip=(k,on,txt)=>{if(on&&!T[k]&&msg.cur==='ask'&&!msg.q.length){T[k]=1;save();msg.q.push({txt,cls:'talk',d:4.6,ttl:60})}},n=Math.min(...storms.map(o=>o?Math.hypot(o.x-P0.x,o.z-P0.z):1e9));
       tip('way',G.t>9,'Follow the yellow arrows. They lead to the storm.');
       tip('cam',n<900,kb?'There it is! Press C for a photo, or V to roll video.':'There it is! Tap Camera for a photo or Video for a clip.');
+      tip('shift',G.t>22,kb?'Press X to shift through forward, park and reverse.':'Tap the speed gauge for forward, park or reverse.');
       tip('brake',G.t>60,kb?'Hold Space to drift or brake. Double-tap it to park.':'Hold Drift to brake. Double-tap it to park.');
       tip('cruise',G.t>110&&coarse,'Thumb getting tired? Double-tap Go and the rig keeps rolling.')},
     finish(){cruise(0)},deliver(){buzz([12,40,12])}});

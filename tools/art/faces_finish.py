@@ -36,7 +36,7 @@ def kuwahara(a,R=4,sec=8,q=7.):
     for k in range(sec):
         d=(an-k*2*np.pi/sec+np.pi)%(2*np.pi)-np.pi;w=g*np.clip(1.25-np.abs(d)/(np.pi/sec)*.75,0,1);w[R,R]=g[R,R]/2;w/=w.sum();m=cv2.filter2D(a,-1,w,borderType=cv2.BORDER_REFLECT);v=np.maximum(cv2.filter2D(a*a,-1,w,borderType=cv2.BORDER_REFLECT)-m*m,0).sum(-1,keepdims=True);W=1/(1+(255*np.sqrt(v)/3.)**q);num=num+m*W;den=den+W
     return num/den
-FR=dict(dot=(.50,.49,1.20),gus=(.50,.47,1.18),mika=(.51,.50,1.20),lon=(.52,.50,1.10),priya=(.50,.52,1.22))      # centre and zoom
+FR=dict(dot=(.50,.475,1.13),gus=(.53,.485,1.13),mika=(.52,.475,1.12),lon=(.525,.465,1.02),priya=(.52,.50,1.15))      # centre and zoom
 def finish(w):
     f=cv2.imread(f'{D}/{w}.png',cv2.IMREAD_UNCHANGED).astype(np.float32)/65535;f=cv2.resize(f[...,[2,1,0,3]],(N,N),interpolation=cv2.INTER_AREA);a=f[...,3:];c=f[...,:3]
     cx,cy,z=FR[w];M=np.float32([[z,0,N/2-cx*N*z],[0,z,N/2-cy*N*z]]);pm=cv2.warpAffine(np.dstack([c*a,a]),M,(N,N),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE);a=np.clip(pm[...,3:],0,1);c=pm[...,:3]

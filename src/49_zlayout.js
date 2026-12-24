@@ -76,5 +76,16 @@ body:has(#hud:is(.asking,:has(#crewPic.on),:has(#dot.talk),:has(#dot.radio),:has
 @media (orientation:landscape) and (max-height:520px){#crewCard .who p,#crewCard .perk{display:none}#crew{gap:9px}#crew .alt{min-height:46px}#days .day{min-height:0;padding-top:8px;padding-bottom:6px;font-size:15px;line-height:1.15}}
 @media (orientation:portrait){#hubGuide{grid-column:1/-1}}
 @media (orientation:landscape) and (max-width:760px){#crew h2{font-size:19px}#crew .top{gap:10px}}
+#phH{white-space:nowrap}@media (max-width:760px){#phH{font-size:clamp(15px,min(4.9vw,20px),20px)!important}#phS svg{width:17px;height:17px}}
+@media (orientation:landscape) and (max-width:760px){#days .day>span>span{display:none}#days .day{min-height:52px;align-items:center}}
 #air:has(.lesson) .say{display:none}
-</style>`)}});
+#shTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#shTabs button{font:inherit;font-weight:800;font-size:17px;min-height:46px;border:0;border-radius:9px;background:#0c0f10;color:#d9dcd4;box-shadow:inset 0 0 0 1px #ffffff2e;padding:4px 6px 1px}#shTabs [aria-selected=true]{background:var(--yel);color:var(--ink)}
+#shop[data-tab=rig]>:is(.tF,.tC),#shop[data-tab=field]>:is(.tR,.tC),#shop[data-tab=crew]>:is(.tR,.tF){display:none!important}
+#shop .bar2{position:sticky;top:calc(0px - var(--st));z-index:3;background:#181c1e;padding:6px 0}
+</style>`);
+  $('shop').querySelector('.bar2').insertAdjacentHTML('afterend','<div id="shTabs" role="tablist"><button role="tab" data-t="rig">Rig</button><button role="tab" data-t="field">Field gear</button><button role="tab" data-t="crew">Crew</button></div>');
+  $('gear').classList.add('tR');$('team').parentNode.classList.add('tC');
+  $('shTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){shopTab(b.dataset.t);$('shop').scrollTop=0;Snd.tick2()}});
+  $('hubShop').addEventListener('click',()=>shopTab($('hubShop').textContent.includes('field')?'field':'rig'),true);shopTab('rig')},
+  shop(){const f=$('fieldShop');if(f)f.classList.add('tF')}});
+function shopTab(t){$('shop').dataset.tab=t;for(const b of $('shTabs').children)b.setAttribute('aria-selected',b.dataset.t===t)}

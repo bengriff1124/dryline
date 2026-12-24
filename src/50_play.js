@@ -239,10 +239,44 @@ if(!noGL){
   $('bCam').addEventListener('pointerdown',e=>{e.preventDefault();openCam()});tap('bCam',e=>{if(e.detail===0)openCam()});
   $('bVid').addEventListener('pointerdown',e=>{e.preventDefault();rollClip()});$('recX').addEventListener('pointerdown',e=>{e.preventDefault();if(Media.rec&&Media.rec.t>.4)cutClip()});
   const hold=(id,k)=>{const b=$(id),up=e=>{if(e.pointerId!==own)return;own=null;inp[k]=0;b.classList.remove('dn')};let own=null;addEventListener('blur',()=>{own=null;b.classList.remove('dn')});b.addEventListener('pointerdown',e=>{e.preventDefault();if(own!==null)return;own=e.pointerId;b.setPointerCapture(e.pointerId);if(k==='drift')brakeDown(e.timeStamp);else inp[k]=1;b.classList.add('dn')});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,up)};hold('bDrift','drift');hold('bGo','go');$('bGo').addEventListener('pointerdown',()=>setPark(0));
-  const pad=$('pad');let pid=null,px0=0;
-  const resetPad=()=>{pid=null;inp.ana=0;padDot(0);pad.setAttribute('aria-valuenow','0')};
-  const pm=e=>{const v=cl((e.clientX-px0)/(pad.clientWidth*.3),-1,1);inp.ana=Math.abs(v)<.1?0:v;padDot(v);pad.setAttribute('aria-valuenow',v.toFixed(1))};
-  pad.addEventListener('pointerdown',e=>{e.preventDefault();if(pid!==null)return;const r=pad.getBoundingClientRect(),mid=r.left+r.width/2;px0=Math.abs(e.clientX-mid)<r.width*.27?e.clientX:mid; /* a thumb that lands near the middle means straight on */pid=e.pointerId;pad.setPointerCapture(pid);pm(e)});pad.addEventListener('pointermove',e=>{if(e.pointerId===pid)pm(e)});for(const n of['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(n,e=>{if(e.pointerId===pid)resetPad()});
+  const pad=$('pad');
+  let pid=null,thumb=null;
+  const resetPad=()=>{
+    pid=thumb=null;inp.ana=0;padDot(0);pad.setAttribute('aria-valuenow','0');
+  };
+  // Use the visible pad center, even if CSS has scaled it for a tablet.
+  const steerAt=x=>{
+    const r=pad.getBoundingClientRect();
+    if(!r.width)return resetPad();
+    const offset=(x-r.left)/r.width-.5;
+    const v=Math.sign(offset)*cl((Math.abs(offset)-.07)/.21,0,1);
+    inp.ana=v;padDot(v);pad.setAttribute('aria-valuenow',v.toFixed(2));
+  };
+  pad.addEventListener('pointerdown',e=>{
+    if(pid!==null||thumb!==null)return;
+    e.preventDefault();pid=e.pointerId;steerAt(e.clientX);
+    try{pad.setPointerCapture(pid)}catch{} // window listeners also cover capture failure
+  });
+  addEventListener('pointermove',e=>{if(e.pointerId===pid)steerAt(e.clientX)},true);
+  for(const n of ['pointerup','pointercancel','lostpointercapture']){
+    addEventListener(n,e=>{if(e.pointerId===pid&&(n!=='lostpointercapture'||e.target===pad))resetPad()},true);
+  }
+  // Safari can deliver both event streams. Once a native touch owns the
+  // pad, ignore duplicate pointer events and track only that finger.
+  pad.addEventListener('touchstart',e=>{
+    if(e.cancelable)e.preventDefault();
+    if(thumb!==null||!e.changedTouches.length)return;
+    const t=e.changedTouches[0];pid=null;thumb=t.identifier;steerAt(t.clientX);
+  },{passive:false});
+  pad.addEventListener('touchmove',e=>{
+    if(thumb===null)return;
+    if(e.cancelable)e.preventDefault();
+    for(const t of Array.from(e.changedTouches))if(t.identifier===thumb)steerAt(t.clientX);
+  },{passive:false});
+  for(const n of ['touchend','touchcancel'])pad.addEventListener(n,e=>{
+    if(thumb!==null&&!Array.from(e.touches).some(t=>t.identifier===thumb))resetPad();
+  });
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)resetPad()});
   // viewfinder: drag to aim, pinch or slide to zoom
   // One finger, the mouse or a trackpad swipe aims and never zooms. Zoom needs a clear pinch, the lens ring, a wheel or + and -.
   const pts=new Map(),cv=$('cam');let pd=0,pinch=0;const setZoom=z=>{K.zoom=cl(z);$('zoom').value=K.zoom*100},aim=(dx,dy)=>{const s=cam.fov/57.3/H;K.ox=cl(K.ox-dx*s,-3.1,3.1);K.oy=cl(K.oy+dy*s,-.8,.8)};

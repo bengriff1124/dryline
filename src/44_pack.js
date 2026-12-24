@@ -96,16 +96,17 @@ const Pack=(()=>{
 
   // ----- driving -----
   const parkLat=k=>hw(k)+1.45;
-  function curve(v,ax,k,s,dir,lat,sp){const e=pose(ax,k,s,dir,lat,{}),D=Math.hypot(e.x-v.x,e.z-v.z),back=Math.abs(angd(v.yaw,e.yaw))>2.4,h=D*(back?.95:.42);
+  function curve(v,ax,k,s,dir,lat,sp){const e=pose(ax,k,s,dir,lat,{}),D=Math.hypot(e.x-v.x,e.z-v.z),back=Math.abs(angd(v.yaw,e.yaw))>2.4,h=D*(back?.95:.5);
     const t=v.turn={ax,k,s,dir,lat,sp,t:0,p:[v.x,v.z,v.x+Math.sin(v.yaw)*h,v.z-Math.cos(v.yaw)*h,e.x-Math.sin(e.yaw)*h,e.z+Math.cos(e.yaw)*h,e.x,e.z],L:0};let px=v.x,pz=v.z;for(let i=1;i<=8;i++){const q=bez(t.p,i/8);t.L+=Math.hypot(q[0]-px,q[1]-pz);px=q[0];pz=q[1]}}
   const _b=[0,0];function bez(p,t){const u=1-t,a=u*u*u,b=3*u*u*t,c=3*u*t*t,d=t*t*t;_b[0]=a*p[0]+b*p[2]+c*p[4]+d*p[6];_b[1]=a*p[1]+b*p[3]+c*p[5]+d*p[7];return _b}
   function aim(v,g){const r=route2(v,g);if(!r)return false;v.spot=g;v.path=r.path;v.far=r.L;v.ut=r.dir!==v.dir;if(v.state==='parked'){v.state='driving';v.out=0}return true}
   const ease=(v,to,up,dn,dt)=>{v.sp=v.sp<to?Math.min(to,v.sp+up*dt):Math.max(to,v.sp-dn*dt)};
   function drive(v,dt,near){
-    if(v.turn){const t=v.turn;ease(v,t.sp,4,7,dt);t.t=Math.min(1,t.t+Math.max(v.sp,1.5)*dt/t.L);const q=bez(t.p,t.t),x=q[0],z=q[1],w=bez(t.p,Math.min(1,t.t+.06)),dx=w[0]-x,dz=w[1]-z;if(t.t<.97&&dx*dx+dz*dz>1e-5)v.yaw=Math.atan2(dx,-dz);v.x=x;v.z=z;
+    const back=v.far2>.5&&(v.x-P0.x)*Math.sin(P0.yaw)-(v.z-P0.z)*Math.cos(P0.yaw)<0,hot=near&&!back?v.far2>.15?1.5:1:2.6; // out of sight, or catching up with the player: quicker on the gas, the brake and in corners
+    if(v.turn){const t=v.turn;ease(v,t.sp*(near?1:1.9),4*hot,7*hot,dt);t.t=Math.min(1,t.t+Math.max(v.sp,1.5)*dt/t.L);const q=bez(t.p,t.t),x=q[0],z=q[1],w=bez(t.p,Math.min(1,t.t+.06)),dx=w[0]-x,dz=w[1]-z;if(t.t<.97&&dx*dx+dz*dz>1e-5)v.yaw=Math.atan2(dx,-dz);v.x=x;v.z=z;
       if(t.t>=1){v.ax=t.ax;v.k=t.k;v.s=t.s;v.dir=t.dir;v.lat=t.lat;v.latV=0;v.turn=null}return}
     const h=hw(v.k),lane=h*.48,g=v.spot,ac=v.acc;let vt=(isHi(v.k)?v.vh:v.vg)*(near?1:v.rush),want=lane,lim=99;
-    if(v.far2>0){vt=Math.min(62,vt*(1+v.far2));}
+    if(v.far2>0){vt=Math.min(back||!near?92:Math.max(60,P0.sp+9),vt*(1+v.far2*1.3));}
     if(!g){v.sp=0;return}
     // the next crossing: turn there, or roll through
     while(v.path.length&&(cd(v.ax,v.path[0])-v.s)*v.dir<-1)v.path.shift();
@@ -114,13 +115,13 @@ const Pack=(()=>{
     else if(n){const d=(cd(v.ax,n)-v.s)*v.dir,m=v.path[1];let ax,dir;
       if(m){ax=m.i===n.i?'x':'z';dir=Math.sign(cd(ax,m)-cd(ax,n))}else{ax=g.ax;dir=Math.sign(g.s-cd(ax,n))||1}
       const k=ax==='x'?n.i:n.j;turning=ax!==v.ax;const E=(turning?hw(k):h)+7.5;if(!turning&&dir!==v.dir&&d<60){v.ut=true;return}
-      if(turning)vt=Math.min(vt,Math.sqrt(90+9*Math.max(0,d-E)));
+      if(turning)vt=Math.min(vt,Math.sqrt(90+(v.kind==='crew'?12:9)*hot*Math.max(0,d-E)));
       if(near&&d<70&&d>E-6){if(busy(v,n,d,turning)&&(v.wait=(v.wait||0)+dt)<7)vt=Math.min(vt,Math.sqrt(9*Math.max(0,d-E-1.5)))}else if(d>90)v.wait=0;
-      if(turning&&d<=E&&(v.sp<13||!near)){const o=h+7.5;curve(v,ax,k,cd(ax,n)+dir*o,dir,hw(k)*.48,9.5);v.path.shift();v.wait=0;return}}
+      if(turning&&d<=E&&(v.sp<14||!near)){const o=h+7.5;curve(v,ax,k,cd(ax,n)+dir*o,dir,hw(k)*.48,9.5);v.path.shift();v.wait=0;return}}
     else dg=(g.s-v.s)*v.dir;
     // the end of the trip: pull onto the shoulder and stop
     if(dg<1e8){if(dg<-6){v.ut=true;v.lost=(v.lost||0)+1;return}
-      if(!v.tail){if(dg<46)want=parkLat(v.k);vt=Math.min(vt,Math.sqrt(7*Math.max(0,dg)));if(dg<.9||dg<4&&v.sp<.4){v.sp=0;v.state='parked';v.rest=0;v.lost=0;v.latV=0;return}}
+      if(!v.tail){if(dg<46)want=parkLat(v.k);vt=Math.min(vt,Math.sqrt(7*hot*Math.max(0,dg)));if(dg<.9||dg<4&&v.sp<.4){v.sp=0;v.state='parked';v.rest=0;v.lost=0;v.latV=0;return}}
       else vt=Math.min(vt,Math.max(0,v.tailSp+dg*.35))}
     // slower things ahead: queue, or pass when the other lane is free
     if(near){let gap=1e9,ls=0,lh=0,thing=null;const mine=v.pass?-lane:want;
@@ -133,7 +134,7 @@ const Pack=(()=>{
       if(v.sp<1.2&&vt>3&&lim<1.5)v.jam=(v.jam||0)+dt;else if(v.jam>0)v.jam=Math.max(0,v.jam-dt*.35);if(v.jam>5){want=h+1.2;lim=Math.max(lim,Math.abs(v.lat-want)<1.2?6:gap>1?1.5:0);v.pass=null;if(v.jam>5.2&&v.sp>4)v.jam=Math.max(5.01,v.jam)}
       // leaving the shoulder: wait for a hole in the traffic
       if(v.out!==undefined&&v.out<6){v.out+=dt;if(v.lat>h&&!v.ut){if(sideBusy(v,lane)&&v.out<5.5){lim=0;want=v.lat}else v.out=6}}}
-    ease(v,Math.max(0,Math.min(vt,lim)),v.ac,lim<vt?11:6.5,dt);
+    ease(v,Math.max(0,Math.min(vt,lim)),v.ac*hot,lim<vt?11:6.5*hot,dt);
     v.s+=v.dir*v.sp*dt;
     // drift across the road like a car, never sideways
     const mx=Math.min(3.4,v.sp*.24),lw=cl((want-v.lat)*1.1,-mx,mx);v.latV+=(lw-v.latV)*(1-Math.exp(-dt*3));if(Math.abs(v.latV)>mx)v.latV=Math.sign(v.latV)*mx;v.lat+=v.latV*dt;
@@ -180,7 +181,7 @@ const Pack=(()=>{
   function free(v){if(v.state!=='stuck')return;v.state='driving';v.spot=null;v.on=-1;v.pit=v.rol=0;v.lat=hw(v.k)+1.2;v.out=0;v.think=0}
   function step1(v,dt){
     const D=Math.hypot(v.x-P0.x,v.z-P0.z),near=D<VIEW;v.dist=D;showCar(v,near);
-    if(!near){v.wt+=dt;if((frameN+v.id)%10&&v.wt<.4)return;dt=v.wt;v.wt=0;if(v.goal==='player'&&D>1500){const f=P0.yaw+Math.PI,x=P0.x+Math.sin(f)*900,z=P0.z-Math.cos(f)*900;landOn(v,x,z,P0.yaw);v.sp=20}}
+    if(!near){v.wt+=dt;if((frameN+v.id)%10&&v.wt<.4)return;dt=v.wt;v.wt=0;if(v.goal==='player'&&D>1200){const f=P0.yaw+Math.PI,x=P0.x+Math.sin(f)*900,z=P0.z-Math.cos(f)*900;landOn(v,x,z,P0.yaw);v.sp=20}}
     if(v.bump>0)v.bump-=dt;if(v.air>0){fling(v,dt);if(v.m)drawCar(v);return}
     for(const s of storms){const t=s&&s.tor;if(!t||t.str<.5)continue;const d=Math.hypot(t.x-v.x,t.z-v.z);if(d<t.o.f[0]*.9+4){const a=Math.atan2(v.z-t.z,v.x-t.x)+1.3,r=t.o.f[0]*2.2+120;v.air=2.3;v.fx=v.x;v.fz=v.z;v.tx=t.x+Math.cos(a)*r;v.tz=t.z+Math.sin(a)*r;v.turn=null;Mods.run('packToss',v);return}}
     if(v.state==='stuck'){v.stuckT-=dt;v.revT-=dt;if(v.revT<0){v.revT=rnd(2.5,5);v.rev=rnd(.7,1.5)}v.rev-=dt;const h=hw(v.k),l=v.air0||h+3;v.lat+=(l-v.lat)*Math.min(1,dt*3);pose(v.ax,v.k,v.s,v.dir,v.lat,_p);v.x=_p.x;v.z=_p.z;v.yaw=_p.yaw+.24;v.rol=.07;v.pit=-.05+(v.rev>0&&!calm?Math.sin(v.rev*31)*.008:0);v.y=hgt(v.x,v.z)-.14;

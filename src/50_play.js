@@ -6,18 +6,21 @@
 const K={yaw:Math.PI/2,x:0,y:3,z:0,fov:74,ox:0,oy:0,zoom:.3,fr:{x:0,y:0,w:1,h:1,cx:0,cy:0},t:0,sub:null};
 const portrait=()=>H>W;
 function resize(){const f0=G.mode==='cam'?zoomFov(K.zoom):0;W=innerWidth;H=innerHeight;if(f0){K.zoom=fovZoom(f0);$('zoom').value=K.zoom*100}if(!R)return;DPR=Math.min(devicePixelRatio||1,K.dpr||1.75);R.setPixelRatio(DPR);R.setSize(W,H,false);cam.aspect=W/H;Post.size();
-  // viewfinder and camera body: the body sits below the picture on a tall screen and to its right on a wide one
-  const f=K.fr,b=$('cbar').style,L=$('lcd').style;
-  if(portrait()){const ph=H<=620?250:H<740?306:330,top=H-ph;f.w=Math.min(W-20,(top-64)*1.6);f.h=f.w/1.6;f.x=(W-f.w)/2;f.y=Math.max(14,(top-34-f.h)*.56);b.left='0';b.right='0';b.top=top+'px';b.bottom='0';b.width='auto'}
-  else{const pw=H>520?Math.min(340,W*.28):Math.min(262,W*.34);f.h=Math.min(H-54,(W-pw-34)/1.6);f.w=f.h*1.6;f.x=Math.max(14,(W-pw-f.w)/2);f.y=Math.max(10,(H-30-f.h)/2);b.left='auto';b.right='0';b.top='0';b.bottom='0';b.width=pw+'px'}
+  finder();if(G.mode==='pause'&&rig)render()}
+// how far the notch, rounded corners and home bar reach in from an edge: 'l', 'r', 't' or 'b'
+const inset=e=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s'+e))||0;
+// viewfinder and camera body: the body sits below the picture on a tall screen and to its right on a wide one
+function finder(){const f=K.fr,b=$('cbar').style,L=$('lcd').style,sl=inset('l'),sr=inset('r'),st=inset('t'),sb=inset('b');
+  if(portrait()){const ph=H<=620?250:H<740?306:330,top=H-ph;f.w=Math.min(W-20,(top-64-st)*1.6);f.h=f.w/1.6;f.x=(W-f.w)/2;f.y=Math.max(14+st,(top-34-f.h)*.56);b.left='0';b.right='0';b.top=top+'px';b.bottom='0';b.width='auto'}
+  else{const pw=(H>520?Math.min(340,W*.28):Math.max(212,Math.min(262,W*.34)))+sr,w=W-pw-sl;f.h=Math.min(H-54-st-sb,(w-34)/1.6);f.w=f.h*1.6;f.x=sl+Math.max(14,(w-f.w)/2);f.y=st+Math.max(10,(H-st-sb-30-f.h)/2);b.left='auto';b.right='0';b.top='0';b.bottom='0';b.width=pw+'px'}
   L.left=f.x+'px';L.width=f.w+'px';L.top=f.y+f.h+3+'px';K.ring=-1;
-  f.cx=f.x+f.w/2;f.cy=f.y+f.h/2;Object.assign($('fr').style,{left:f.x+'px',top:f.y+'px',width:f.w+'px',height:f.h+'px'});if(G.mode==='pause'&&rig)render()}
+  f.cx=f.x+f.w/2;f.cy=f.y+f.h/2;Object.assign($('fr').style,{left:f.x+'px',top:f.y+'px',width:f.w+'px',height:f.h+'px'})}
 const zoomFov=z=>{const a=portrait()?108:84,b=portrait()?13:6;return a*Math.pow(b/a,z)}, fovZoom=f=>{const a=portrait()?108:84,b=portrait()?13:6;return cl(Math.log(f/a)/Math.log(b/a))};
 function subject(){ // what the lens should swing to
   let b=null;for(const s of storms){if(!s||s.g<.3)continue;const t=s.tor,D=Math.hypot((t||s).x-P0.x,(t||s).z-P0.z),v=D-(t&&t.d>.35?2600:s.st==='rot'?900:0)-(s.k===G.target?250:0);if(!b||v<b.v)b={v,s,D}}return b&&b.s}
 function subjPoint(s,o){const t=s.tor;if(t&&t.d>.35)return o.set(mix(t.x,s.x,.5),hgt(t.x,t.z)+CLOUD*.5,mix(t.z,s.z,.5));const D=Math.hypot(s.x-P0.x,s.z-P0.z);return s.st==='rot'&&D<1300?o.set(s.x,300,s.z):o.set(s.x+120*s.g,620,s.z-90*s.g)}
 function subjFill(s){const t=s.tor,D=Math.hypot(s.x-P0.x,s.z-P0.z);return t&&t.d>.35?[CLOUD,D]:s.st==='rot'&&D<1300?[640,D]:[1300,D]}
-function openCam(){if(G.mode!=='drive'||P0.air>0||Media.rec)return;if(Media.photo>0){pop('Still sending the last one');return}G.mode='cam';K.camAt=performance.now();K.ox=K.oy=0;K.sub=subject();inp.ana=0;padDot(0);
+function openCam(){if(G.mode!=='drive'||P0.air>0||Media.rec)return;if(Media.photo>0){pop('Still sending the last one');return}G.mode='cam';finder();K.camAt=performance.now();K.ox=K.oy=0;K.sub=subject();inp.ana=0;padDot(0);
   if(K.sub){const[h,D]=subjFill(K.sub),a=2*Math.atan(h/2/D),want=a/.6;K.zoom=fovZoom(cl(2*Math.atan(Math.tan(Math.min(want,2.4)/2)/(K.fr.h/H))*57.3,8,108))}else K.zoom=.2;$('zoom').value=K.zoom*100;K.zoom=cl(K.zoom);
   $('cam').classList.add('on');$('hud').classList.remove('on');rig.visible=false;Snd.tick2()}
 function closeCam(){G.mode='drive';$('cam').classList.remove('on');$('hud').classList.add('on');rig.visible=true}
@@ -244,7 +247,9 @@ if(!noGL){
   addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(KEY[k])inp[KEY[k]]=0});
   addEventListener('blur',()=>{for(const k in inp)inp[k]=0;pid=null;padDot(0)});addEventListener('contextmenu',e=>e.preventDefault());
   document.addEventListener('visibilitychange',()=>{if(document.hidden){park(true);Snd.pause()}else if(G.on&&G.mode!=='pause'||!G.on&&K.t>1)Snd.init()});
-  let rzT=0;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{resize();if(G.mode==='days')drawMap()},W===innerWidth?160:0)});document.fonts&&document.fonts.ready.then(()=>{K.ring=-1;if(G.mode==='days')drawMap()});
+  let rzT=0;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{resize();if(G.mode==='days')drawMap()},W===innerWidth?160:0)});
+  // turned from one side to the other the size stays the same, but the notch changes sides
+  addEventListener('orientationchange',()=>{for(const t of[60,500])setTimeout(finder,t)});document.fonts&&document.fonts.ready.then(()=>{K.ring=-1;if(G.mode==='days')drawMap()});
   $('dotF').innerHTML=DOT;
 
   // ===== Go =====

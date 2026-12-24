@@ -86,7 +86,11 @@ def screens(b):
         for day in range(4):
             g.evaluate('dryline.goCrew();dryline.goDays()');T(f'#dayList button[data-d="{day}"]');check(f'{w}x{h} forecast {day+1}',mode()=='fore');fit('forecast',['#fSkip','#fPins button','.fchips button','#fTxt'])
             for i in range(g.locator('.fchips button').count()): T(f'.fchips button:nth-child({i+1})');fit(f'clue {i+1}',['.fchips button','#fTxt'])
-            T('#fPins button');fit('verdict',['#fGo','.fm','#fPan h3']);T('#fGo');check(f'{w}x{h} drives',mode()=='drive')
+            on=lambda:g.evaluate("[...document.querySelectorAll('#fPins .on')].map(e=>e.dataset.s).join()+(document.getElementById('foreGo')?' '+document.getElementById('foreGo').textContent:'')")
+            P=[];
+            for q in 'ABB':T(f'#fPins button[data-s="{q}"]');P.append(on())
+            check(f'{w}x{h} forecast: another letter switches, the same one clears',P==['A Go with A','B Go with B',''],P)
+            T('#fPins button[data-s="B"]');fit('picked',['#foreGo','#fSkip','#fPins button','.fchips button']);T('#foreGo');check(f'{w}x{h} forecast keeps the last pick',on()=='B',on());fit('verdict',['#fGo','.fm','#fPan h3']);T('#fGo');check(f'{w}x{h} drives',mode()=='drive')
         g.evaluate('POS(0,2.4,700,1);dryline.openRadar();dryline.step(.2)');T('#rLearn');fit('radar lesson',['#rLearn','#rTeach button','#bRX','#mVel','#mRef']);T('#mVel');T('#rTeach button');fit('rotation lesson',['#rTeach button','#bRX']);T('#rTeach button[data-r=x]');fit('radar list',['#cells button','#bRX']);T('#bRX')
         g.evaluate('POS(0,2.4,700,1);AIM();dryline.snap();dryline.step(.02);dryline.step(.02)');g.wait_for_timeout(500);fit('print',['.lesson','.pol .ln b']);r=g.evaluate("(()=>{const p=document.querySelector('#air .gloss').getBoundingClientRect();return[...document.querySelectorAll('#lbl button')].filter(b=>{const r=b.getBoundingClientRect();return r.left<p.left-6||r.right>p.right+6||r.top<p.top-8||r.bottom>p.bottom+8}).map(b=>b.textContent)})()");check(f'{w}x{h} signs stay on the print',not r,r);T('#lbl button');check(f'{w}x{h} a sign explains itself',mode()=='air' and 'drive on' in g.inner_text('#phX'));g.evaluate('dryline.endAir(true)')
         g.evaluate("document.getElementById('bPause').click()");fit('pause',['#pause button']);T('#bGuideP');T('#gBack');check(f'{w}x{h} guide returns to pause',mode()=='pause' and g.evaluate("document.querySelector('#pause').classList.contains('on')"));T('#bRes')

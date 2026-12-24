@@ -32,11 +32,10 @@ function drawRadar(cv,range,big){
   // range rings, one per mile
   x.lineWidth=.9*px;x.strokeStyle='#c8dcd838';for(let m=1;m*804.7<range*1.3;m++){x.beginPath();x.arc(P0.x,P0.z,m*804.7,0,7);x.stroke()}
   // warnings: red boxes for a tornado, yellow for rotation, narrow behind the storm and wide ahead of it
-  const a0=Math.atan2(SV.z,SV.x),ca=Math.cos(a0),sa=Math.sin(a0);
-  for(const s of storms){if(!s)continue;const t=s.tor&&s.tor.d>.5;if(!t&&s.st!=='rot')continue;x.beginPath();for(const[d,o]of[[-330,-250],[-330,270],[700,560],[1720,620],[1720,-520]])x.lineTo(s.x+ca*d+sa*o,s.z+sa*d-ca*o);x.closePath();
+  for(const s of storms){if(!s)continue;const t=s.tor&&s.tor.d>.5;if(!t&&s.st!=='rot')continue;const ca=s.vx,sa=s.vz;x.beginPath();for(const[d,o]of[[-330,-250],[-330,270],[700,560],[1720,620],[1720,-520]])x.lineTo(s.x+ca*d+sa*o,s.z+sa*d-ca*o);x.closePath();
     x.lineWidth=(big?4:3.4)*px;x.strokeStyle='#080b0cc0';x.stroke();x.lineWidth=(big?2.2:1.8)*px;x.strokeStyle=t?'#ff3a2e':'#ffd21f';x.stroke()}
   // where each storm is heading, ticked in steps
-  for(const s of storms){if(!s||s.g<.4||!big&&s.k!==G.target)continue;const o=s.tor||s,L=big?1000:700;x.beginPath();x.moveTo(o.x+ca*120,o.z+sa*120);x.lineTo(o.x+ca*L,o.z+sa*L);for(let q=1;q<3;q++){const d=L*q/3+40;x.moveTo(o.x+ca*d+sa*70,o.z+sa*d-ca*70);x.lineTo(o.x+ca*d-sa*70,o.z+sa*d+ca*70)}
+  for(const s of storms){if(!s||s.g<.4||!big&&s.k!==G.target)continue;const o=s.tor||s,L=(big?1000:700)*s.v/8.5,ca=s.vx,sa=s.vz;x.beginPath();x.moveTo(o.x+ca*120,o.z+sa*120);x.lineTo(o.x+ca*L,o.z+sa*L);for(let q=1;q<3;q++){const d=L*q/3+40;x.moveTo(o.x+ca*d+sa*70,o.z+sa*d-ca*70);x.lineTo(o.x+ca*d-sa*70,o.z+sa*d+ca*70)}
     const h=L+20;x.moveTo(o.x+ca*(h-110)+sa*75,o.z+sa*(h-110)-ca*75);x.lineTo(o.x+ca*h,o.z+sa*h);x.lineTo(o.x+ca*(h-110)-sa*75,o.z+sa*(h-110)+ca*75);x.lineWidth=(big?3.6:3)*px;x.strokeStyle='#080b0ca0';x.stroke();x.lineWidth=(big?1.7:1.4)*px;x.strokeStyle='#fff';x.stroke()}
   // the way there
   if(route.pts.length>1){x.beginPath();x.moveTo(P0.x,P0.z);for(const p of route.pts)x.lineTo(p[0],p[1]);x.lineCap='round';x.lineWidth=(big?6:5)*px;x.strokeStyle='#0a0d0ed0';x.stroke();x.lineWidth=(big?3.4:3)*px;x.strokeStyle='#ffc61a';x.stroke();x.lineCap='butt'}

@@ -52,8 +52,8 @@ function ev(k,s){
 }
 
 // ===== Driving =====
-function place(day){
-  const d=DAYS[day];G.day=day;AMP=d.amp;U.uAmp.value=AMP;const z0=day*3780+(G.runs|0)*2520,x0=day*2520+140;P0.x=x0;P0.z=rz(z0/S,x0)+4;P0.yaw=roadAt(P0.x,P0.z,Math.PI/2).a;Object.assign(P0,{park:0,tn:null,cap:1e9,braking:0,hold:0,calm:0,rough:0,bump:0,inDitch:0,sp:0,vx:0,vz:0,steer:0,hp:1,roll:0,pitch:0,air:0,drift:0,shopT:0,tw:0});P0.y=hgt(P0.x,P0.z);
+function place(day,way=0){ // way: 0 east, 1 west, 2 north, 3 south
+  const d=DAYS[day];G.day=day;AMP=d.amp;U.uAmp.value=AMP;const z0=day*3780+(G.runs|0)*2520,x0=day*2520+140;P0.x=x0;P0.z=rz(z0/S,x0)+4;if(way===1)P0.z-=8;else if(way>1){P0.z=z0+140;P0.x=rx(Math.round((x0-140)/S),P0.z)+(way===2?4:-4)}P0.yaw=roadAt(P0.x,P0.z,[1,-1,0,2][way]*Math.PI/2).a;Object.assign(P0,{park:0,tn:null,cap:1e9,braking:0,hold:0,calm:0,rough:0,bump:0,inDitch:0,sp:0,vx:0,vz:0,steer:0,hp:1,roll:0,pitch:0,air:0,drift:0,shopT:0,tw:0});P0.y=hgt(P0.x,P0.z);
   applyLook(day);
   storms.length=0;for(let k=0;k<3;k++)storms[k]=null;gone.clear();populate(P0.x,P0.z);cars.forEach(c=>scene.remove(c.m));cars=[];
 }
@@ -180,7 +180,7 @@ function chooseTarget(){const s=storms[G.target];if(G.userTarget&&s&&s.st!=='die
 function plan(){
   if(P0.tn&&!P0.tn.join&&route.pts.length)return; // keep the arrows steady while turning
   chooseTarget();const s=storms[G.target];route.pts=[];route.turn=null;route.at={x:P0.x,z:P0.z};if(!s)return;
-  const c=s.tor||s,D=Math.hypot(c.x-P0.x,c.z-P0.z);route.d=D;const eta=cl(D/48,0,40)*8.5,tx=c.x+SV.x*eta,tz=c.z+SV.z*eta;
+  const c=s.tor||s,D=Math.hypot(c.x-P0.x,c.z-P0.z);route.d=D;const eta=cl(D/48,0,40)*s.v,tx=c.x+s.vx*eta,tz=c.z+s.vz*eta;
   const R0=P0.road||roadAt(P0.x,P0.z,P0.yaw),gi=Math.round((tz-wv(tx,Math.round(tz/S)))/S),gj=Math.round((tx-wv(tz,Math.round(tx/S)+.5))/S);
   if(D<330)return;
   const legs=[];if(R0.ax==='x'){const i=R0.k,dir=Math.sin(R0.a)>0?1:-1,to=cross(i,gj).x;

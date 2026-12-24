@@ -113,6 +113,33 @@ h1{font-weight:900;font-size:clamp(58px,18vw,104px);line-height:.95;letter-spaci
   <div class="top"><h2>Pick your chaser</h2><button class="alt" id="bBack1">Back</button></div>
   <div class="sign card" id="crewCard"></div>
   <div class="row"><button class="alt arr" id="bPrev" aria-label="Previous chaser"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="4"/></svg></button><button class="go" id="bPick">Ride along</button><button class="alt arr" id="bNext" aria-label="Next chaser"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8" fill="none" stroke="currentColor" stroke-width="4"/></svg></button></div>
+  <button class="alt" id="bRig">Customize this rig</button>
+</section>
+<style>
+/* the garage: the rig stands in the open, the parts tray sits under it (tall screens) or beside it (wide ones) */
+#garage{padding:0;touch-action:none;flex-direction:column;justify-content:flex-end}
+#garage .top{z-index:2}#garage .top h2{min-width:0;flex:1}
+#gT{display:flex;gap:10px}#gT .alt{padding-left:14px;padding-right:14px}
+#tray{position:relative;background:linear-gradient(#ffffff0c,#fff0 30%),var(--leather) 0 0/96px,#181c1e;box-shadow:0 -1px 0 #ffffff26,0 -14px 30px #0007;padding:12px 0 calc(12px + var(--sb));color:#f2efe6;touch-action:pan-y;width:100%}
+#gTabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:0 14px 8px;touch-action:pan-x}
+#gTabs button{flex:none;font:inherit;font-weight:800;font-size:16.500px;color:#cfd4cd;background:none;border:0;border-bottom:3px solid #0000;padding:10px 11px 7px;min-height:44px}
+#gTabs button[aria-selected=true]{color:#ffc61a;border-color:#ffc61a}
+#gRows{padding:0 0 4px;min-height:228px;max-height:41vh;overflow-y:auto;scrollbar-width:none}
+.gr h3{font-size:15px;font-weight:800;padding:6px 18px 0;color:#e4e2d8}
+.gr div{display:flex;gap:9px;overflow-x:auto;scrollbar-width:none;padding:6px 18px 7px;touch-action:pan-x}
+.gr .ch{flex:none;font:inherit;font-weight:700;font-size:16px;color:#f2efe6;background:#2c3335;border:0;border-radius:8px;min-height:44px;padding:4px 14px 2px;box-shadow:inset 0 0 0 1px #ffffff24}
+.gr .sw{flex:none;position:relative;width:44px;height:44px;border-radius:50%;border:0;padding:0;background:radial-gradient(circle at 34% 28%,#ffffff90,#fff0 38%),var(--k);box-shadow:inset 0 0 0 1px #ffffff40,inset 0 -5px 9px #0005}
+.gr [aria-pressed=true]{box-shadow:0 0 0 3px #181c1e,0 0 0 5.500px #ffc61a}
+.gr .sw.off{background:#2c3335 linear-gradient(135deg,#0000 47%,#e0594a 47% 53%,#0000 53%)}
+.gr .own{background:conic-gradient(#e33,#ec3,#3c5,#3be,#53d,#e3a,#e33);overflow:hidden}.gr .own input{position:absolute;inset:-8px;width:60px;height:60px;opacity:0;cursor:pointer}
+#gPlate{font:900 22px 'Arial Narrow',Arial,sans-serif;letter-spacing:.06em;text-align:center;text-transform:uppercase;width:190px;height:50px;border-radius:7px;border:2px solid #23406e;background:#e9e6d8;color:#23406e}
+#gActs{display:flex;gap:10px;padding:8px 18px 0}#gActs button{flex:1}
+@media (orientation:landscape){#garage .top{right:calc(min(410px,48vw) + 18px + var(--sr))}#tray{position:absolute;right:0;top:0;bottom:0;width:calc(min(410px,48vw) + var(--sr));padding:calc(10px + var(--st)) var(--sr) calc(10px + var(--sb)) 0;display:flex;flex-direction:column;box-shadow:-1px 0 0 #ffffff26,-14px 0 30px #0007}#gRows{flex:1;min-height:0;max-height:none}#gTabs{padding:0 10px 4px}}
+@media (max-width:400px){#garage .top h2{font-size:22px}}
+</style>
+<section id="garage" class="scr">
+  <div class="top"><h2 id="gName"></h2><div id="gT"><button class="alt arr" id="gNext" aria-label="Next rig"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8" fill="none" stroke="currentColor" stroke-width="4"/></svg></button><button class="go" id="gDone">Done</button></div></div>
+  <div id="tray"><div id="gTabs" role="tablist"></div><div id="gRows"></div><div id="gActs"><button class="alt" id="gRand">Surprise me</button><button class="alt" id="gStock">Back to factory</button></div></div>
 </section>
 <section id="days" class="scr">
   <div class="top"><h2>Pick a chase day</h2><button class="alt" id="bBack2">Back</button></div>
@@ -388,7 +415,7 @@ body:has(#rec.on) #bCam,body:has(#rec.on) #bVid{visibility:hidden}
   <div id="hubPay"></div>
   <div id="hubSpon"></div>
   <div id="hubBoard"></div>
-  <div class="acts"><button class="go" id="hubGo">Next show</button><button class="alt" id="hubShop">Buy gear</button><button class="alt" id="hubCrew">Change chaser</button></div>
+  <div class="acts"><button class="go" id="hubGo">Next show</button><button class="alt" id="hubShop">Buy gear</button><button class="alt" id="hubRig">Customize rig</button><button class="alt" id="hubCrew">Change chaser</button></div>
 </section>
 <section id="shop" class="scr">
   <div class="bar2"><h2>Gear shop</h2><b id="shopCash"></b><button class="alt" id="shopX">Back</button></div>

@@ -64,3 +64,13 @@ python3 tools/handling.py dist tools/three.min.js      # how often a clumsy play
 6. Handling, from `tools/handling.py`: a clumsy simulated player is off the road 4% of the time in Mudcat and Skillet, 14% in Hopper and 11% in Kingfisher. The first version was 36 to 49%. Hopper still runs wide at the exit of fast gravel corners.
 7. Balance (`goal` in `DAYS`) comes from an automatic player, not people.
 8. Two tornadoes in one frame depends on two storms lining up. A twin tornado from one storm would make it a planned moment.
+
+## Garage, storms and camera aim (Dec 23)
+- `src/49_garage.js`: the garage screen (`GARAGE` lists every option), `setLook`, `garageCam`. Looks are saved per rig in `SAVE.looks[id]`, are free, and never change stats. `RigKit.dress` in `22_rigs.js` applies them: paint uniforms, patterns 5-12 in `LIVERY`, rim recolor, plate and lettering redraw, bolt-on parts (`parts`), underglow. Options named "Factory" fall back to `stock(id)`.
+- `layout(n)` in `28_storms.js` rolls a new sky every chase. Each storm has its own heading (`vx`,`vz`, within 24 degrees of `SVA`, because the anvil and rain are drawn to lean that way), speed `v`, lifetime and number of cycles. `stepSky` forces a tornado after a long dry spell. `storms[0]` always exists; tests rely on it.
+- `place(day, way)`: way 0-3 = start heading east, west, north, south. Menus use 0.
+- Viewfinder: dragging, two fingers sliding together and trackpad swipes only aim. Zoom needs a clear pinch, the lens ring, a mouse wheel, or + and -.
+- Test a look: `tools/shot.py out.png "gar:<url-encoded look object>:<tab>"`.
+
+## Ideas waiting for a decision
+Real maps from OpenStreetMap (needs an .osm export or network access, and an on-screen credit), rival chasers on the road, crew hires with a voice, weather lessons, drones and probes.

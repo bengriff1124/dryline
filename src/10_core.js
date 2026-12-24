@@ -86,11 +86,11 @@ const U={uT:{value:0},uN:{value:noiseTex},uAmp:{value:1},uTop:{value:C(0)},uMid:
   uCd:{value:C(0)},uCt:{value:C(0)},uCrop:{value:[0,1,2,3,4].map(()=>C(0))},uVerge:{value:C(0)},uDust:{value:C(0)},uNight:{value:0},
   uSt:{value:[0,1,2].map(()=>new T.Vector4())},uFl:{value:new T.Vector4(0,0,0,0)},uCar:{value:new T.Vector4()},uEye:{value:V()},uWet:{value:0},
   uShT:{value:noShadow},uShF:{value:noShadow},uShD:{value:noiseTex},uShM:{value:new T.Matrix4()},uShG:{value:new T.Matrix4()},uShP:{value:V(1,1,1)},uShQ:{value:V(1,1,1)},uShN:{value:0},uBeam:{value:0},
-  uSH:{value:[...Array(9)].map(()=>V())},uFlk:{value:1},uEnvI:{value:1},uDusty:{value:.3},uDustL:{value:C(0)},uTw:{value:[0,1,2].map(()=>new T.Vector4(0,0,0,1))},
+  uSH:{value:[...Array(9)].map(()=>V())},uFlk:{value:1},uHl:{value:V(1,.93,.8)},uEnvI:{value:1},uDusty:{value:.3},uDustL:{value:C(0)},uTw:{value:[0,1,2].map(()=>new T.Vector4(0,0,0,1))},
   uLmp:{value:V()},uLmD:{value:V(0,0,-1)},uTail:{value:new T.Vector4()},uZ:{value:noiseTex},uRes:{value:new T.Vector2(1,1)},uZOn:{value:0}};
 const COMMON=`
 #define S ${S}.
-uniform float uT,uAmp,uNight,uWet,uBeam,uFlk,uEnvI,uDusty;uniform sampler2D uN;uniform vec3 uTop,uMid,uHor,uGlow,uSun,uSunC,uSkyUp,uSkyDn,uCd,uCt,uVerge,uDust,uEye;uniform vec3 uCrop[5];uniform vec4 uSt[3],uFl,uCar,uTw[3],uTail;uniform vec3 uSH[9],uDustL,uLmp,uLmD;
+uniform float uT,uAmp,uNight,uWet,uBeam,uFlk,uEnvI,uDusty;uniform sampler2D uN;uniform vec3 uHl,uTop,uMid,uHor,uGlow,uSun,uSunC,uSkyUp,uSkyDn,uCd,uCt,uVerge,uDust,uEye;uniform vec3 uCrop[5];uniform vec4 uSt[3],uFl,uCar,uTw[3],uTail;uniform vec3 uSH[9],uDustL,uLmp,uLmD;
 float wv(float t,float k){return 46.*sin(t*.0042+k*1.7)+12.*sin(t*.0125+k*3.1);}
 float hgt(vec2 p){return uAmp*(7.*sin(p.x*.0043+1.3)*cos(p.y*.0037)+3.2*sin(p.x*.011+p.y*.009)+1.1*sin(p.y*.021-p.x*.013));}
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -124,7 +124,7 @@ vec3 beam(vec3 wp){vec3 c=vec3(0.),r=wp-uTail.xyz;float q=dot(r,r);if(q<60.)c+=v
  if(uBeam<.01)return c;r=wp-uLmp;float f=dot(r,uLmD);if(f<.05||f>260.)return c;
  vec3 R=normalize(vec3(-uLmD.z,0.,uLmD.x));float s=dot(r,R),y=dot(r,cross(R,uLmD))/f,a=0.;
  for(int k=0;k<2;k++){float x=(s+(k==0?-.68:.68))/f;a+=exp(-x*x*15.-(y+.028)*(y+.028)*300.)+.2*exp(-x*x*2.8-y*y*16.);}
- return c+vec3(1.,.93,.8)*a*uBeam*smoothstep(.1,2.5,f)/(1.+f*f*.0017);}
+ return c+uHl*a*uBeam*smoothstep(.1,2.5,f)/(1.+f*f*.0017);}
 #ifdef VERT
 precision highp sampler2DShadow;uniform sampler2DShadow uShT,uShF;uniform mat4 uShM,uShG;uniform vec3 uShP,uShQ;uniform int uShN;
 // the same shadow maps with one soft tap each, for plants lit per vertex

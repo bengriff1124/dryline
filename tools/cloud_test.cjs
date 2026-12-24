@@ -19,7 +19,8 @@ async function fetch(url,opts){
   if(opts.method==='DELETE')rows=[];
   return ok(rows.slice());
 }
-const ctx={Mods:{add:m=>m.init()},$,document:{createElement:element},fetch,confirm:()=>true,
+const hooks={};
+const ctx={Mods:{add:m=>{Object.assign(hooks,m);m.init?.()}},$,document:{createElement:element},fetch,confirm:()=>true,
   PLAYERS:{cur:'',list:{}},G:{mode:'who'},Family:{pack:()=> 'DRYSAVE QQ==~a',unpack:s=>{restored=s;return 'Done'}},
   AbortController,setTimeout,clearTimeout};
 vm.runInNewContext(source.replace(/const url=.*?; \/\/ Set/,"const url='', key=''; // Set"),ctx);
@@ -41,5 +42,21 @@ vm.runInNewContext(source.replace(/const url=.*?; \/\/ Set/,"const url='https://
   assert.equal(rows.length,0);
   await $('cloudExit').onclick();
   assert.equal($('cloudActions').hidden,true);
+  const submit=id=>$(id).onsubmit({preventDefault(){}});
+  const tick=()=>new Promise(resolve=>setImmediate(resolve));
+  submit('cloudLogin');await tick();submit('cloudVerify');await tick();
+  assert.equal($('cloudActions').hidden,false);
+  hooks.playerChanged();
+  assert.equal($('cloudActions').hidden,true);
+  assert.equal($('cloudList').children.length,0);
+  submit('cloudLogin');await tick();
+  let finish;
+  ctx.fetch=async()=>({ok:true,json:()=>new Promise(resolve=>{finish=resolve})});
+  submit('cloudVerify');await tick();
+  hooks.playerChanged();
+  finish({access_token:'old'});await tick();
+  assert.equal($('cloudActions').hidden,true);
+  assert.equal($('cloudVerify').hidden,true);
+  assert.equal($('cloudBox').disabled,false);
   console.log('Cloud UI simulation passed');
 })();

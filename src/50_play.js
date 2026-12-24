@@ -31,6 +31,7 @@ function closeCam(){G.mode='drive';$('cam').classList.remove('on');$('hud').clas
 const _cp=V(),_cq=new T.Quaternion();
 // smooth hand-held wobble instead of random jumps; s picks an independent track
 const wob=(t,s)=>Math.sin(t*2.1+s)*.45+Math.sin(t*5.3+s*2.3)*.3+Math.sin(t*13.1+s*4.1)*.17+Math.sin(t*29+s*7.7)*.08;
+const SEEOVER={mudcat:1,hopper:.35,skillet:2.1,kingfisher:2.1}; // metres the chase view is raised, so that the road shows over the roof
 function setCam(dt){
   _cp.copy(cam.position);_cq.copy(cam.quaternion);
   const k=P0,fx=Math.sin(k.yaw),fz=-Math.cos(k.yaw),pt=portrait();
@@ -43,16 +44,16 @@ function setCam(dt){
   else if(G.mode==='garage')garageCam(dt,pt);
   else if(G.mode==='crew'){const a=-.62+(calm?0:Math.sin(K.t*.3)*.3),rr=pt?10.5:8.6;cam.fov=pt?70:42;cam.position.set(k.x+Math.sin(a)*rr,k.y+2.3,k.z+Math.cos(a)*rr);const L=Math.atan2(k.x-cam.position.x+(pt?0:3.1),-(k.z-cam.position.z));cam.rotation.set(pt?-.3:-.2,-L,0,'YXZ')}
   else{ // chase view: low and close behind the rig, wider as it speeds up
-    const sp=Math.abs(k.sp),v=cl(sp/85),air=k.air>0,big=crew().id==='skillet'||crew().id==='kingfisher';
+    const sp=Math.abs(k.sp),v=cl(sp/85),air=k.air>0,big=crew().id==='skillet'||crew().id==='kingfisher',up=SEEOVER[crew().id]*(pt?.7:1);
     const ta=air?K.yaw+dt*.8:k.yaw+cl(Math.atan2(k.slip||0,Math.max(sp,8)),-.5,.5)*.45;K.yaw+=angd(K.yaw,ta+Media.pan)*(1-Math.exp(-dt*(air?3:5.2)));
-    const bx=Math.sin(K.yaw),bz=-Math.cos(K.yaw),d=(pt?10.6:8.5)+(big?1:0)-v*.7+(air?16:0),h=(pt?3.6:2.5)+(big?.65:0)-v*.25;
+    const bx=Math.sin(K.yaw),bz=-Math.cos(K.yaw),d=(pt?10.6:8.5)+(big?(pt?1.8:2.8):.3)-v*.7+(air?16:0),h=(pt?3.6:2.5)+(big?.65:0)+up-v*.25;
     K.d=mix(K.d||d,d,1-Math.exp(-dt*3.2));const X=k.x-bx*K.d,Z=k.z-bz*K.d,Y=Math.max((air?k.y*.6+hgt(X,Z)*.4:k.y)+h,hgt(X,Z)+1.3);
     K.y=mix(K.y,Y,1-Math.exp(-dt*9));if(Math.abs(K.y-Y)>6)K.y=Y;
     k.shake=Math.max(0,(k.shake||0)-dt*2.2);const q=K.t,s=calm?0:(k.shake||0)*.4+cl(1-(k.near||999)/320)*.17+v*v*.022+(k.hail||0)*.05+(k.road&&!k.road.onAny?.05*cl(sp/25):0)+.006;
     cam.position.set(X+wob(q*2.2,1)*s,K.y+wob(q*2.7,4)*s*.8,Z+wob(q*2.2,7)*s);
     const f=(pt?70:52)+v*v*9;K.fov=mix(K.fov,f,1-Math.exp(-dt*3));cam.fov=K.fov;
     // look a little ahead of the rig, and with the land when it rises or falls
-    const ax=k.x+bx*13,az=k.z+bz*13,ly=(air?k.y:mix(k.y,hgt(ax,az),.55))+(pt?1.35:2.7);
+    const ax=k.x+bx*13,az=k.z+bz*13,ly=(air?k.y:mix(k.y,hgt(ax,az),.55))+(pt?1.35:2.7)+up*(pt?.3:.12);
     cam.rotation.set(Math.atan2(ly-K.y,Math.hypot(ax-X,az-Z))+(air?.1:0)+wob(q*1.7,2)*s*.05,-Math.atan2(ax-X,-(az-Z))+wob(q*1.5,9)*s*.05,(calm?0:-k.steer*cl(sp/50)*.035)+wob(q*1.3,6)*s*.06,'YXZ')}
   cam.updateProjectionMatrix();cam.updateMatrixWorld();
   // how the camera moved in this step, seen from where it was: drives the motion blur

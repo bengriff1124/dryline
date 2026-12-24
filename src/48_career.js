@@ -40,11 +40,11 @@ function paycheck(){ // called once when a career show ends
   add('Ads on '+num(G.hype)+' hype',G.hype/20*(1+[0,.15,.3,.5][lv('mgr')]));add(s.fav?'Dot’s favorite, show pay':DEALS[s.tier][1]+' pay',deal);
   for(const k in Career.sold)add('TV sale: '+Career.sold[k],SALES[k]);
   const sp=Career.sponsor;if(sp&&sp[3](Media.count))add(sp[0],sp[2]);
-  for(const h of HIRES.slice(0,s.hires))add(h.n+'’s show',h.m);
+  Crew.pay(add);
   Mods.run('pay',add,s);
   if(!L.length||L.reduce((a,l)=>a+l[1],0)<250)add('Gas money from Dot',100);
   let sum=L.reduce((a,l)=>a+l[1],0);const tow=Math.min(sum-50,(G.tows||0)*50);if(tow>0){L.push(['Tow truck',-tow]);sum-=tow}
-  const extra=HIRES.slice(0,s.hires).reduce((a,h)=>a+h.h,0);
+  const extra=Crew.payday();
   s.cash+=sum;s.earned+=sum;s.hype+=G.hype+extra;s.show++;const p=power(),b=place5(),t=Math.max(s.tier,tierOf(p)),up=t>s.tier;s.tier=t;const won=!s.fav&&b===1;if(won)s.fav=1;
   s.last={L,sum,extra,dp:p-p0,up,won,rose:b<b0};Career.sponsor=null;save()}
 

@@ -12,9 +12,9 @@ const LOOK=[
 //  expo: base exposure. adapt: how far the lens may open or close by itself, in stops. key: brightness it aims for.
 //  wb: white balance. con, sat: contrast and saturation. lo, hi: colour pushed into shadows and highlights.
 const LENS=[
- {sun:'#ffdcae',sunI:3.3,env:1.0,dusty:.45,beam:.0,expo:1.0,adapt:.9,key:.26,wb:[.955,1.0,1.10],con:1.17,sat:1.12,lo:[-.006,.0,.010],hi:[.014,.004,-.012]},
- {sun:'#ffb983',sunI:3.0,env:1.0,dusty:.9,beam:.35,expo:1.05,adapt:.9,key:.24,wb:[.93,1.0,1.12],con:1.18,sat:1.02,lo:[-.002,-.002,.012],hi:[.018,.004,-.014]},
- {sun:'#fff0d2',sunI:3.1,env:1.0,dusty:.2,beam:.2,expo:.95,adapt:.9,key:.25,wb:[1.04,.99,1.0],con:1.15,sat:.98,lo:[-.004,.004,.006],hi:[.012,.008,-.008]},
+ {sun:'#ffdcae',sunI:3.3,env:1.0,dusty:.45,beam:.0,expo:1.0,adapt:.9,key:.225,wb:[.955,1.0,1.10],con:1.17,sat:1.12,lo:[-.006,.0,.010],hi:[.014,.004,-.012]},
+ {sun:'#ffb983',sunI:3.0,env:1.0,dusty:.9,beam:.35,expo:1.05,adapt:.9,key:.21,wb:[.93,1.0,1.12],con:1.18,sat:1.02,lo:[-.002,-.002,.012],hi:[.018,.004,-.014]},
+ {sun:'#fff0d2',sunI:3.1,env:1.0,dusty:.2,beam:.2,expo:.95,adapt:.9,key:.215,wb:[1.04,.99,1.0],con:1.15,sat:.98,lo:[-.004,.004,.006],hi:[.012,.008,-.008]},
  {sun:'#a9bbe6',sunI:.42,env:2.6,dusty:.25,beam:3.4,expo:2.0,adapt:1.0,key:.13,wb:[1.0,1.0,1.0],con:1.14,sat:.86,lo:[-.004,.0,.014],hi:[.008,.003,-.006]}
 ];
 const sunL=new T.DirectionalLight(0xffffff,3);sunL.layers.enableAll();scene.add(sunL,sunL.target); // its shadows come from Shade below, shared with the custom shaders
@@ -36,7 +36,7 @@ const Shade=(()=>{
     const d=new T.DepthTexture(size[0],size[1],T.UnsignedIntType);d.compareFunction=T.LessEqualCompare;d.magFilter=d.minFilter=T.LinearFilter;
     const m=l.shadow.map=new T.WebGLRenderTarget(size[0],size[1],{minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthTexture:d});
     l.shadow.autoUpdate=false;return{l,w,hy,back,size,map:m,depth:d,x:1e9,z:1e9,stale:true}};
-  const near=mk(40,9,190,[2048,1024]),far=mk(430,44,1000,[2048,1024]);
+  const near=mk(34,8,180,[2048,1024]),far=mk(430,44,1000,[2048,1024]);
   U.uShT.value=near.depth;U.uShF.value=far.depth;U.uShD.value=near.map.texture;U.uShM.value=near.l.shadow.matrix;U.uShG.value=far.l.shadow.matrix;
   // aim one map at a point on the ground, snapped to its own pixels so that edges do not crawl
   const aim=(m,x,z)=>{const s=U.uSun.value,h=m.w*s.y+m.hy,cm=m.l.shadow.camera;Z.copy(s);X.set(Z.z,0,-Z.x).normalize();Y.crossVectors(Z,X);
@@ -44,12 +44,17 @@ const Shade=(()=>{
     const t=m.l.target.position;t.copy(X).multiplyScalar(a).addScaledVector(Y,b).addScaledVector(Z,e);m.l.position.copy(t).addScaledVector(Z,m.back);
     cm.left=-m.w;cm.right=m.w;cm.top=h;cm.bottom=-h;cm.near=1;cm.far=m.back+m.w*1.1;cm.updateProjectionMatrix();m.l.updateMatrixWorld();m.l.target.updateMatrixWorld();
     (m===near?U.uShP:U.uShQ).value.set(cm.far-cm.near,2*m.w,2*h);m.l.shadow.needsUpdate=true;m.x=x;m.z=z;m.stale=false};
+  // instanced things are stored nearest first: draw only as many into a map as can reach it
+  const reach=(m,o)=>{const a=o.instanceMatrix.array,s=U.uSun.value,l=Math.hypot(s.x,s.z),sx=s.x/l,sz=s.z/l,w=m.w*1.42+14;let n=o.count;
+    while(n>0){const x=a[n*16-4]-m.x,z=a[n*16-2]-m.z,t=cl(x*sx+z*sz,0,m.back),u=x-sx*t,v=z-sz*t;if(u*u+v*v<w*w)break;n--}return n};
   // three.js draws its shadow maps from inside render(); hand it our two maps there
   const draw=R.shadowMap.render;let want=false;R.shadowMap.autoUpdate=true;
-  R.shadowMap.render=(l,sc,cm)=>{if(!want||sc!==scene)return;want=false;draw.call(R.shadowMap,[near.l,far.l],sc,cm)};
+  const fill=(m,sc,cm)=>{if(!m.l.shadow.needsUpdate)return;const keep=[];for(const o of sc.children)if(o.isInstancedMesh&&o.castShadow&&o.visible){keep.push(o,o.count);o.count=reach(m,o)}
+    draw.call(R.shadowMap,[m.l],sc,cm);for(let i=0;i<keep.length;i+=2)keep[i].count=keep[i+1]};
+  R.shadowMap.render=(l,sc,cm)=>{if(!want||sc!==scene)return;want=false;fill(near,sc,cm);fill(far,sc,cm)};
   return{near,far,update(){
     U.uShN.value=[3,5,8][Q.tier];const k=U.uCar.value;
-    aim(near,k.x+k.z*27,k.y+k.w*27);
+    aim(near,k.x+k.z*22,k.y+k.w*22);
     const fx=k.x+k.z*250,fz=k.y+k.w*250;if(far.stale||Math.hypot(fx-far.x,fz-far.z)>70)aim(far,fx,fz);
     want=true}}})();
 Q.on.push(()=>{Shade.far.stale=true});
@@ -82,7 +87,8 @@ const Env=(()=>{
   let gen=null,rt=null,step=0,wait=0,pbo=null,fence=null,last=1;
   const face=i=>{R.setRenderTarget(cube,i);R.clear(true,true,true);R.render(sc,eye.children[i])};
   const blur=()=>{gen=gen||new T.PMREMGenerator(R);rt=gen.fromCubemap(cube.texture,rt);scene.environment=rt.texture};
-  const take=snap=>{const g=U.uEnvI.value;if(!(buf[0]>=0)||buf[3]<.5)return;for(let i=0;i<9;i++)goal[i].set(buf[i*4],buf[i*4+1],buf[i*4+2]).multiplyScalar(g);if(snap)U.uSH.value.forEach((v,i)=>v.copy(goal[i]))};
+  const take=snap=>{const g=U.uEnvI.value;if(!(buf[0]>=0)||buf[3]<.5)return;for(let i=0;i<9;i++){const r=buf[i*4],v=buf[i*4+1],b=buf[i*4+2],l=(r*.3+v*.59+b*.11)*.22;goal[i].set(r*.78+l,v*.78+l,b*.78+l).multiplyScalar(g)} // many bounces grey the sky's colour a little
+    if(snap)U.uSH.value.forEach((v,i)=>v.copy(goal[i]))};
   const soft=now=>{R.setRenderTarget(K9);R.render(tri,oc);if(now){gl.readPixels(0,0,9,1,gl.RGBA,gl.FLOAT,buf);take(true);return}
     pbo=pbo||gl.createBuffer();gl.bindBuffer(gl.PIXEL_PACK_BUFFER,pbo);gl.bufferData(gl.PIXEL_PACK_BUFFER,144,gl.STREAM_READ);gl.readPixels(0,0,9,1,gl.RGBA,gl.FLOAT,0);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush()};
   const over=(x,z)=>{let s=1;for(const o of U.uSt.value){const a=x-o.x,b=z-o.y;s*=1-.72*Math.exp(-(a*a+b*b)/9e5)*o.z}return s};
@@ -106,15 +112,15 @@ const Post=(()=>{
   const vec=(...a)=>({value:a.length===2?new T.Vector2(...a):a.length===3?V(...a):new T.Vector4(...a)}),tex=()=>({value:null});
   const pr=vec(1,1,.3,14000),px=vec(1,1); // lens shape for turning depth back into metres; size of a half-resolution pixel
   const LZ='uniform vec4 pr;float lz(sampler2D d,vec2 u){float z=texture2D(d,u).r*2.-1.;return 2.*pr.z*pr.w/(pr.w+pr.z-z*(pr.w-pr.z));}vec3 vp(vec2 u,float z){return vec3((u*2.-1.)*pr.xy*z,-z);}float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}\n';
-  // darkening where things meet, from depth. r: light left, g: distance in metres (also used for soft dust)
+  // darkening where things meet, from depth. r: light left, g: distance in metres, b: 1/(1+distance/50), which blends well between pixels (U.uZ, for soft dust and rain)
   const occ=fs(LZ+`uniform sampler2D d;uniform vec2 px;uniform int n;void main(){float z=lz(d,vU),o=0.;if(z<700.&&n>0){vec3 P=vp(vU,z);
     vec2 ex=vec2(px.x,0.),ey=vec2(0.,px.y);float r=lz(d,vU+ex),l=lz(d,vU-ex),t=lz(d,vU+ey),b=lz(d,vU-ey);
     vec3 X=abs(r-z)<abs(l-z)?vp(vU+ex,r)-P:P-vp(vU-ex,l),Y=abs(t-z)<abs(b-z)?vp(vU+ey,t)-P:P-vp(vU-ey,b),N=normalize(cross(X,Y));
     float R=.75+z*.022,s=min(R/(z*pr.y)*.5,.13),a=ign(gl_FragCoord.xy)*6.2832;
     for(int i=0;i<n;i++){float q=(float(i)+.6)/float(n);vec2 u=clamp(vU+vec2(cos(a),sin(a))*vec2(px.x/px.y,1.)*s*q,px,1.-px);a+=2.4;vec3 v=vp(u,lz(d,u))-P;float e=dot(v,v);o+=max(dot(v,N)-.012*z*.12-.015,0.)*max(1.-e/(R*R*1.5),0.)/(e+.03*R)*R;}
     o=clamp(o*.85/float(n),0.,1.);}
-    gl_FragColor=vec4(1.-o,z,0.,1.);}`,{d:tex(),pr,px,n:{value:8}});
-  const occB=fs(`uniform sampler2D t;uniform vec2 px;void main(){vec2 c=texture2D(t,vU).rg;float s=c.r,w=1.;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){if(x==0&&y==0)continue;vec2 q=texture2D(t,vU+vec2(float(x),float(y))*px*1.5).rg;float k=max(0.,1.-abs(q.g-c.g)/(c.g*.03+.06));s+=q.r*k;w+=k;}gl_FragColor=vec4(s/w,c.g,0.,1.);}`,{t:tex(),px});
+    gl_FragColor=vec4(1.-o,z,1./(1.+z*.02),1.);}`,{d:tex(),pr,px,n:{value:8}});
+  const occB=fs(`uniform sampler2D t;uniform vec2 px;void main(){vec3 c=texture2D(t,vU).rgb;float s=c.r,w=1.;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){if(x==0&&y==0)continue;vec2 q=texture2D(t,vU+vec2(float(x),float(y))*px*1.5).rg;float k=max(0.,1.-abs(q.g-c.g)/(c.g*.03+.06));s+=q.r*k;w+=k;}gl_FragColor=vec4(s/w,c.gb,1.);}`,{t:tex(),px});
   const occA=fs(`uniform sampler2D t;void main(){float a=texture2D(t,vU).r;gl_FragColor=vec4(pow(vec3(a),vec3(1.12,1.18,1.2)),1.);}`,{t:tex()});
   Object.assign(occA,{transparent:true,blending:T.CustomBlending,blendSrc:T.ZeroFactor,blendDst:T.SrcColorFactor,blendEquation:T.AddEquation,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor});
   // half-size copy. alpha 0 marks the player's rig, which moves with the camera and must stay sharp
@@ -179,7 +185,7 @@ const Post=(()=>{
    `uniform sampler2D ad,t;uniform vec4 sp;uniform float expo;varying vec2 vU;varying float vE,vS;void main(){vU=uv;vE=texture2D(ad,vec2(.5)).r;vS=0.;
      if(sp.w>0.){for(int i=0;i<9;i++){vec2 o=vec2(float(i%3)-1.,float(i/3)-1.)*sp.z,q=sp.xy+o;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)continue;vec3 c=texture2D(t,q).rgb;vS+=smoothstep(.8,2.2,max(c.r,c.g))/9.;}}gl_Position=vec4(position.xy,0.,1.);}`);
 
-  let ms=null,main=null,chain=[],aoA=null,aoB=null,mo=null,air=null,gls=null,w=2,h=2,ad=[rtO(1,1),rtO(1,1)],met=rtO(14,18),tLast=-1,vCam=null;
+  let ms=null,main=null,chain=[],aoA=null,aoB=null,mo=null,air=null,gls=null,w=2,h=2,ad=[rtO(1,1),rtO(1,1)],met=rtO(14,18),tLast=-1,warm=false;
   const m4=new T.Matrix4(),m5=new T.Matrix4(),sunS=V(),gl=R.getContext();
   const kill=()=>{for(const r of[ms,main,aoA,aoB,mo,air,gls,...chain])if(r){r.dispose();if(r.depthTexture)r.depthTexture.dispose()}ms=null};
   return{expo:1,pass,fs,rtO,get rt(){return main},clouds:null,dev,wet:0,mud:0,view:{p:V(),q:new T.Quaternion(),dt:.016,v:V()},
@@ -198,6 +204,7 @@ const Post=(()=>{
       const full=Q.tier>1,mid=Q.tier>0,now=K.t,dt=tLast<0||now<tLast?9:now-tLast;tLast=now;
       const th=Math.tan(cam.fov/114.592);pr.value.set(th*cam.aspect,th,cam.near,cam.far);
       Env.tick(Math.min(dt,.1));Shade.update();
+      if(!warm){warm=true;R.compile(scene,cam);for(const m of[mist,shaft,glass,mot,occ,occB])pass(m,met)} // build every shader now, not when the first bolt or raindrop appears
       cam.layers.set(0);R.setRenderTarget(ms||main);R.clear(true,true,true);R.render(scene,cam);
       if(ms&&gl.invalidateFramebuffer){R.setRenderTarget(ms);gl.invalidateFramebuffer(gl.FRAMEBUFFER,[gl.COLOR_ATTACHMENT0,gl.DEPTH_ATTACHMENT])} // the samples are not needed again
       const dz=main.depthTexture;

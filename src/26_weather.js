@@ -66,7 +66,7 @@ const sheetU={uQ:RU.uQ,uLean:{value:V()},uZ:U.uZ,uRes:U.uRes,uZOn:U.uZOn},sheets
    float s=texture2D(uN,u+k*.37).g*.55+texture2D(uN,u*vec2(2.3,.7)+k*.61).r*.45,g=texture2D(uN,vec2(vU.x*2.+uT*.05,vU.y*.4+uT*.07+k*.2)).r;
    float a=smoothstep(.36,.9,s)*(.25+1.1*g)*${(.26+i*.04).toFixed(2)}+${[0,.10,.60][i].toFixed(2)}*(.62+.7*g);a*=smoothstep(1.,.7,vU.y)*uQ;
    // melt into the ground instead of cutting it
-   if(uZOn>.5)a*=smoothstep(0.,${(r*1.6).toFixed(1)},texture2D(uZ,gl_FragCoord.xy/uRes).g-D*.72);else a*=smoothstep(.0,.3,vU.y);
+   if(uZOn>.5)a*=smoothstep(0.,${(r*2.4).toFixed(1)},50./max(texture2D(uZ,gl_FragCoord.xy/uRes).b,.003)-50.-D*.72);else a*=smoothstep(.0,.3,vU.y);
    vec3 d=normalize(vP-uEye),c=hz(d)*(.78+.3*s)+ambient(vec3(0.,1.,0.))*.16+flashL(vP,vec3(0.,1.,0.))*.8+beam(vP)*.3;gl_FragColor=vec4(c,a);}`,{transparent:true,depthWrite:false,side:T.BackSide},sheetU)),71-i)});
 // drops bursting on the ground: tiny crowns that live a third of a second
 const NS=420,splG=quadG();splG.setAttribute('sd',seeds(NS,3));
@@ -74,8 +74,10 @@ const splash=addWx(new T.Mesh(splG,mat(`attribute vec3 sd;varying vec2 vQ;varyin
  void main(){float t=uT*3.1+sd.z*7.,c=floor(t);vF=t-c;vec2 h=vec2(h1(sd.xy*91.+c),h1(sd.yx*57.+c*1.7)),B=vec2(30.),o=uCar.xy+uCar.zw*7.;vec2 w=o+(h-.5)*B;float y=hgt(w)+.02;
   vec4 v=viewMatrix*vec4(w.x,y,w.y,1.);float s=(.05+.11*vF)*(.7+.8*sd.x);vQ=position.xy;v.xy+=vec2(position.x,position.y*.62+.5)*s;
   vec3 p=vec3(w.x,y+.1,w.y);vC=(ambient(vec3(0.,1.,0.))+hz(normalize(p-uEye)))*.6+flashL(p,vec3(0.,1.,0.))+beam(p)*.8;vC*=step(sd.y,uQ);gl_Position=projectionMatrix*v;}`,
- `varying vec2 vQ;varying vec3 vC;varying float vF;uniform float uQ;void main(){float x=abs(vQ.x),y=vQ.y*.5+.5,e=x*x*.9+.05;float a=smoothstep(.22,.0,abs(y-e-.12*sin(vQ.x*17.)))*(1.-x)+smoothstep(.35,.0,length(vec2(x*1.4-.55,y-.85+vF*.4)))*.5;
-  a*=(1.-vF)*uQ*.8;if(vC.r<=0.)discard;gl_FragColor=vec4(vC,a);}`,{transparent:true,depthWrite:false},RU)),68);
+ `varying vec2 vQ;varying vec3 vC;varying float vF;uniform float uQ;void main(){float y=vQ.y*.5+.5,x=vQ.x;
+  // a low burst of fine drops over a flattened bright spot
+  float a=exp(-x*x*(9.-6.*vF)-y*y*(60.-20.*vF))*.55;for(int i=0;i<5;i++){float k=float(i)*.45-.9,h=.35+.4*fract(k*7.3+.2);vec2 p=vec2(k*(.35+.6*vF),h*vF*(2.4-2.2*vF)+.05);a+=smoothstep(.13,.02,length(vec2(x,y)-p))*.7;}
+  a*=(1.-vF)*uQ;if(vC.r<=0.||a<.01)discard;gl_FragColor=vec4(vC,min(a,.9)*.75);}`,{transparent:true,depthWrite:false},RU)),68);
 
 // ----- hail: lumps of ice that streak down, hit the ground, bounce and roll out; some lie on the ground for a while -----
 const HU={uQ:{value:0},uVel:{value:V()},uIce:{value:0}},iceF=`varying vec3 vN,vP,vO;varying float vA;void main(){vec3 n=normalize(vN),v=normalize(uEye-vP);float f=pow(1.-max(dot(n,v),0.),3.);
@@ -104,7 +106,7 @@ const puffM=addWx(new T.Mesh(pg,mat(`attribute vec4 a,b,c;varying vec2 vQ;varyin
   vB.a*=smoothstep(1.2,5.,vZ);gl_Position=projectionMatrix*v;if(b.a<.003)gl_Position=vec4(2.,2.,2.,1.);}`,
  `varying vec2 vQ;varying vec4 vB,vK;varying vec3 vW,vR,vF,vS,vT;varying float vZ;uniform sampler2D uZ;uniform vec2 uRes;uniform float uZOn;
  void main(){float r=length(vQ);if(r>1.)discard;vec2 u=vQ*.17+vK.xy*vec2(7.,.03)+vK.x*3.1;float n=texture2D(uN,u+vec2(0.,uT*.01)).r*.62+texture2D(uN,u*2.9-uT*.02).g*.38;
-  float e=smoothstep(1.,.25,r+(.5-n)*1.5),a=e*vB.a*(.5+.9*n);if(uZOn>.5){float z=texture2D(uZ,gl_FragCoord.xy/uRes).g;a*=clamp((z-vZ+.15)/(.35+vK.w*.4),0.,1.);}if(a<.004)discard;
+  float e=smoothstep(1.,.25,r+(.5-n)*1.5),a=e*vB.a*(.5+.9*n);if(uZOn>.5){float z=50./max(texture2D(uZ,gl_FragCoord.xy/uRes).b,.003)-50.;a*=clamp((z-vZ+.15)/(.35+vK.w*.4),0.,1.);}if(a<.004)discard;
   vec3 N=normalize(vR+vF*sqrt(max(1.-r*r,.05))+(n-.5)*.9);float l=max(dot(N,uSun)*.65+.35,0.)*mix(.55,1.,n*1.3);
   vec3 c=vB.rgb*(vS*l*.8+vT*(.75+.3*N.y)+flashL(vW,N)*.7+beam(vW)*.5);gl_FragColor=vec4(aerial(c,vW-uEye),min(a,1.));}`,{transparent:true,depthWrite:false},{uZ:U.uZ,uRes:U.uRes,uZOn:U.uZOn})),55);
 const parts=[...Array(PN)].map(()=>({l:0,m:1}));let pi=0;

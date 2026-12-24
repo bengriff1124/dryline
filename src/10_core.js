@@ -132,7 +132,7 @@ float sunShadow(vec3 wp){if(uShN<1)return 1.;
  vec3 p=(uShM*vec4(wp,1.)).xyz;vec2 b=abs(p.xy-.5);float ed=smoothstep(.5,.45,max(b.x,b.y)),r=ign(gl_FragCoord.xy)*6.2832,v=1.;
  if(ed>0.){float z=p.z-.035/uShP.x,w=.045,n=0.,m=0.;vec2 u=1./uShP.yz;
   if(uShN>5){for(int i=0;i<4;i++){float a=r+float(i)*1.571,q=.06+.26*float(i),d=_ud(texture2D(uShD,p.xy+vec2(cos(a),sin(a))*q*u));if(d<z){m+=d;n+=1.;}}
-   if(n>0.)w=clamp((z-m/n)*uShP.x*.013,.014,.75);}
+   if(n>0.)w=clamp((z-m/n)*uShP.x*.013,.014,.75);}w=max(w,uShP.z*.0010);
   int N=uShN>5&&n<1.?3:uShN;float c=0.;for(int i=0;i<N;i++){float a=r+float(i)*2.4,q=sqrt((float(i)+.5)/float(N))*w;c+=texture(uShT,vec3(p.xy+vec2(cos(a),sin(a))*q*u,z));}v=c/float(N);}
  if(ed<1.){p=(uShG*vec4(wp,1.)).xyz;b=abs(p.xy-.5);float ef=smoothstep(.5,.42,max(b.x,b.y)),c=1.;if(ef>0.&&p.z<1.){float z=p.z-.3/uShQ.x;vec2 u=.42/uShQ.yz;c=0.;
    for(int i=0;i<3;i++){float a=r+float(i)*2.094,q=.4+.3*float(i);c+=texture(uShF,vec3(p.xy+vec2(cos(a),sin(a))*q*u,z));}c=mix(1.,c/3.,ef);}

@@ -107,6 +107,8 @@ def mudcat():
     for x in (-.42, 0, .42): c.add(box(.085, .022, .05, .01).mv(x, 2.045+.034*(1-(x/.85)**2), -.50), 'lensa' if False else 'amber', 'one')
     ledbar(c, .2, .07, .06, (.52, 2.15, hb-.02), 4, side='both', led='barled') if False else None
     for x in (-.56, .56): work_lamp(c, (x, 2.15, hb-.03))
+    from hopper import wipers
+    wipers(c, G, 1.395, .62)
     antenna(c, (.60, 2.04, .40), 1.15, .06); antenna(c, (-.62, 2.04, .52), .55, .0); c.add(cyl(.05, .035, 16, .012).mv(-.35, 2.075, .30), 'white', 'one'); dome(c, (.22, 2.07, .22), .085)
     anemo(c, (-.70, 2.10, hb-.03), .55)
     # ---- underneath

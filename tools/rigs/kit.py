@@ -162,13 +162,16 @@ def dist_loops(Q, loops):
         for i in range(0, len(Q), 2000):
             q = Q[i:i+2000, None]; t = np.clip(((q-a)*ab).sum(2)/L, 0, 1); D[i:i+2000] = np.minimum(D[i:i+2000], np.sqrt((((a+t[..., None]*ab)-q)**2).sum(2)).min(1))
     return D
-def cdt(loops, extra):
+def cdt(loops, extra, warp=None):
+    raw = np.concatenate([*loops, np.zeros((0, 2)) if not len(extra) else np.asarray(extra)])
+    if warp: loops = [warp(l) for l in loops]; extra = warp(extra) if len(extra) else extra
     P = [Vector(p) for l in loops for p in l]+[Vector(p) for p in extra]; E = []; o = 0
     for l in loops: n = len(l); E += [(o+i, o+(i+1) % n) for i in range(n)]; o += n
     v, _, f, ov, _, _ = delaunay_2d_cdt(P, E, [], 0, 1e-7)
     Q = np.array([(p.x, p.y) for p in v]); F = np.array([t for t in f if len(t) == 3], int).reshape(-1, 3); F = F[inside(Q[F].mean(1), loops)]
-    a = Q[F]; s = (a[:, 1, 0]-a[:, 0, 0])*(a[:, 2, 1]-a[:, 0, 1])-(a[:, 1, 1]-a[:, 0, 1])*(a[:, 2, 0]-a[:, 0, 0]); F[s < 0] = F[s < 0][:, ::-1]; F = F[np.abs(s) > 1e-9]
-    return Q, F, [o_[0] if len(o_) else -1 for o_ in ov]
+    a = Q[F]; s = (a[:, 1, 0]-a[:, 0, 0])*(a[:, 2, 1]-a[:, 0, 1])-(a[:, 1, 1]-a[:, 0, 1])*(a[:, 2, 0]-a[:, 0, 0]); F[s < 0] = F[s < 0][:, ::-1]; F = F[np.abs(s) > 1e-9]; ov = [o_[0] if len(o_) else -1 for o_ in ov]
+    if warp: q = np.array(ov); Q[q < 0] = warp(Q[q < 0], True); Q[q >= 0] = raw[q[q >= 0]]
+    return Q, F, ov
 def round2(P, r, k=4):
     """fillet the corners of a 2D polygon; r is one radius or one per corner"""
     P = np.array(P, float); n = len(P); r = np.broadcast_to(r, (n,)); out = []
@@ -215,8 +218,7 @@ class Surf:
         n = len(C); X = np.array([s.T(c[0], c[1], c[2]) for c in C]); out = []
         def edge(i, j):
             a, b = C[i], C[j]; m = max(1, int(math.ceil(np.linalg.norm(X[i]-X[j])/step))); t = np.linspace(0, 1, m+1)
-            if a[0] == b[0]: return np.array([s.T(a[0], a[1]+(b[1]-a[1])*q, a[2]+(b[2]-a[2])*q) for q in t])
-            return X[i]+(X[j]-X[i])*t[:, None]
+            return s.finer(np.array([s.T(a[0], a[1]+(b[1]-a[1])*q, a[2]+(b[2]-a[2])*q) for q in t]) if a[0] == b[0] else X[i]+(X[j]-X[i])*t[:, None])
         rg = range(n if closed else n-1); E = [edge(i, (i+1) % n) for i in rg]
         cut = [min(C[i][3], .45*np.linalg.norm(X[i]-X[i-1]), .45*np.linalg.norm(X[i]-X[(i+1) % n])) for i in range(n)]
         for i in rg:
@@ -228,14 +230,27 @@ class Surf:
         if not closed: out.append(X[-1])
         P = np.array(out); return clean(P) if closed else P
     def v(s, v): return v
+    def finer(s, e): return e
 class Shell(Surf):
     """Wrap round the car: outline at each height is a rounded rectangle with nose zf(y), tail zr(y), half width hw(y).
     The top edge rolls inwards with radius rtop. Kinds: F x on the nose, C 0..1 front corner, S z on the side, D rear corner, R x on the tail."""
     def __init__(s, zf, zr, hw, rf=.1, rr=.1, ytop=9., rtop=.05, ffd=None, h=.06, rows=None):
-        s.zf, s.zr, s.hw, s.rf, s.rr = map(fn, (zf, zr, hw, rf, rr)); s.ytop, s.rtop, s.ffd, s.h = ytop, rtop, ffd, h; s.rows = None if rows is None else sorted([r for r in rows if r < ytop-rtop-.02]+[ytop-rtop+rtop*q for q in (0, .5, 1., 1.45)]); m = min(ytop, 1.)*.8; s.A = float(s.rf(m))*pi/2; s.B = float(s.rr(m))*pi/2
+        s.zf, s.zr, s.hw, s.rf, s.rr = map(fn, (zf, zr, hw, rf, rr)); s.ytop, s.rtop, s.ffd, s.h = ytop, rtop, ffd, h; y1 = ytop-rtop; s.rows = sorted([r for r in (np.arange(.2, 4, h) if rows is None else rows) if r < y1-.02]+[y1+rtop*q for q in (0, .5, 1., 1.45)]); m = min(ytop, 1.)*.8; s.A = float(s.rf(m))*pi/2; s.B = float(s.rr(m))*pi/2
     def v(s, v):
         if isinstance(v, str): k = float(v[3:] or 0); return s.ytop-s.rtop+s.rtop*pi/2+k  # 'top', 'top+.05'
         return v
+    def corners(s, v):
+        y, HW, ZF, ZR, RF, RR = s.base(np.asarray(v, float)); tb = s.A+(ZR-RR)-(ZF+RF); return tb
+    def finer(s, e):
+        """more points where an edge runs round a corner post"""
+        out = [e[0]]
+        for a, b in zip(e[:-1], e[1:]):
+            tb = float(s.corners((a[1]+b[1])/2)); m = 1; lo, hi = min(a[0], b[0]), max(a[0], b[0])
+            for c0, L in ((0, s.A), (tb, s.B)):
+                ov = min(hi, c0+L)-max(lo, c0)
+                if ov > 1e-6: m = max(m, int(math.ceil((hi-lo)/(L/max(3, min(5, L/.035))))))
+            for q in range(1, m+1): out.append(a+(b-a)*q/m)
+        return np.array(out)
     def base(s, v):
         y0 = s.ytop-s.rtop; a = np.clip((v-y0)/s.rtop, 0, pi/2); d = s.rtop*(1-np.cos(a))+np.maximum(v-y0-s.rtop*pi/2, 0); y = np.where(v < y0, v, y0+s.rtop*np.sin(a))
         rf, rr = s.rf(y), s.rr(y); return y, s.hw(y)-d, s.zf(y)+d, s.zr(y)-d, np.maximum(rf-d, .006), np.maximum(rr-d, .006)
@@ -267,6 +282,14 @@ class Car:
         if g.N is None: g = g.shade()
         if side == 'L': g = g.mirror(); side = 'one'
         s.parts.append((g, mat, side == 'both')); return g
+    def warp(s, S, h):
+        """flatten the parameter space for triangulation: even rows, and corner posts that stand upright"""
+        if not isinstance(S, Shell): return None
+        r = np.array(S.rows, float); r = np.r_[r[0]-3, r, r[-1]+3]; w = np.r_[-3, np.arange(len(r)-2)*h, (len(r)-3)*h+3]; tb0 = 4.
+        def f(Q, inv=False):
+            Q = np.asarray(Q, float); v = np.interp(Q[:, 1], w, r) if inv else Q[:, 1]; tb = S.corners(v); t = Q[:, 0]; a, b = (tb0, tb) if inv else (tb, tb0)
+            t = np.where(t < S.A, t, np.where(t > a, t-a+b, S.A+(t-S.A)*(b-S.A)/(a-S.A))); return np.c_[t, v if inv else np.interp(v, r, w)]
+        return f
     def panel(s, S, poly, mat, holes=(), gap=.0028, r=.006, depth=.024, off=0., h=None, side='both', seal=True, flip=False, edge=None, pad=.45):
         h = (h or S.h)*s.fine; L = [ccw(clean(P)) for P in [poly]]+[ccw(clean(P))[::-1] for P in holes]; I = []; cen = []
         flat = isinstance(S, Flat)
@@ -276,12 +299,15 @@ class Car:
         if not flat or r == 0 and False:
             rows = np.array(S.rows if S.rows is not None else np.arange(lo[1]+h*.5, hi[1], h), float); gp = np.diff(rows, prepend=rows[0]-h, append=rows[-1]+h); gp = np.minimum(np.minimum(gp[:-1], gp[1:]), h)
             for i, v in enumerate(rows):
-                if lo[1] < v < hi[1]: t = np.arange(lo[0]+h*(.25 if i % 2 else .75), hi[0], h); ex.append(np.c_[t, np.full(len(t), v), np.full(len(t), gp[i]*pad)])
+                if lo[1] < v < hi[1]: t = np.arange(lo[0]+h*(.25 if i % 2 else .75), hi[0], h); 
+                if lo[1] < v < hi[1] and isinstance(S, Shell):  # extra columns round the corner posts
+                    tb = float(S.corners(v)); t = np.concatenate([t[(t > S.A+h*.3) & (t < tb-h*.3) | (t < -h*.3) | (t > tb+S.B+h*.3)], S.A*np.linspace(0, 1, 5), tb+S.B*np.linspace(0, 1, 5)]); t = t[(t > lo[0]) & (t < hi[0])]
+                if lo[1] < v < hi[1]: ex.append(np.c_[t, np.full(len(t), v), np.full(len(t), gp[i]*pad)])
             ex = np.concatenate(ex) if ex else np.zeros((0, 3))
             if len(ex): ex = ex[inside(ex[:, :2], I)]
             if len(ex): ex = ex[dist_loops(ex[:, :2], I) > ex[:, 2]]
             ex = ex[:, :2]
-        Q, F, ov = cdt(I, ex); p, n = S.at(Q, off, True); g = Geo(p, F[:, ::-1] if not flat else F, n); s.add(g.flip() if flip else g, mat, side)
+        Q, F, ov = cdt(I, ex, s.warp(S, h) if not flat else None); p, n = S.at(Q, off, True); g = Geo(p, F[:, ::-1] if not flat else F, n); s.add(g.flip() if flip else g, mat, side)
         if r <= 0: return
         for P, Pi, c in zip(L, I, cen):
             m = len(P); keep = ~c; a = np.arange(m)[keep]; b = (a+1) % m

@@ -256,9 +256,9 @@ if(!noGL){
   $('bVid').addEventListener('pointerdown',e=>{e.preventDefault();rollClip()});$('recX').addEventListener('pointerdown',e=>{e.preventDefault();if(Media.rec&&Media.rec.t>.4)cutClip()});
   const hold=(id,k)=>{const b=$(id),up=e=>{if(e.pointerId!==own)return;own=null;inp[k]=0;b.classList.remove('dn')};let own=null;addEventListener('blur',()=>{own=null;b.classList.remove('dn')});b.addEventListener('pointerdown',e=>{e.preventDefault();if(own!==null)return;own=e.pointerId;b.setPointerCapture(e.pointerId);if(k==='drift')brakeDown(e.timeStamp);else inp[k]=1;b.classList.add('dn')});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,up)};hold('bDrift','drift');hold('bGo','go');$('bGo').addEventListener('pointerdown',()=>setPark(0));
   const pad=$('pad');
-  let pid=null,thumb=null;
+  let pid=null,thumb=null,pending=null;
   const resetPad=()=>{
-    pid=thumb=null;inp.ana=0;padDot(0);pad.setAttribute('aria-valuenow','0');
+    pid=thumb=pending=null;inp.ana=0;padDot(0);pad.setAttribute('aria-valuenow','0');
   };
   // Use the visible pad center, even if CSS has scaled it for a tablet.
   const steerAt=x=>{
@@ -269,29 +269,39 @@ if(!noGL){
     inp.ana=v;padDot(v);pad.setAttribute('aria-valuenow',v.toFixed(2));
   };
   pad.addEventListener('pointerdown',e=>{
-    if(pid!==null||thumb!==null)return;
+    if(e.pointerType==='touch')pending=e.pointerId;
+    if(thumb!==null||pid!==null&&e.pointerType!=='touch')return;
     e.preventDefault();pid=e.pointerId;steerAt(e.clientX);
     try{pad.setPointerCapture(pid)}catch{} // window listeners also cover capture failure
   });
-  addEventListener('pointermove',e=>{if(e.pointerId===pid)steerAt(e.clientX)},true);
+  addEventListener('pointermove',e=>{if(thumb===null&&e.pointerId===pid)steerAt(e.clientX)},true);
   for(const n of ['pointerup','pointercancel','lostpointercapture']){
-    addEventListener(n,e=>{if(e.pointerId===pid&&(n!=='lostpointercapture'||e.target===pad))resetPad()},true);
+    addEventListener(n,e=>{if(e.pointerId===pid&&(n!=='lostpointercapture'||(thumb===null&&e.target===pad)))resetPad()},true);
   }
   // Safari can deliver both event streams. Once a native touch owns the
   // pad, ignore duplicate pointer events and track only that finger.
   pad.addEventListener('touchstart',e=>{
     if(e.cancelable)e.preventDefault();
-    if(thumb!==null||!e.changedTouches.length)return;
-    const t=e.changedTouches[0];pid=null;thumb=t.identifier;steerAt(t.clientX);
+    const pointer=pending;pending=null;
+    if(!e.changedTouches.length)return;
+    if(thumb!==null&&Array.from(e.touches||[]).some(t=>t.identifier===thumb)&&
+       !Array.from(e.changedTouches).some(t=>t.identifier===thumb))return;
+    const t=e.changedTouches[0];pid=pointer;thumb=t.identifier;steerAt(t.clientX);
   },{passive:false});
   pad.addEventListener('touchmove',e=>{
     if(thumb===null)return;
     if(e.cancelable)e.preventDefault();
     for(const t of Array.from(e.changedTouches))if(t.identifier===thumb)steerAt(t.clientX);
   },{passive:false});
-  for(const n of ['touchend','touchcancel'])pad.addEventListener(n,e=>{
-    if(thumb!==null&&!Array.from(e.touches).some(t=>t.identifier===thumb))resetPad();
-  });
+  // Check the full live touch list, including events targeted at the gas pedal.
+  // A missed release must never block the next steering press.
+  const reconcilePad=e=>{
+    if(thumb!==null&&e.touches&&!Array.from(e.touches).some(t=>t.identifier===thumb))resetPad();
+  };
+  for(const n of ['touchmove','touchend','touchcancel'])
+    addEventListener(n,reconcilePad,{capture:true,passive:true});
+  addEventListener('pagehide',resetPad);
+  addEventListener('orientationchange',resetPad);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)resetPad()});
   // viewfinder: drag to aim, pinch or slide to zoom
   // One finger, the mouse or a trackpad swipe aims and never zooms. Zoom needs a clear pinch, the lens ring, a wheel or + and -.

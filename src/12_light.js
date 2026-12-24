@@ -5,7 +5,7 @@ const LOOK=[
  {top:'#4a79b0',mid:'#a2bcd2',hor:'#ddcdb4',glow:'#ffd090',sky:1.05,sun:'#ffd9a8',sunI:3.2,up:'#a9bed4',upI:.62,dn:'#8a7450',dnI:.34,cd:'#46525f',ct:'#ffe4bd',expo:.82},
  {top:'#526a98',mid:'#b9a6b0',hor:'#e6b088',glow:'#ff9c50',sky:1.0,sun:'#ffab74',sunI:2.6,up:'#a48bb0',upI:.55,dn:'#8a5540',dnI:.3,cd:'#474759',ct:'#ffc08c',expo:.9},
  {top:'#4f7d9c',mid:'#a5bfc6',hor:'#d6d8c8',glow:'#ffeec0',sky:1.0,sun:'#fff0c8',sunI:2.2,up:'#9fbfb0',upI:.62,dn:'#6c7a4c',dnI:.32,cd:'#3b4d4c',ct:'#fdf0d6',expo:.9},
- {top:'#171e2e',mid:'#242d40',hor:'#424a5b',glow:'#565a68',sky:.8,sun:'#9fb2e0',sunI:.12,up:'#4a5a88',upI:.1,dn:'#2c2c30',dnI:.04,cd:'#141922',ct:'#586480',expo:1.5}
+ {top:'#171e2e',mid:'#242d40',hor:'#424a5b',glow:'#565a68',sky:.8,sun:'#9fb2e0',sunI:.12,up:'#4a5a88',upI:.1,dn:'#2c2c30',dnI:.04,cd:'#141922',ct:'#505a70',expo:1.5}
 ];
 const sunL=new T.DirectionalLight(0xffffff,3);sunL.layers.enableAll();sunL.castShadow=true;sunL.shadow.mapSize.set(2048,2048);sunL.shadow.bias=-.0006;sunL.shadow.normalBias=.03;
 {const c=sunL.shadow.camera;c.left=c.bottom=-70;c.right=c.top=70;c.near=1;c.far=420;c.updateProjectionMatrix()}

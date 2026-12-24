@@ -71,8 +71,8 @@ float shape(vec3 p){
   float w=smax(r0-wr,268.+(texture(uN3,p/390.+.5).g-.5)*70.-p.y,34.);d=smin(d,smax(w,p.y-420.,30.),58.);
   vec3 t=p+(texture(uN3,p/600.+.13).g-.5)*vec3(0.,60.,90.);d=smin(d,cap(t,vec3(170.,306.,-60.),vec3(560.,344.,-190.),50.,16.),46.);
   vec3 i1=p+vec3(0.,(texture(uN3,p/900.+.6).g-.5)*70.,0.);float cu=p.x*p.x/5200.;
-  i1.y=(i1.y-452.)*2.1+452.;d=smin(d,cap(vec3(i1.x,i1.y,i1.z-cu*.36),vec3(330.,452.,300.),vec3(1500.,452.,560.),84.,26.)*.6,60.);
-  vec3 i2=p;i2.y=(i2.y-415.)*2.2+415.+(texture(uN3,p/800.+.2).g-.5)*60.;d=smin(d,cap(vec3(i2.x,i2.y,i2.z+cu*.2),vec3(300.,415.,420.),vec3(1050.,415.,1080.),70.,22.)*.6,60.);}
+  i1.y=(i1.y-452.)*2.1+452.;d=smin(d,cap(vec3(i1.x,i1.y,i1.z-cu*.36),vec3(150.,452.,200.),vec3(1500.,452.,560.),96.,22.)*.6,90.);
+  vec3 i2=p;i2.y=(i2.y-415.)*2.2+415.+(texture(uN3,p/800.+.2).g-.5)*60.;d=smin(d,cap(vec3(i2.x,i2.y,i2.z+cu*.2),vec3(120.,415.,260.),vec3(1050.,415.,1080.),92.,20.)*.6,90.);}
  return d;}
 void main(){o0=vec4(clamp((shape(frV(vec3(vU,uZ3)))+128.)/640.,0.,1.),0.,0.,1.);}`,{uN3:{value:N3.texture}});
   // V1: light, marched through V0
@@ -101,7 +101,7 @@ mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 float far(vec2 u){float z=texture2D(uDep,u).r;return z>=.99999?1e5:uPj.z*uPj.w/(uPj.w-z*(uPj.w-uPj.z));}
 // how far the fine cloud detail pushes the smooth surface outward at p (storm space, metres)
 float bump(vec3 p,float near){
- float r=length(p.xz),lam=(1.-smoothstep(500.,660.,p.y))*(1.-smoothstep(600.,820.,r)),o=0.;
+ float r=length(p.xz),lam=(1.-smoothstep(500.,660.,p.y))*(1.-smoothstep(600.,860.,r)*smoothstep(400.,520.,p.y)),o=0.;
  float ea=smoothstep(1010.,1120.,p.y)*smoothstep(420.,760.,length(p.xz-SHEAR*150.));
  float con=(1.-lam)*(1.-ea);
  if(lam>.01){ // smooth rotating base and mid-level: spiral streaks and stacked plates
@@ -136,7 +136,7 @@ void main(){
  vec3 vd=vec3(nd*uPj.xy,-1.);float vl=length(vd);vec3 rd=uCw*vd/vl;
  // farthest solid thing inside this large pixel
  vec2 h=.3/uRs.xy;float lim=max(max(far(uv+vec2(h.x,h.y)),far(uv+vec2(-h.x,h.y))),max(far(uv+vec2(h.x,-h.y)),far(uv-h)))*vl;
- vec3 dust=mix(uDust,vec3(dot(uDust,vec3(.3,.59,.11)))*vec3(1.1,1.,.88),.5)*.85;
+ vec3 dust=mix(uDust,vec3(dot(uDust,vec3(.3,.59,.11)))*vec3(1.12,1.,.86),.62)*.8;
  vec3 C=vec3(0.),sky=skyGrad(normalize(vec3(rd.x,max(rd.y,.0),rd.z)));float Tr=1.,front=1e5,M=0.,W=0.;
  float cs=dot(rd,uSun),day=1.-uNight;
  float ph=.86+.55*pow(max(cs,0.),6.)+.12*cs*cs; // brighter toward the sun, a little brighter with the sun behind us
@@ -149,7 +149,7 @@ void main(){
   // the stretch of the ray worth looking at
   vec2 A=both(both(slab(ro.x,rd.x,-1650.*sh,2650.*sh),slab(ro.z,rd.z,-2350.*sh,2000.*sh)),slab(ro.y,rd.y,236.,top));
   vec2 lo=slab(ro.y,rd.y,-30.,372.);
-  vec2 B=both(cylI(ro.xz-vec2(430.,-330.)*sh,rd.xz,470.*sh),lo);
+  vec2 B=both(cylI(ro.xz-vec2(430.,-330.)*sh,rd.xz,600.*sh),lo);
   float RD=(F.x+9.)*1.45+34.,HD=(F.x+9.)*1.1+40.;
   vec2 E=vec2(1e6,-1e6),Eb=E;if(tw){E=both(cylI(ro.xz-O.xy*.5,rd.xz,F.y*1.4+length(O.xy)*.5+O.w+12.),lo);if(X.z>.01)Eb=both(cylI(ro.xz-O.xy,rd.xz,RD*2.2+20.),slab(ro.y,rd.y,-30.,X.x+HD*2.));}
   float t0=1e6,t1=-1e6;if(A.y>max(A.x,0.)){t0=min(t0,A.x);t1=max(t1,A.y);}if(B.y>max(B.x,0.)){t0=min(t0,B.x);t1=max(t1,B.y);}if(E.y>max(E.x,0.)){t0=min(t0,E.x);t1=max(t1,E.y);}if(Eb.y>max(Eb.x,0.)){t0=min(t0,Eb.x);t1=max(t1,Eb.y);}
@@ -214,15 +214,15 @@ void main(){
       float a=gl/R1*1.1-uT*X.y*.45;
       vec3 z=vec3(rot(a)*g.xz/(R1*2.1),g.y/(H1*2.6)-uT*.07)+Id;
       float k=texture(uN3,z).r*.62+texture(uN3,z*2.9+.2).r*.38;
-      float s=dd-(k-.6)*amp*2.1;ds=min(ds,max(s*.6,(R1*.07+t*.003)*FINE*(.7+.6*J)));
+      float s=dd-(k-.6)*amp*2.9;ds=min(ds,max(s*.6,(R1*.07+t*.003)*FINE*(.7+.6*J)));
       if(s<0.){float ro_=clamp(-s/(amp*.55),0.,1.)*3.6/R1*X.z*mix(1.,.55,clamp(g.y/H1,0.,1.));
-       float sl=clamp(.55+.5*dot(g.xz,uSun.xz)/R1+(k-.6)*1.5+.25*g.y/H1,.08,1.);
-       L+=ro_*dust*(uSkyUp*(.35+.3*k)+uSunC*.27*sl*v.g);rh+=ro_;}
+       float sl=clamp(.42+.5*dot(g.xz,uSun.xz)/R1+(k-.6)*2.4+.25*g.y/H1,.04,1.);sl*=sl*.6+.4;
+       L+=ro_*dust*(uSkyUp*(.12+.55*k)+uSunC*.3*sl*v.g);rh+=ro_;}
      }else ds=min(ds,(dd-amp*.8)*.8+1.);}
    }
    // --- rain core
    if(p.y<400.){
-    vec2 g=q.xz-vec2(430.,-330.)-vec2(-.12,.05)*(340.-p.y);float gl=length(g)-300.;if(gl<260.)gl+=(texture(uN3,vec3(g/1500.,Id+p.y/9000.)).g-.5)*420.;
+    vec2 g=q.xz-vec2(430.,-330.)-vec2(-.12,.05)*(340.-p.y);float gl=length(g)-300.;if(gl<240.)gl+=(texture(uN3,vec3(g/1300.,Id+p.y/9000.)).g-.5)*330.;
     if(gl<165.){ds=min(ds,46.*FINE+t*.01);
      float st=texture(uN3,vec3(g/900.,p.y/4200.+uT*.045)+Id).a*.6+texture(uN3,vec3(g/210.,p.y/2600.+uT*.11)).g*.4;
      float ro_=smoothstep(165.,-200.,gl+(st-.5)*420.)*.017*(.1+1.8*st)*Sg.w*smoothstep(400.,330.,p.y)*smoothstep(.35,.8,Sg.x);
@@ -251,11 +251,17 @@ float lin(float z){return z>=.99999?1e5:uPj.z*uPj.w/(uPj.w-z*(uPj.w-uPj.z));}
 void main(){
  vec2 nd=vU*2.-1.;float D=lin(texture2D(uDep,vU).r)*length(vec3(nd*uPj.xy,1.));
  if(D>5e4){gl_FragColor=texture2D(c0,vU);return;}
- // solid pixel: take the large pixels that looked at least this far, then keep only the cloud in front of it
+ // solid pixel: take the large pixels that looked at least this far, then keep only the cloud in front of it.
+ // On an outline, average over the neighbours' depths too, or the anti-aliased rim keeps a bright line of bare sky.
+ vec2 q=1./vec2(textureSize(uDep,0));float k=length(vec3(nd*uPj.xy,1.));
+ vec4 N=vec4(lin(texture2D(uDep,vU+vec2(q.x,0.)).r),lin(texture2D(uDep,vU-vec2(q.x,0.)).r),lin(texture2D(uDep,vU+vec2(0.,q.y)).r),lin(texture2D(uDep,vU-vec2(0.,q.y)).r))*k;
+ float rim=step(D*1.3,max(max(N.x,N.y),max(N.z,N.w)));
  vec2 g=vU*uRs.xy-.5,f=fract(g),b=floor(g);vec4 s=vec4(0.);float W=1e-4;
  for(int i=0;i<4;i++){vec2 o=vec2(float(i&1),float(i>>1));vec2 u=(b+o+.5)/uRs.xy;vec4 a=texture2D(c1,u);
   float w=mix(1.-f.x,f.x,o.x)*mix(1.-f.y,f.y,o.y)*(a.y>D*.86?1.:.004)+1e-5;
-  float th=max(a.z-a.x,4.);s+=w*texture2D(c0,u)*(a.y<D*1.15?1.:smoothstep(-.3,1.6,(D-a.x)/th));W+=w;}
+  float th=max(a.z-a.x,4.),v=a.y<D*1.15?1.:smoothstep(-.3,1.6,(D-a.x)/th);
+  if(rim>.5)v=(v*2.+dot(smoothstep(-.3,1.6,(N-a.x)/th),vec4(1.)))/6.;
+  s+=w*texture2D(c0,u)*v;W+=w;}
  gl_FragColor=s/W;}`;
 
 const Clouds=(()=>{

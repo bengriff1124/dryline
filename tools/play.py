@@ -32,7 +32,7 @@ with sync_playwright() as p:
         for a in ([0,0],[1,1],[2,2],[3,3]): print(pg.evaluate(BOT,a))
         c.close()
     if 'bot' not in sys.argv:
-        for w,h in ((360,700),(844,390)):
+        for w,h in ((360,700),(412,820),(844,390),(320,568)):
             c,pg=page(b,w,h,.35);pg.goto(U);pg.wait_for_timeout(1500);pg.evaluate('dryline.setTier(0)')
             m=lambda:pg.evaluate('dryline.G.mode')
             def tap(s,want=None):

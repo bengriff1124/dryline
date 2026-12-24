@@ -14,9 +14,10 @@ const LandTex=(()=>{
         if(l===raw){o[q+2]=A[h+i];o[q+3]=0}else{const nx=128+(A[h+((x+m)&m)*4]-A[h+((x+1)&m)*4])*k,ny=128+(A[hu+i]-A[hd+i])*k;o[q+2]=nx<0?0:nx>255?255:nx;o[q+3]=ny<0?0:ny>255?255:ny}}}}
     return tex(new T.DataArrayTexture(o,N,N,L))}
   async function start(){if(typeof LANDTEX==='undefined')return;const D=LANDTEX,[ga,gb,pa,pb,c,al]=await Promise.all([D.ground_a,D.ground_b,D.props_a,D.props_b,D.plants_rgb,D.plants_a].map(img));
-    u.uG.value=stack(ga,gb,512,6,[.55,.8,.9,.7,.8,0],5);u.uPr.value=stack(pa,pb,256,9,[.12,.7,.6,1.1,.6,.8,.15,.5,.6],-1);
+    const rest=()=>new Promise(r=>setTimeout(r,0)); // give the page a frame between the heavy steps
+    u.uG.value=stack(ga,gb,512,6,[.55,.8,.9,.7,.8,0],5);await rest();u.uPr.value=stack(pa,pb,256,9,[.12,.7,.6,1.1,.6,.8,.15,.5,.6],-1);await rest();
     const w=c.width,h=c.height,p=px(c,w,h),q=px(al,w,h),o=new Uint8Array(p.buffer.slice(0));for(let i=0;i<o.length;i+=4)o[i+3]=q[i];
-    const t=new T.DataTexture(o,w,h,T.RGBAFormat);t.colorSpace=T.SRGBColorSpace;tex(t);t.wrapS=t.wrapT=T.ClampToEdgeWrapping;u.uPl.value=t;
+    const t=new T.DataTexture(o,w,h,T.RGBAFormat);t.colorSpace=T.SRGBColorSpace;tex(t);t.wrapS=t.wrapT=T.ClampToEdgeWrapping;u.uPl.value=t;await rest();
     for(const f of ready)f();if(window.dryStop&&window.dryline)window.dryline.render()}
   start().catch(e=>console.warn('land textures',e));
   return{u,ready}})();
@@ -36,25 +37,26 @@ const Fields=(()=>{
   const MEAN={wheat:[.337,.221,.078],stub:[.34,.242,.096],corn:[.105,.16,.035],short:[.17,.176,.054],milo:[.1,.115,.03],tall:[.17,.164,.051],cotton:[.052,.088,.019]};
   const CARD=['wheat','stub','corn','stub','short','milo','tall','cotton'];
   const u={uCM:{value:tq},uFM:{value:tc},uKind:{value:[0,1,2,3,4].map(()=>new T.Vector4())},uTint:{value:[0,1,2,3,4].map(()=>V(1,1,1))},uTintV:{value:V(1,1,1)},uSoil:{value:C(0)},uGrav:{value:C(0)},uDry:{value:C(0)},uLq:{value:2}};
-  let day=-1;
+  let day=-1;const own=new Float64Array(N*N);
   const farm=t=>t<.34,at4=(cx,cz)=>{const t=HS(cx,cz,1),z=(cz+.3+.4*HS(cx,cz,2))*S;return t<.34?[rx(cx,z)+44+HS(cx,cz,3)*12,z,1]:t<.5?[0,0,2]:t<.62?[(cx+.5+.2*(HS(cx,cz,6)-.5))*S,(cz+.5+.2*(HS(cx,cz,7)-.5))*S,3]:t<.76?[(cx+.3+.4*HS(cx,cz,9))*S,(cz+.3+.4*HS(cx,cz,10))*S,4]:t<.79?[rx(cx,(cz+.5)*S)+60,(cz+.5)*S,5]:[0,0,0]};
   // crop slot of a quarter cell; bales lie on stubble and cows graze on grass
   function slot(cx,cz,sx,sz){const m=HS(cx,cz,201);if(m<.35)sx=0;else if(m<.7)sz=0;const D=DAY[Math.max(day,0)].k,t=HS(cx,cz,1),want=t>=.34&&t<.5?1:t>=.62&&t<.76?4:-1;
     if(want>=0){const s=D.findIndex(k=>k[0]===want);if(s>=0&&!(sx&&sz))return s}
     let r=HS(cx*2+sx,cz*2+sz,202);for(let s=0;s<5;s++){r-=D[s][1];if(r<0)return s}return 0}
   const cell=(x,z)=>{const i=Math.round(z/S),j=Math.round(x/S),d1=z-rz(i,x),d2=x-rx(j,z);return{cx:d2>0?j:j-1,cz:d1>0?i:i-1,e:Math.min(Math.abs(d1)-hw(i),Math.abs(d2)-hw(j)),d1,d2,i,j}};
+  const kind=(cx,cz,sx,sz)=>DAY[Math.max(day,0)].k[slot(cx,cz,sx,sz)][0];
   const kindAt=(x,z)=>{const c=cell(x,z),s=slot(c.cx,c.cz,x>(c.cx+.5)*S?1:0,z>(c.cz+.5)*S?1:0);return DAY[Math.max(day,0)].k[s][0]};
   // tint that takes a card's mean colour m to the field colour c; hue moves only part of the way so that heads and leaves keep their own colours
   const tone=(o,c,m,k)=>{const L=(a,b,c)=>a*.25+b*.65+c*.1,g=cl(L(c.r,c.g,c.b)/L(...m),.35,2.4);o.set(...[c.r/m[0],c.g/m[1],c.b/m[2]].map(v=>g*mix(1,cl(v/g,.4,2),k)))};
   function update(px,pz){
     if(G.day!==day){day=G.day;const D=DAY[day],cr=DAYS[day].crop.map(C);D.k.forEach(([k],s)=>{u.uKind.value[s].set(k,H[k],ROW[k],0);tone(u.uTint.value[s],cr[s],MEAN[CARD[k]],k===2||k===5?.35:.75)});
       tone(u.uTintV.value,C(DAYS[day].verge),MEAN.tall,.75);u.uSoil.value.set(D.soil);u.uGrav.value.set(D.grav);u.uDry.value.set(D.dry)}
-    const ci=Math.floor(px/S),cj=Math.floor(pz/S),w=(a,n)=>((a%n)+n)%n;
-    for(let b=-20;b<=20;b++)for(let a=-20;a<=20;a++){const cx=ci+a,cz=cj+b,m=HS(cx,cz,201),o=(w(cz,N)*N+w(cx,N))*4,f=at4(cx,cz);c[o]=f[0];c[o+1]=f[1];c[o+2]=f[2];c[o+3]=HS(cz,cx,77)<.17&&(isHi(cz)||isHi(cx))?1:0;
+    const ci=Math.floor(px/S),cj=Math.floor(pz/S),w=(a,n)=>((a%n)+n)%n,tag=day*1e8;let fresh=0;
+    for(let b=-20;b<=20;b++)for(let a=-20;a<=20;a++){const cx=ci+a,cz=cj+b,m=HS(cx,cz,201),o=(w(cz,N)*N+w(cx,N))*4,id=tag+(cz+4000)*10000+cx+4000;if(own[o>>2]===id)continue;own[o>>2]=id;fresh=1;const f=at4(cx,cz);c[o]=f[0];c[o+1]=f[1];c[o+2]=f[2];c[o+3]=HS(cz,cx,77)<.17&&(isHi(cz)||isHi(cx))?1:0;
       for(let y=0;y<2;y++)for(let x=0;x<2;x++){const p=(w(cz*2+y,M)*M+w(cx*2+x,M))*4,rx_=m<.35?0:x,rz_=m>=.35&&m<.7?0:y;q[p]=slot(cx,cz,x,y);q[p+1]=HS(cx*2+rx_,cz*2+rz_,203)*255;q[p+2]=(HS(cx*2+rx_,cz*2+rz_,204)<.5?1:0)+(m>=.35?2:0)+(m<.35||m>=.7?4:0);q[p+3]=HS(cx*2+rx_,cz*2+rz_,205)*255}}
-    tq.needsUpdate=tc.needsUpdate=true}
+    if(fresh)tq.needsUpdate=tc.needsUpdate=true}
   Q.on.push(n=>u.uLq.value=n);
-  return{u,update,cell,kindAt,slot,H,MEAN}})();
+  return{u,update,cell,kindAt,kind,slot,H,MEAN}})();
 
 // shader code shared by the ground, the plants and the trees
 const LANDLIB=`

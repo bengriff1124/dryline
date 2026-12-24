@@ -144,6 +144,7 @@ const GEO_FAR=(()=>{const{Part,st}=Kit,g={},red=st('#ffffff',1,{p:1}),tin=st('#b
   {const p=new Part(),sd=st('#ffffff',2,{p:1}),rf=st('#5a5753',4),gl=st('#1a2024',0,{r:.1}),lit=st('#ffd08a',0,{g:1.1});p.at(0,2.85,0);p.box(11,5.7,8,sd,1);p.at();for(const s of[1,-1]){const q=[[s*5.5,5.7,4],[s*5.5,5.7,-4],[s*5.5,9.2,0]];p.poly(s>0?q:q.reverse(),sd)}for(const s of[1,-1]){const q=[[6,5.3,s*4.5],[6,9.4,0],[-6,9.4,0],[-6,5.3,s*4.5]];p.poly(s>0?q:q.reverse(),rf)}for(const x of[-3.9,-.4,3.1])for(const y of[1.95,4.35]){p.at(x,y,4.03);p.poly([[-.5,-.7,0],[.5,-.7,0],[.5,.7,0],[-.5,.7,0]],y<3?lit:gl)}for(const z of[-2,2])for(const s of[-1,1]){p.at(s*5.53,4.35,z,0,s*1.5708);p.poly([[-.5,-.7,0],[.5,-.7,0],[.5,.7,0],[-.5,.7,0]],gl)}p.at();p.poly([[-4.9,3.12,6.9],[4.1,3.12,6.9],[4.1,3.95,4],[-4.9,3.95,4]],rf);p.at(3.2,8.3,-1.3);p.box(.85,3.6,.85,st('#8a4a38',8));g.house=p.geo()}
   {const p=new Part(),w=st('#ffffff',0,{p:1});p.lathe([[0,22.4],[4.4,23.8],[6.2,27],[4.4,30],[0,31.2]],14,w);p.lathe([[.9,0],[.9,23]],6,w);for(let k=0;k<6;k++)p.bar([Math.cos(k*1.047)*6.4,0,Math.sin(k*1.047)*6.4],[Math.cos(k*1.047)*5.5,26,Math.sin(k*1.047)*5.5],.28,w,4);g.water=p.geo()}
   {const p=new Part();for(const[x,z]of[[-1,-1],[1,-1],[-1,1],[1,1]])p.bar([x*1.5,0,z*1.5],[x*.26,11,z*.26],.07,st('#a9afae',0,{m:.4}),3);p.poly([[0,10.75,2.1],[0,10.5,3.5],[0,12.1,3.5],[0,11.75,2.1]],st('#ffffff',0,{p:1}));g.pump=p.geo()}
+  {const p=new Part(),s=st('#a9afae',0,{m:.4});for(let k=0;k<18;k++){p.at(0,0,0,0,0,k*.34907);const q=[[-.07,.5,-.04],[.07,.5,.04],[.3,1.85,.13],[-.3,1.85,-.13]];p.poly(q,s);p.poly([...q].reverse(),s)}g.fan=p.geo()}
   {const p=new Part(),s=st('#c9aa66',5);p.at(0,.82,0,0,0,Math.PI/2);p.lathe([[0,-.76],[.86,-.76],[.86,.76],[0,.76]],10,s);g.bale=p.geo()}
   {const p=new Part(),h=st('#ffffff',0,{p:1});p.at(0,1.05,0);p.box(.7,.75,2.1,h);p.at(0,1.2,-1.35);p.box(.28,.4,.7,h);for(const x of[-.22,.22])for(const z of[-.8,.85]){p.at(x,.4,z);p.box(.13,.8,.13,h,1)}g.cow=g.cow2=p.geo()}
   {const p=new Part(),w=st('#6e5a45',7);p.lathe([[.19,0],[.12,10]],4,w);p.at(0,9.25,.14);p.box(2.9,.14,.1,w);g.pole=p.geo()}
@@ -164,7 +165,7 @@ const Trees=(()=>{
     // one spray of leaves: two crossed cards; dy moves the card so that its twig base meets the branch
     const spray=(c,d,s,dy)=>cards.push([c,d.clone().normalize(),s,dy]);
     const flush=(C0,rad)=>{for(const[c,d,s,dy]of cards){const sd=V().crossVectors(d,rv(1)).normalize(),f=V().crossVectors(sd,d);for(const side of kind==='bare'?[sd]:[sd,f]){const b=p.length/3,o=c.clone().addScaledVector(d,s*dy),fl=rn()<.5;for(const[i,j]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const q=o.clone().addScaledVector(side,i*s/2).addScaledVector(d,j*s/2),nn=V().subVectors(q,C0).divide(rad),l=nn.length();nn.divideScalar(l||1);nn.y+=.25;nn.normalize();p.push(q.x,q.y,q.z);n.push(nn.x,nn.y,nn.z);u.push(U0+US*((fl?-i:i)*.5+.5),V0+VS*(.5-j*.5));x.push(1,cl(.5+.45*l*l+nn.y*.16,.42,1.1),rn(0,6),1)}ix.push(b,b+1,b+2,b,b+2,b+3)}}};
-    const grow=(o,d,len,r,lv,q)=>{const m=lv===0?6:4,P_=[o.clone()],dd=d.clone().normalize();for(let i=0;i<m;i++){dd.add(rv(q.bend)).add(V(0,q.up,0)).normalize();P_.push(P_[i].clone().addScaledVector(dd,len/m))}
+    const grow=(o,d,len,r,lv,q)=>{const m=[6,4,3,2][lv],P_=[o.clone()],dd=d.clone().normalize();for(let i=0;i<m;i++){dd.add(rv(q.bend)).add(V(0,q.up,0)).normalize();P_.push(P_[i].clone().addScaledVector(dd,len/m))}
       tube(P_,r,r*(lv===0?.62:.5),lv===0?8:lv===1?6:lv===2?4:3);const tip=P_[m];
       if(lv>=q.leafAt)for(let k=0,K=q.leaves+rn(-.4,.6)|0;k<K;k++){const t=rn(.35,1)*m,i=Math.min(m-1,t|0),w=P_[i].clone().lerp(P_[i+1],t-i);spray(w,dd.clone().add(rv(.7)),q.size*rn(.75,1.2),q.dy)}
       if(lv<q.levels){const K=q.kids[lv];for(let k=0;k<K;k++){const t=lv===0?rn(q.fork,1)*m:rn(.4,1)*m,i=Math.min(m-1,t|0),w=P_[i].clone().lerp(P_[i+1],t-i),g=k/K*6.2832+rn(-.5,.5),e=V(Math.cos(g),0,Math.sin(g)),y=q.spread[lv];const nd=lv===0?dd.clone().multiplyScalar(1-y).addScaledVector(e,y+rn(-.1,.15)).add(V(0,.25,0)):dd.clone().multiplyScalar(.7).add(rv(1).setLength(y));grow(w,nd,len*q.ratio[lv]*rn(.75,1.15),r*(lv===0?.5:.55),lv+1,q)}
@@ -209,7 +210,7 @@ const Trees=(()=>{
 
 // ===== Instances: every kind has a detailed copy near the camera (it throws shadows) and a light one far away =====
 // kind: [detail radius, how many near, how many far, visible radius]
-const PROP={barn:[240,10,80],silo:[220,10,60],bin:[220,18,120],house:[200,10,80],pump:[170,10,80],fan:[1e9,80,0],bale:[110,60,460],pole:[170,40,240],trafo:[260,30,0,260],tower:[1e9,30,0],rotor:[1e9,30,0],cow:[120,50,160],cow2:[120,50,160],water:[320,6,14],post:[190,160,0,190],mail:[160,12,0,160],fpost:[150,700,0,150],tpost:[150,700,0,150],tank:[200,12,0,200],spost:[260,40,0,260],lamp:[420,24,0,420],shop:[260,5,16]};
+const PROP={barn:[240,10,80],silo:[220,10,60],bin:[220,18,120],house:[200,10,80],pump:[170,10,80],fan:[170,10,80],bale:[110,60,460],pole:[170,40,240],trafo:[260,30,0,260],tower:[1e9,30,0],rotor:[1e9,30,0],cow:[120,50,160],cow2:[120,50,160],water:[320,6,14],post:[190,160,0,190],mail:[160,12,0,160],fpost:[150,700,0,150],tpost:[150,700,0,150],tank:[200,12,0,200],spost:[260,40,0,260],lamp:[420,24,0,420],shop:[260,5,16]};
 const inst={};for(const k in PROP){const[r,a,b,far]=PROP[k],mk=(g0,n,cast)=>{const g=new T.BufferGeometry();for(const q in g0.attributes)g.setAttribute(q,g0.attributes[q]);g.setIndex(g0.index);const tn=new T.InstancedBufferAttribute(new Float32Array(n*4),4);tn.setUsage(T.DynamicDrawUsage);g.setAttribute('tn',tn);const m=new T.InstancedMesh(g,Kit.mat,n);m.count=0;m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.receiveShadow=true;m.castShadow=cast;scene.add(m);return{m,tn,n}};
   inst[k]={r,vis:far||1e9,items:[],near:mk(GEO[k],a,k!=='tpost'),far:b?mk(GEO_FAR[k]||GEO[k],b,false):null}}
 
@@ -238,6 +239,7 @@ const Faces=(()=>{const c=document.createElement('canvas');c.width=1024;c.height
 
 // power lines and fence wire: thin lines that fade out instead of flickering when they get narrower than a pixel
 const wires=new T.LineSegments(new T.BufferGeometry(),mat(`attribute float w;varying vec3 vP;varying float vA;void main(){vP=position;float D=length(position-uEye);vA=clamp(w*900./D,0.,1.)*(1.-smoothstep(700.,1000.,D));gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,`varying vec3 vP;varying float vA;void main(){vec3 c=vec3(.05)*lightAt(vP,vec3(0.,1.,0.),1.);gl_FragColor=vec4(aerial(c,vP-uEye),vA);}`,{transparent:true,depthWrite:false}));wires.frustumCulled=false;scene.add(fx(wires));
+const WN=9000,WP=new Float32Array(WN*6),WW=new Float32Array(WN*2);wires.geometry.setAttribute('position',new T.BufferAttribute(WP,3).setUsage(T.DynamicDrawUsage));wires.geometry.setAttribute('w',new T.BufferAttribute(WW,1).setUsage(T.DynamicDrawUsage));
 const padMat=mat(`varying vec2 vQ;varying vec3 vP;void main(){vQ=position.xz;vec4 w=instanceMatrix*vec4(position,1.);w.y=hgt(w.xz)+.06;vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,`varying vec2 vQ;varying vec3 vP;void main(){float r=length(vQ),a=atan(vQ.y,vQ.x),aa=fwidth(r)+.02;float ring=smoothstep(aa,-aa,abs(r-7.6)-.34),dash=smoothstep(.0,.08,abs(fract(a/6.2832*12.+uT*.06)-.5)-.18);float in_=smoothstep(aa,-aa,abs(r-6.7)-.07);float w=.75+.35*texture2D(uN,vP.xz*.3).g;
   vec3 c=vec3(1.,.62,.02)*(.62+.22*sin(uT*2.4))*w;gl_FragColor=vec4(aerial(c,vP-uEye),max(ring*dash,in_*.8)*.9);}`,{transparent:true,depthWrite:false,side:T.DoubleSide});
 const pads=new T.InstancedMesh(new T.RingGeometry(6.2,8.2,64,3).rotateX(-Math.PI/2),padMat,16);pads.frustumCulled=false;pads.renderOrder=1;scene.add(fx(pads));
@@ -257,9 +259,9 @@ Q.on.push(()=>{if(built.x<1e8)lodProps(lodAt.x,lodAt.z)});
 
 function populate(px,pz){
   Fields.update(px,pz);built={x:px,z:pz};solids=[];marks=[];shops=[];spin=[];soft=[];for(const k in inst)inst[k].items.length=0;Trees.clear();Faces.clear();pads.count=0;
-  const day=G.day|0,ci=Math.floor(px/S),cj=Math.floor(pz/S),cells=[],w=[],ww=[];
+  const day=G.day|0,ci=Math.floor(px/S),cj=Math.floor(pz/S),cells=[];let wn=0;
   for(let a=-6;a<=6;a++)for(let b=-6;b<=6;b++)cells.push([ci+a,cj+b,a*a+b*b]);cells.sort((a,b)=>a[2]-b[2]);
-  const sol=(x,z,r,t,id)=>solids.push({x,z,r,t,id}), mk=(x,z,h,t)=>marks.push({x,z,h,t}),seg=(a,b,t)=>{w.push(...a,...b);ww.push(t,t)};
+  const sol=(x,z,r,t,id)=>solids.push({x,z,r,t,id}), mk=(x,z,h,t)=>marks.push({x,z,h,t}),seg=(a,b,t)=>{if(wn>=WN)return;const o=wn*6;WP[o]=a[0];WP[o+1]=a[1];WP[o+2]=a[2];WP[o+3]=b[0];WP[o+4]=b[1];WP[o+5]=b[2];WW[wn*2]=WW[wn*2+1]=t;wn++};
   const MIX=[['cottonwood','elm','elm','cedar','bare'],['elm','cedar','cedar','bare','elm'],['cottonwood','cedar','cedar','elm','bare'],['elm','elm','cedar','cottonwood','bare']][day];
   const tree=(x,z,ry,s,kd)=>Trees.add(kd,x,z,ry,(day===1&&kd==='elm'?.62:day===1?.8:1)*s);
   const knock=(o,wr)=>{const id='k'+Math.round(o.x*2)+'_'+Math.round(o.z*2);if(gone.has(id))o.lay=1.5;soft.push({o,id,x:o.x,z:o.z})};
@@ -281,27 +283,31 @@ function populate(px,pz){
     else if(t<.79){const X=rx(cx,(cz+.5)*S)+60,Z=(cz+.5)*S;put('water',X,Z,0,1,0,PAINT.tank[h(19)*3|0]);sol(X,Z,6,'water');mk(X,Z,34,'water tower')}
     if(h(12)<.5)for(let q=0;q<7;q++){const X=(cx+.2+.6*h(70+q))*S,Z=rz(cz,X)+24+h(80+q)*9;tree(X,Z,q,.75+h(q+90)*.6,MIX[(h(q+41)*5)|0]);if(d<9)sol(X,Z,1,'tree');if(h(q+42)<.6)Trees.add('bush',X+3+h(q)*4,Z+h(q+43)*4-2,q,.7+h(q+44)*.7)}
     // shelterbelt along the line between two fields
-    const m=h(201);if(h(13)<(day===3?.42:.28)){const ew=m<.35||m>=.7&&h(21)<.5,n=30+h(22)*24|0,st=.14+.2*h(23);for(let q=0;q<n;q++){const s=(st+q*.0155)*S+HS(q,cx,33)*2.5;if(s>S*.88)break;for(let r=0;r<2;r++){if(HS(q,r+cz,34)<.16)continue;const o=(r-.5)*6+HS(q,r,35)*1.5,X=cx*S+(ew?s:S*.5+o),Z=cz*S+(ew?S*.5+o:s);tree(X,Z,q*1.7+r,.7+HS(q,r+cx,36)*.5,r?'cedar':MIX[HS(q,cz,37)*3|0]);if(d<3)sol(X,Z,1,'tree')}}}
+    const m=h(201);if(h(13)<(day===3?.42:.28)){const ew=m<.35||m>=.7&&h(21)<.5,n=30+h(22)*24|0,st=.14+.2*h(23);for(let q=0;q<n;q+=d>14?2:1){const s=(st+q*.0155)*S+HS(q,cx,33)*2.5;if(s>S*.88)break;for(let r=0;r<(d>5?1:2);r++){if(HS(q,r+cz,34)<.16)continue;const o=(r-.5)*6+HS(q,r,35)*1.5,X=cx*S+(ew?s:S*.5+o),Z=cz*S+(ew?S*.5+o:s);tree(X,Z,q*1.7+r,.7+HS(q,r+cx,36)*.5,r||d>5&&HS(q,cx,38)<.4?'cedar':MIX[HS(q,cz,37)*3|0]);if(d<3)sol(X,Z,1,'tree')}}}
     if(stationAt(cz,cx)){const o=cross(cz,cx),x=o.x+27,z=o.z+26;put('shop',x,z,0);sol(x-3,z+14,5.2,'house');sol(x+3,z+14,5.2,'house');shops.push({x,z,i:cz,j:cx});if(d<9){const y=hgt(x,z);Faces.put('fascia',x,y+5.76,z-4.58,Math.PI,.35,.36);Faces.put('fascia',x,y+4.36,z+10.17,Math.PI,.35,.4);Faces.put('price',x+13.4,y+5,z-13.27,Math.PI,.35);Faces.put('price',x+13.4,y+5,z-12.73,0,.35)}if(pads.count<16){_m.makeTranslation(x,hgt(x,z)+.3,z);pads.setMatrixAt(pads.count++,_m)}}
     // signs at the crossing in this cell's corner
     if(d<9){const o=cross(cz,cx),A=isHi(cz),B=isHi(cx);if(A&&!B){sign('stop',o.x+9.2,o.z+16.5,0);sign('stop',o.x-9.2,o.z-16.5,Math.PI)}else if(B&&!A){sign('stop',o.x-16.5,o.z+9.2,-Math.PI/2);sign('stop',o.x+16.5,o.z-9.2,Math.PI/2)}else if(!A&&!B&&h(24)<.5)sign('county',o.x+9.6,o.z+10.4,-Math.PI/2);
       if(A){const X=(cx+.5+.25*h(25))*S,a=Math.atan(dwv(X,cz));sign(h(26)<.55?'speed':h(26)<.8?'hwy':'cross',X,rz(cz,X)+12.2,-Math.PI/2-a)}
       if(B){const Z=(cz+.5+.25*h(27))*S,a=Math.atan(dwv(Z,cx+.5));sign(h(28)<.55?'speed':h(28)<.8?'hwy':'cross',rx(cx,Z)+12.2,Z,a)}}
     // wire fence between pasture and road
-    if(d<=2){const side=(n,f)=>{let pv=null;for(let q=0;q<n;q++){const s=(q+.5)/n,[X,Z]=f(s),c=Fields.cell(X,Z),k=Fields.kindAt(X,Z),far_=t<.34&&Math.hypot(X-rx(cx,Z)-20,(Z-(cz+.3+.4*h(2))*S-18)*4)<34;
-          if(c.cx!==cx||c.cz!==cz||c.e<9.2||k!==4&&k!==6||far_||stationAt(cz,cx)&&c.d1<62&&c.d2<62||t>=.76&&t<.79&&Math.abs(Z-(cz+.5)*S)<4){pv=null;continue}
-          const id='k'+Math.round(X*2)+'_'+Math.round(Z*2),dn=gone.has(id),o=put(q%5?'tpost':'fpost',X,Z,s*40,1,0,null,dn?1.5:0);soft.push({o,id,x:X,z:Z});const y=hgt(X,Z);if(pv&&!dn&&!pv[3])for(const e of[.42,.75,1.08,1.3])seg([pv[0],pv[1]+e,pv[2]],[X,y+e,Z],.006);pv=[X,y,Z,dn]}};
-      side(76,s=>{const X=(cx+s)*S;return[X,rz(cz,X)+hw(cz)+10.4]});side(76,s=>{const X=(cx+s)*S;return[X,rz(cz+1,X)-hw(cz+1)-10.4]});side(76,s=>{const Z=(cz+s)*S;return[rx(cx,Z)+hw(cx)+10.4,Z]});side(76,s=>{const Z=(cz+s)*S;return[rx(cx+1,Z)-hw(cx+1)-10.4,Z]})}
+    if(d<=2){const fz=(cz+.3+.4*h(2))*S+18,shop_=stationAt(cz,cx),side=(ax,far_)=>{const k=ax?cx+far_:cz+far_,off=(hw(k)+10.4)*(far_?-1:1);let pv=null;
+        for(let q=0;q<76;q++){if(q%38===0){const e=q>0?1:0,K=Fields.kind(cx,cz,ax?far_:e,ax?e:far_);pv=null;if(K!==4&&K!==6){q+=37;continue}}
+          const t0=((ax?cz:cx)+(q+.5)/76)*S,X=ax?rx(k,t0)+off:t0,Z=ax?t0:rz(k,t0)+off;
+          // stop at the other roads, leave gaps for drives, yards and fuel stops
+          const o1=ax?Math.min(Z-rz(cz,X)-hw(cz),rz(cz+1,X)-hw(cz+1)-Z):Math.min(X-rx(cx,Z)-hw(cx),rx(cx+1,Z)-hw(cx+1)-X);
+          if(o1<9.2||t<.34&&!far_&&ax&&Math.abs(Z-fz)<9||shop_&&!far_&&t0-(ax?cz:cx)*S<64||t>=.76&&t<.79&&ax&&!far_&&Math.abs(Z-(cz+.5)*S)<5){pv=null;continue}
+          const id='k'+Math.round(X*2)+'_'+Math.round(Z*2),dn=gone.has(id),o=put(q%5?'tpost':'fpost',X,Z,q,1,0,null,dn?1.5:0);soft.push({o,id,x:X,z:Z});if(pv&&!dn&&!pv[3])for(const e of[.42,.75,1.08,1.3])seg([pv[0],pv[1]+e,pv[2]],[X,o.y+e,Z],.006);pv=[X,o.y,Z,dn]}};
+      side(0,0);side(0,1);side(1,0);side(1,1)}
   }
   // power lines and reflector posts along the highways
   const line=f=>{let prev=null;f.forEach(([x,z,ry],n)=>{put('pole',x,z,ry);if(HS(Math.round(x),Math.round(z),8)<.2)put('trafo',x,z,ry);const y=hgt(x,z),c=Math.cos(ry),s=Math.sin(ry),now=[[-1.3,9.62],[0,10.3],[1.3,9.62],[.12,7.1]].map(([o,e])=>[x+c*o,y+e,z-s*o]);
-      if(prev)now.forEach((b,q)=>{const a=prev[q],M=Math.hypot(x-px,z-pz)<420?7:3,sag=q===3?1.1:1.5;let l=a;for(let i=1;i<=M;i++){const u=i/M,p=[mix(a[0],b[0],u),mix(a[1],b[1],u)-sag*4*u*(1-u),mix(a[2],b[2],u)];seg(l,p,q===3?.03:.018);l=p}});prev=now})};
+      if(prev)now.forEach((b,q)=>{const a=prev[q],M=Math.hypot(x-px,z-pz)<420?7:2,sag=q===3?1.1:1.5;let l=a;for(let i=1;i<=M;i++){const u=i/M,p=[mix(a[0],b[0],u),mix(a[1],b[1],u)-sag*4*u*(1-u),mix(a[2],b[2],u)];seg(l,p,q===3?.03:.018);l=p}});prev=now})};
   const i0=Math.round(pz/S),j0=Math.round(px/S);
   for(let q=-3;q<=3;q++){if(isHi(i0+q)){const f=[];for(let n=-14;n<=14;n++){const x=(Math.round(px/70)+n)*70+35,k=i0+q;f.push([x,rz(k,x)-15.5,Math.PI/2+Math.atan(dwv(x,k))])}line(f);
       if(Math.abs(q)<2)for(let n=-10;n<=10;n++)for(const s of[-1,1]){const x=(Math.round(px/36)+n)*36,z=rz(i0+q,x)+s*10.6;if(Math.abs(x-rx(Math.round(x/S),z))>18)knock(put('post',x,z,Math.PI/2))}}
     if(isHi(j0+q)){const f=[];for(let n=-14;n<=14;n++){const z=(Math.round(pz/70)+n)*70+35,k=j0+q;f.push([rx(k,z)-15.5,z,Math.atan(dwv(z,k+.5))])}line(f);
       if(Math.abs(q)<2)for(let n=-10;n<=10;n++)for(const s of[-1,1]){const z=(Math.round(pz/36)+n)*36,x=rx(j0+q,z)+s*10.6;if(Math.abs(z-rz(Math.round(z/S),x))>18)knock(put('post',x,z,0))}}}
-  wires.geometry.dispose();wires.geometry=new T.BufferGeometry();wires.geometry.setAttribute('position',new T.Float32BufferAttribute(w,3));wires.geometry.setAttribute('w',new T.Float32BufferAttribute(ww,1));
+  wires.geometry.setDrawRange(0,wn*2);wires.geometry.attributes.position.needsUpdate=wires.geometry.attributes.w.needsUpdate=true;
   Faces.done();pads.instanceMatrix.needsUpdate=true;lodProps(px,pz);
 }
 // called every step: turning wheels and blades, detail follows the car, light posts fall over when driven through

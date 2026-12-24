@@ -48,7 +48,7 @@ const mood=(f,v)=>{const p=rec(f.id||f);if(p)p.mood=Math.max(0,Math.min(100,p.mo
 const nextOne=f=>{const i=CREWFOLK.indexOf(f);return i>2||i===Career.s.hires}; // the first three join in order
 function hire(i,from='shop'){const f=CREWFOLK[i],s=Career.s;if(!f||hired(f)||!nextOne(f)||s.cash<f.c$)return false;s.cash-=f.c$;const t=team();if(i<3)s.hires++;t.m[f.id]=fresh();Snd.win(4);save();goMeet(f,from);return true}
 // ----- what they earn while you are busy -----
-const share=p=>(.55+.055*lvl(p))*(.8+.3*p.mood/100)*(1-.08*p.raise);
+const share=p=>(.5+.055*lvl(p))*(.8+.3*p.mood/100)*(1-.08*p.raise);
 function pay(add){for(const f of active())add((f.pl?'The Marsh Sisters’':f.c+'’s')+' show',f.m*share(rec(f.id)));let cost=0;for(const[t,v]of bank){if(v<0){const q=Math.max(v,-120-cost);cost+=q;if(q)add(t,q)}else add(t,v)}if(here('nell')&&G.tows)add('Nell’s tow discount',G.tows*10*lvl(rec('nell')));bank=[]}
 // once at the end of a show: returns the hype their own shows added, then settles moods and who stays
 function payday(){let h=0;const s=Career.s,won=DAYS[G.day]&&G.hype>=DAYS[G.day].goal[0];note=[];
@@ -102,7 +102,7 @@ function answer(i){const a=asking;if(!a)return;asking=null;$('crewAsk').classLis
   Snd.tick2();if(a.options[i]&&a.options[i][1])a.options[i][1](false)}
 
 // ===== What a question can do =====
-const gain=(n,t)=>{hype(n);pop(`${t?t+', ':''}+${num(n)} hype`)},owe=(t,v)=>{bank.push([t,v]);pop(`${t}: ${v<0?'-':'+'}${money(Math.abs(v))}`)};
+const gain=(n,t)=>{n=Math.round(n*.08)*10;hype(n);pop(`${t?t+', ':''}+${num(n)} hype`)},owe=(t,v)=>{bank.push([t,v]);pop(`${t}: ${v<0?'-':'+'}${money(Math.abs(v))}`)};
 const light=s=>{G.t=Math.max(0,Math.min(G.len-6,G.t-s));if(G.len-G.t>62)G.late=0;pop(s>0?`+${s} seconds of light`:`${-s} seconds of light gone`)};
 let buff=null;const nextShot=(m,t)=>{buff={m,t};pop(`${t}: next shot +${Math.round((m-1)*100)}%`)};
 const luck=(id,b)=>Math.random()<b+.05*(lvl(rec(id))-1)+(rec(id).mood-60)/500;
@@ -153,7 +153,7 @@ function send(id,k){const f=BY[id],p=rec(id),s=storms[k];if(!f||!here(id)||!s||i
   const c=cars[id],x=c?c.x:P0.x-Math.sin(P0.yaw)*70,z=c?c.z:P0.z+Math.cos(P0.yaw)*70,[tx,tz]=spotOf(s),T=tripTime(f,p,Math.hypot(tx-x,tz-z));out.push({f,k,cy:s.cy,id:s.id,x0:x,z0:z,x,z,t:0,T,film:7,st:'go',q:0,turned:0});if(c)c.goal=k;p.trips++;use(id,1);mood(f,1);talk(id,'go',s);return true}
 // what comes back: depends on the storm, on skill, on mood, and on how things went
 function outcome(f,p,s,bonus=0,D=G.day){const L=lvl(p),ok=s&&s.g>.4&&s.st!=='die';if(!ok||Math.random()<.17-.025*L-(p.mood-60)/500+.015*D-bonus*.2)return{kind:'lost',hype:40,cash:0,q:0,n:1};
-  const q=cl(.30+.07*L+(p.mood-50)/400+Math.random()*.38+(p.tone==='care'?.07:0)+bonus),tor=s.tor&&s.tor.d>=1,v=tor?400:s.tor?310:s.st==='rot'?210:120,h=Math.round(v*(.55+.85*q)*(f.id==='cole'?1+.1*L:1)/5)*5;
+  const q=cl(.30+.07*L+(p.mood-50)/400+Math.random()*.38+(p.tone==='care'?.07:0)+bonus),tor=s.tor&&s.tor.d>=1,v=tor?320:s.tor?250:s.st==='rot'?165:95,h=Math.round(v*(.55+.85*q)*(f.id==='cole'?1+.1*L:1)/5)*5;
   return{kind:q>.55?'won':'meh',q,hype:h,cash:tor&&q>.68?20+Math.round(q*5)*5:0,n:Math.max(1,Math.min(5,Math.round(q*3.2+(tor?1.6:s.st==='rot'?.8:.2)))),s}}
 function stepTrips(d){
   for(const k in rest)rest[k]-=d;
@@ -168,12 +168,13 @@ function finishTrip(m,p,s,quick){const f=m.f,r=m.bad?{kind:'lost',hype:60,cash:0
 let want=null,picT=0,shown=null,asks0=0;
 function picture(m,r){if(r.kind==='lost'||!r.s||G.mode!=='drive'){if(r.kind!=='lost'&&r.s)want={m,r,c:0};else if(r.kind==='lost')postcard(m,r,null);return}want={m,r,c:0}}
 const HOW={cole:{y:3,D:560,f:44,a:.55},june:{y:120,D:620,f:56,a:.2},sisters:{y:2.6,D:430,f:62,a:-.35},nell:{y:5,D:640,f:46,a:.9},wendell:{y:3.5,D:980,f:58,a:.4}};
+const rainAt=(x,z)=>{let m=0;for(const s of storms)if(s)m=Math.max(m,sm(620,330,Math.hypot(x-s.x-340,z-s.z+290))*cl(s.g*1.4-.4));return m};
 // Draw the world once from where they stand, copy it, and put the camera back. Costs one extra frame, and nobody sees it.
 function still(m,r){const c=document.createElement('canvas');c.width=480;c.height=300;const s=r.s,x=c.getContext('2d');
   if(!Crew.live||document.hidden||Media.rec||storms[s.k]!==s){sketch(x,s);return c}
   const p0=cam.position.clone(),q0=cam.quaternion.clone(),f0=cam.fov,mode=G.mode,vis=rig.visible,wet=K.rain,H0_=HOW[m.f.id],t=s.tor&&s.tor.d>.3,o=t?s.tor:s,far=t?Math.max(1,(o.o.f[1]||60)/110)*H0_.D:H0_.D*1.55;
   // stand where no rain hangs between the lens and the storm
-  let a=0,lo=1e9;for(const q of[0,.45,-.45,.9,-.9,1.5,2.2,3]){const b=Math.atan2(s.vz,s.vx)+Math.PI/2*.8+H0_.a+q;let v=Math.abs(q)*.25;for(let i=1;i<9;i++)v+=inCore(o.x+Math.cos(b)*far*i/8,o.z+Math.sin(b)*far*i/8);if(v<lo){lo=v;a=b}}
+  let a=0,lo=1e9;for(const q of[0,.4,-.4,.8,-.8,1.2,-1.2,1.8,2.5,3.2]){const b=Math.atan2(s.vz,s.vx)+Math.PI/2*.8+H0_.a+q;let v=Math.abs(q)*.3;for(let i=1;i<10;i++)v+=rainAt(o.x+Math.cos(b)*far*i/9,o.z+Math.sin(b)*far*i/9);if(v<lo){lo=v;a=b}}
   const X=o.x+Math.cos(a)*far,Z=o.z+Math.sin(a)*far,Y=hgt(X,Z)+(r.drone||H0_.y),h=t?CLOUD*.46:s.st==='rot'?300:520,cw=Math.min(W,H*1.6),ch=cw/1.6;
   try{G.mode='still';K.rain=0;rig.visible=false;cam.position.set(X,Y,Z);cam.fov=Math.min(118,2*Math.atan(Math.tan(H0_.f/114.6*(r.drone?.8:1))*H/ch)*57.3);const dx=o.x-X,dz=o.z-Z,D=Math.hypot(dx,dz);cam.rotation.set(Math.atan2(h-Y,D),-Math.atan2(dx,-dz)+(1-r.q)*.22-.05,r.kind==='meh'?.09:0,'YXZ');cam.updateProjectionMatrix();cam.updateMatrixWorld();const v=Post.view;v.p.set(0,0,0);v.q.identity();
     render();const w=R.domElement,kx=w.width/W;x.drawImage(w,(W-cw)/2*kx,(H-ch)/2*kx,cw*kx,ch*kx,0,0,480,300)}
@@ -281,7 +282,7 @@ function onKey(k,e,m){
   if(m==='mates'){if(k==='Escape'){back();return true}if(k==='ArrowLeft'||k==='ArrowRight'){const i=CREWFOLK.indexOf(BY[tab]);tab=CREWFOLK[(i+(k==='ArrowLeft'?4:1))%5].id;Snd.tick2();drawMates();return true}}
   if(m==='meet'&&/^[123]$/.test(k)){meetSay(+k-1);return true}return false}
 // for tools/career.py: the trips and answers a player would get from the crew in one show
-function simulate(n=3){const A=active();for(let i=0;i<Math.min(n,A.length*2);i++){const f=A[i%A.length],p=rec(f.id),tor=Math.random()<.45,r=outcome(f,p,{g:1,st:tor?'tor':'rot',tor:tor?{d:1}:null},0,1);hype(r.hype);if(r.cash)bank.push(['Picture on TV',r.cash]);use(f,2);mood(f,3)}if(A.length)for(let i=0;i<3;i++)hype(PICK([120,140,230,60,200]))}
+function simulate(n=3){const A=active();for(let i=0;i<Math.min(n,A.length*2);i++){const f=A[i%A.length],p=rec(f.id),tor=Math.random()<.45,r=outcome(f,p,{g:1,st:tor?'tor':'rot',tor:tor?{d:1}:null},0,1);hype(r.hype);if(r.cash)bank.push(['Picture on TV',r.cash]);use(f,2);mood(f,3)}if(A.length)for(let i=0;i<3;i++)hype(PICK([90,110,180,50,160]))}
 Mods.html(`<style>
 #crewBox{grid-column:1/-1;grid-row:4;display:grid;gap:8px;justify-items:start;pointer-events:none;width:calc(100% + 7px);margin-left:-7px;max-width:480px;justify-self:center}
 #crewAsk{display:none;width:100%;padding:8px 9px 9px;border-radius:11px;background:linear-gradient(#ffffff14,#fff0 2px),#11171af0;box-shadow:0 0 0 1px #000c,0 0 0 2.500px #7fb3ea,0 8px 18px #0008}

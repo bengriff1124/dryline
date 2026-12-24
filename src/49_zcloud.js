@@ -25,30 +25,48 @@
       </fieldset>`);
     const box=$('cloudBox'),login=$('cloudLogin'),verify=$('cloudVerify'),actions=$('cloudActions');
     const status=t=>$('cloudStatus').textContent=t;
+    let generation=0,active=null;
     let token='',email='',rows=[],ready=false;
     const table='/rest/v1/dryline_backups';
     function reset(){
+      generation++;active?.abort();
       token=email='';rows=[];ready=false;
       login.reset();verify.reset();login.hidden=false;verify.hidden=actions.hidden=true;
       $('cloudList').replaceChildren();status('Signed out on this device.');
     }
+    Mods.add({playerChanged(){
+      // Invalidate pending reads and email verification before changing local saves.
+      const previous=token;
+      reset();
+      if(previous)fetch(url+'/auth/v1/logout?scope=local',{method:'POST',
+        headers:{apikey:key,Authorization:'Bearer '+previous}}).catch(()=>{});
+    }});
     async function request(path,method='GET',body){
+      const start=generation;
       const headers={apikey:key,'Content-Type':'application/json'};
       if(token)headers.Authorization='Bearer '+token;
       const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),15000);
+      active=ctrl;
       try{
         const r=await fetch(url+path,{method,headers,body:JSON.stringify(body),signal:ctrl.signal});
+        if(start!==generation)throw Error('profile changed');
         if(!r.ok){
-          if(r.status===401&&token)reset();
+          if(r.status===401&&token){reset();status('Session expired. Sign in again.')}
           throw new Error(String(r.status));
         }
-        if(method==='GET'||path==='/auth/v1/verify')return await r.json();
-      }finally{clearTimeout(timer)}
+        if(method==='GET'||path==='/auth/v1/verify'){
+          const data=await r.json();
+          if(start!==generation)throw Error('profile changed');
+          return data;
+        }
+      }finally{clearTimeout(timer);active=null}
     }
     async function run(fn){
       if(box.disabled)return;
+      const start=generation;
       box.disabled=true;status('Working…');
       try{await fn()}catch(e){
+        if(start!==generation)return;
         status(e.message==='409'?'Another device saved first. Refresh and try again.':
           token?'Could not confirm the change. Refresh to check your backups.':
           'Check your connection, account and code, then sign in again.');

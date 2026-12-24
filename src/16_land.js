@@ -25,10 +25,10 @@ const LandTex=(()=>{
 // kinds: 0 wheat, 1 stubble, 2 corn, 3 ploughed, 4 pasture, 5 sorghum, 6 prairie, 7 low row crop
 const Fields=(()=>{
   const DAY=[ // five crops a day (colours are DAYS.crop): kind and share, then soil, gravel and dry grass colours
-    {k:[[0,.36],[1,.14],[2,.18],[3,.1],[4,.22]],soil:'#6d543c',grav:'#b8aa92',dry:'#b7a56c'},
-    {k:[[3,.2],[7,.26],[1,.14],[5,.16],[4,.24]],soil:'#8a4c34',grav:'#b27a5c',dry:'#b79a63'},
+    {k:[[0,.36],[1,.14],[2,.18],[3,.1],[4,.22]],soil:'#75604a',grav:'#b8aa92',dry:'#b7a56c'},
+    {k:[[3,.2],[7,.26],[1,.14],[5,.16],[4,.24]],soil:'#7d5440',grav:'#b0907a',dry:'#b79f6e'},
     {k:[[6,.34],[2,.16],[4,.26],[1,.1],[6,.14]],soil:'#8f7a58',grav:'#b9ad94',dry:'#bdb07a'},
-    {k:[[4,.3],[1,.18],[2,.14],[3,.1],[6,.28]],soil:'#70432f',grav:'#a08672',dry:'#9c9058'}],
+    {k:[[4,.3],[1,.18],[2,.14],[3,.1],[6,.28]],soil:'#6b4a3a',grav:'#a08672',dry:'#9c9058'}],
    H=[.95,.26,2.25,.0,.36,1.2,.8,.58],ROW=[0,0,.76,.95,0,.76,0,.98]; // full height and row spacing in metres
   const N=64,M=N*2,q=new Uint8Array(M*M*4),c=new Float32Array(N*N*4),tq=new T.DataTexture(q,M,M),tc=new T.DataTexture(c,N,N,T.RGBAFormat,T.FloatType);
   for(const t of[tq,tc]){t.magFilter=t.minFilter=T.NearestFilter;t.wrapS=t.wrapT=T.RepeatWrapping;t.needsUpdate=true}
@@ -152,14 +152,14 @@ void main(){
   if(pav){
    vec4 g=G(p,.385,0.);vec2 uv=vec2(t/24.,d/17.+.5);vec2 ux=one?vec2(X.x/24.,X.y/17.):vec2(X.y/24.,X.x/17.),uy=one?vec2(Y.x/24.,Y.y/17.):vec2(Y.y/24.,Y.x/17.);vec4 o=textureGrad(uG,vec3(uv,5.),ux,uy);
    float age=texture2D(uN,vec2(t*.0017,rk*.37)).g,age2=texture2D(uN,vec2(t*.0041+.3,rk*.61)).r,x=smoothstep(4.,7.,oe);
-   rc=vec3(.148,.141,.131)*(.45+1.1*g.r)*(.8+.4*m)*(.9+.24*f)*(.86+.3*age2);
+   rc=vec3(.205,.196,.183)*(.5+1.*g.r)*(.8+.4*m)*(.9+.24*f)*(.86+.3*age2);
    float tw=abs(a-w*.48),tk=exp(-pow((tw-.87)*2.1,2.))*x;                                   // two tyre tracks in each lane
    rc*=1.-.2*tk;rc*=1.-.3*exp(-tw*tw*4.)*(.5+.7*f)*x;gloss=.25+.5*tk;                         // polished tracks, oil between them
    rc*=1.+.16*smoothstep(7.05,7.15,a);                                                      // paler shoulder
-   float pt=o.b;rc*=mix(1.,.62,smoothstep(.6,.68,pt)*step(.42,age));rc*=mix(1.,1.3,smoothstep(.4,.32,pt)*step(.5,age2));
+   float pt=o.b;rc*=mix(1.,.74,smoothstep(.6,.68,pt)*smoothstep(.46,.56,age));rc*=mix(1.,1.18,smoothstep(.4,.32,pt)*smoothstep(.48,.56,age2));
    float ra=line(abs(a-7.62),.2,da)*x*step(.28,age2);rc*=1.-ra*.4*clamp(sin(t*20.94)*3.*(1.-smoothstep(.05,.13,dt))+.55,0.,1.);      // rumble strip
-   float px=clamp(fn*2.6,.05,1.),crk=clamp((o.g-.74)/px+.5,0.,1.)*min(1.,.3/px)*smoothstep(.36,.52,age);rc*=1.-.62*crk;
-   float tar=clamp((o.r-.77)/px+.5,0.,1.)*min(1.,.35/px)*smoothstep(.42,.5,age2+(f-.5)*.25);rc=mix(rc,vec3(.028,.027,.027),tar*.88);gloss=mix(gloss,1.,tar);
+   float px=clamp(fn*2.6,.05,1.),crk=clamp((o.g-.8)/px+.5,0.,1.)*min(1.,.3/px)*smoothstep(.36,.52,age);rc*=1.-.62*crk;
+   float tar=clamp((o.r-.83)/px+.5,0.,1.)*min(1.,.35/px)*smoothstep(.44,.54,age2+(f-.5)*.25);rc=mix(rc,vec3(.034,.033,.033),tar*.85);gloss=mix(gloss,1.,tar);
    rn=(g.ba-.5)*(1.6-tk*.8)*(1.-tar);
    // paint: worn through on the high stones, chipped, dirty
    float gap=smoothstep(5.6,6.2,oe),aa=max(da,.012),wear=g.r*.7+f*.55+(m-.5)*.7-(tk*.12);float keep=smoothstep(.34,.56,wear+.12+min(D*.004,.2));
@@ -247,18 +247,18 @@ void main(){
  if(yd.x>.4){if(yd.y>.25||r<.4)return;${pickC(0,'short','h=.13+.1*r2;ti=uTintV*vec3(.86,1.05,.8);')}}
  if(max(yd.y,yd.z)>.2)return;
  // pressed flat by the car and for a while behind it
- vec2 cv=w-uCar.xy;float al=dot(cv,uCar.zw),sd2=abs(dot(cv,vec2(-uCar.w,uCar.z)));float pr=(1.-smoothstep(1.,1.45,sd2))*step(-34.,al)*(1.-smoothstep(1.8,3.2,al));h*=1.-.86*pr;
+ vec2 cv=w-uCar.xy;float al=dot(cv,uCar.zw),sd2=abs(dot(cv,vec2(-uCar.w,uCar.z)));float pr=(1.-smoothstep(1.,1.45,sd2))*step(-34.,al)*(1.-smoothstep(1.8,3.2,al));
  h*=keep;float wide=h/max(sz.y,.01);wide=max(wide,min(1.,keep));float rep=max(1.,floor(uR.w+.01));if(k>1.5&&k<2.5&&E>11.)rep=max(1.,rep);
  vec2 wd=vec2(sz.x*mix(clamp(wide,.75,1.5),1.,.3)*rep*uR.z,h);
  float a=r*6.2832+r2*2.;vec2 cd=vec2(cos(a),sin(a));vec3 P=vec3(w.x,hgt(w),w.y);float y=position.y,gu=gustAt(w);
- P.xz+=cd*position.x*wd.x;P.y+=y*wd.y-.02;
+ P.xz+=cd*position.x*wd.x;P.y+=y*wd.y*(1.-.94*pr)-.02;P.xz+=(uCar.zw+cd*(r2-.5)*.7)*y*wd.y*.95*pr;
  float fl=sin(uT*(3.1+r)+r2*6.+w.x*.3)*.35+sin(uT*7.3+r*9.)*.12;vec2 dir=normalize(vec2(.8,.5));
  float st0=uSt[0].z*exp(-length(w-uSt[0].xy)*.0021);dir=normalize(dir+(uSt[0].xy-w)*.004*st0);
  float bend=y*y*h*sway*(gu*(.42+.2*fl)+.04);P.xz+=dir*bend;P.y-=bend*bend*.35/max(h,.1);
  // light, per vertex: shade gathers at the root
  vec3 v=normalize(P-uEye);float sh=1.;if(uLq>.5&&D<95.)sh=shV(P+vec3(0.,.12,0.));
- vec3 N=normalize(vec3((r-.5)*.5,1.,(r2-.5)*.5));float rt=mix(E<11.?.42:.3,1.,smoothstep(0.,h>1.2?.75:.6,y*(.6+.4*min(1.,h*2.))+(1.-min(1.,h*2.5))*.5));
- float dep=E>12.?mix(.72,1.,y):1.; // neighbours shade the lower part from the sun as well
+ vec3 N=normalize(vec3((r-.5)*.5,1.,(r2-.5)*.5));float rt=mix(uR.w>3.?.82:uR.w>1.?.55:E<11.?.42:.3,1.,smoothstep(0.,h>1.2?.75:.6,y*(.6+.4*min(1.,h*2.))+(1.-min(1.,h*2.5))*.5));
+ float dep=E>12.&&uR.w<3.?mix(.72,1.,y):1.; // neighbours shade the lower part from the sun as well
  vL=vegLight(P,N,v,sh*dep,(.55+.4*y))*ti*rt*(.8+.4*r2)*(1.+(gu-.5)*.22*y);
  float F=fogA(length(P-uEye));vL*=1.-F;vH=hz(v)*F;
  vU=vec2((position.x+.5)*rep,1.-y);if(r2>.5)vU.x=rep-vU.x;vCe=ce;vF=1.;

@@ -38,9 +38,9 @@ const Field=(()=>{
   const QUAD='<path d="M12 14h8v5h-8zM12 14 8 10M20 14l4-4M12 19l-4 4M20 19l4 4M3 10h10M19 10h10M3 23h10M19 23h10"/>';
   const ITEMS=[
     {id:'sparrow',n:'Sparrow',s:'Drone',c:400,p:100,i:ic(QUAD),d:'A small camera drone. Air photos pay more. Strong wind wins every argument with it.'},
-    {id:'pods',n:'Storm pods',s:'Pods',c:500,p:100,i:ic('<path d="M4 22h24L22 13H10zM16 13V6M12 6h8M10 26h12"/>'),d:'Three heavy pods for every show. Drop one on the road ahead of a tornado to measure what is inside.'},
-    {id:'balloon',n:'Weather balloons',s:'Balloon',c:350,p:100,i:ic('<circle cx="16" cy="11" r="8"/><path d="M16 19v5M13 24h6v5h-6z"/>'),d:'Two for every show. Read the air above you and learn what the nearest storm does next.'},
-    {id:'hail',n:'Hail kit',s:'Hail',c:200,p:100,i:ic('<circle cx="13" cy="12" r="7"/><path d="M4 26h24M8 26v-3M13 26v-4M18 26v-3M23 26v-4"/>'),d:'A ruler, gloves and a cooler. Measure hailstones and chase the biggest of the season.'},
+    {id:'pods',n:'Storm pods',s:'Pods',c:500,p:100,i:ic('<path d="M4 22h24L22 13H10zM16 13V6M12 6h8M10 26h12"/>'),d:'Three heavy pods for every show. Monitor wind and pressure remotely. Keep travel lanes clear.'},
+    {id:'balloon',n:'Weather balloons',s:'Balloon',c:350,p:100,i:ic('<circle cx="16" cy="11" r="8"/><path d="M16 19v5M13 24h6v5h-6z"/>'),d:'Two for every show. Sample the air aloft and review the nearest storm’s current trend.'},
+    {id:'hail',n:'Hail kit',s:'Hail',c:200,p:100,i:ic('<circle cx="13" cy="12" r="7"/><path d="M4 26h24M8 26v-3M13 26v-4M18 26v-3M23 26v-4"/>'),d:'A roof sensor estimates hail size. Check readings from inside the rig.'},
     {id:'trig',n:'Lightning trigger',c:300,p:100,d:'Works by itself: when a bolt lands in your frame, the camera fires before you could.'},
     {id:'survey',n:'Survey kit',s:'Survey',c:250,p:350,i:ic('<path d="M4 27V14l12-8 12 8v13zM12 27v-8h8v8M9 6l3 6"/>'),d:'After a tornado crosses an empty barn, park there and rate the damage like the experts do.'},
     {id:'dand',n:'Dandelions, pack of 3',s:'Dandelion',c:150,p:350,pack:3,i:ic('<circle cx="16" cy="10" r="3"/><path d="M16 13v15M16 7V2M13 8 8 4M19 8l5-4M12 11H5M20 11h7"/>'),d:'Foam drones built for one trip. Fly one into the funnel and it reports until it is gone.'},
@@ -74,7 +74,7 @@ woodM=pbr({})};
       if(eta<4||eta>Math.min(70,left-6))continue;const R=TOR[t.type].f[0]+9;if(off<R+30&&(!b||eta<b.eta))b={s,eta,off,R}}return b}
   function dropPod(){if(!F.podN)return no('No pods left this show');const k=P0;if(k.air>0)return;F.podN--;cool('pods',2);const bx=Math.sin(k.yaw),bz=-Math.cos(k.yaw),x=k.x-bx*4.5,z=k.z-bz*4.5;
     F.pods.push({x,z,y:hgt(x,z)+.02,t:0,min:1e9,peak:0,dp:0,live:0,tr:[],s:null});if(F.pods.length>3)F.pods.shift();setPods();Snd.shut();
-    const p=pathAt(x,z);pop(p?`Pod set. ${Math.round(p.eta)} seconds to go`:'Pod set');if(!p)hint('That pod is not in front of anything. Look at the white arrow on radar, honey, and get ahead of it.')}
+    const p=pathAt(x,z);pop(p?`Pod set. ${Math.round(p.eta)} seconds to estimated crossing`:'Pod set');if(!p)hint('No crossing projected. Tracks can change. Keep an exit route open.')}
   const _w={x:0,y:0,z:0};
   function stepPods(d){let ch=false;
     for(const p of[...F.pods]){p.t+=d;const n=nearTor(p.x,p.z,900);p.live=0;
@@ -92,27 +92,38 @@ woodM=pbr({})};
     else pop(`Pod missed by ${ft(p.min).toLocaleString('en-US')} feet`)}
 
   // ----- the balloon -----
-  function launch(){if(!F.balN)return no('No balloons left this show');if(F.bal)return no('One is already up');if(Math.abs(P0.sp)>9)return no('Slow down to launch it');
+  function launch(){if(!F.balN)return no('No balloons left this show');if(F.bal)return no('One is already up');if(Math.abs(P0.sp)>.5)return no('Pull off the road and stop to launch');
     F.balN--;cool('balloon',45);F.bal={t:0,x:P0.x,y:P0.y+6,z:P0.z};F.fc=null;Snd.near();pop('Balloon away')}
-  // what the nearest storm does next, and in how many seconds
-  function forecast(){let b=null;for(const s of storms){if(!s)continue;const D=Math.hypot(s.x-P0.x,s.z-P0.z)+(s.st==='die'?5000:0);if(!b||D<b.D)b={s,D}}if(!b)return null;const s=b.s,left=Math.max(2,Math.round(s.dur-s.t));
-    return s.st==='rot'?{s,k:'drop',end:s.dur,txt:`${s.id} drops a tornado in about ${left} seconds.`}:s.st==='build'?{s,k:'turn',end:s.dur,txt:`${s.id} is still growing. It starts to rotate in about ${left} seconds.`}
-      :s.st==='tor'?{s,k:'lift',end:s.dur,txt:`${s.id} has about ${left} seconds left on the ground.${s.left>1?' It has another one in it.':' Then that storm is done.'}`}:{s,k:'die',end:0,txt:`${s.id} is running out of warm air. Pick another storm.`}}
+  // Report current trends without reading the storm's future timer or changing it.
+  function forecast(){
+    let s=null,nearest=Infinity;
+    for(const cell of storms){
+      if(!cell)continue;
+      const distance=Math.hypot(cell.x-P0.x,cell.z-P0.z)+(cell.st==='die'?5000:0);
+      if(distance<nearest){s=cell;nearest=distance}
+    }
+    if(!s)return null;
+    const [k,trend,detail]=({
+      build:['turn','Growing storm','Watch for changes in rotation.'],
+      rot:['drop','Rotation observed','A tornado is possible, not certain.'],
+      tor:['lift','Tornado ongoing','Its track and duration can change.'],
+      die:['die','Weakening storm','Stay alert for other cells.']
+    })[s.st]||['watch','Storm evolving','Check the latest observations.'];
+    return {s,k,trend,detail,txt:s.id+' · '+trend+'. '+detail};
+  }
   const BAL=11;
   function stepBal(d){const b=F.bal;if(b){b.t+=d;wind(b.x,b.y,b.z,_w);const c=cl(b.t/2);b.x+=(_w.x*.5+5)*c*d;b.z+=(_w.z*.5-3)*c*d;b.y+=(5+b.t*2.4)*d;balM.visible=b.y<CLOUD+30;balM.position.set(b.x,b.y,b.z);balM.rotation.set(Math.sin(b.t*1.7)*.12,0,Math.sin(b.t*1.3)*.14);const q=1+b.t*.05;balM.scale.set(q,q,q);
-      if(b.t>BAL){F.bal=null;balM.visible=false;const f=forecast();if(f){F.fc=Object.assign(f,{t:14,st:f.s.st,cy:f.s.cy});f.s.sure=1;say(f.txt,f.k==='drop'?'warn':'talk',5);sell('Balloon data for the weather office',30,60);if(!F.n.bal){F.n.bal=1;hype(120)}}}}
+      if(b.t>BAL){F.bal=null;balM.visible=false;const f=forecast();if(f){F.fc=Object.assign(f,{t:14,st:f.s.st,cy:f.s.cy});say(f.txt,f.k==='drop'?'warn':'talk',5);sell('Balloon data for the weather office',30,60);if(!F.n.bal){F.n.bal=1;hype(120)}}}}
     else balM.visible=false;
-    // a forecast from real data comes true: the storm may not change its mind once the balloon has read it
-    for(const s of storms)if(s&&s.sure&&s.st==='rot'&&s.t>s.dur-d*1.6){s.sure=0;touch(s);ev('spawn',s)}else if(s&&s.sure&&s.st!=='rot'&&s.st!=='build')s.sure=0;
     if(F.fc&&((F.fc.t-=d)<0))F.fc=null}
 
-  // ----- hail: pick up a stone, lay it by the ruler -----
+  // ----- hail: simulated sensor estimate and size comparison -----
   const SIZES=[[.25,'a pea'],[.75,'a penny'],[.88,'a nickel'],[1,'a quarter'],[1.25,'a half dollar'],[1.5,'a ping pong ball'],[1.75,'a golf ball'],[2,'a lime'],[2.5,'a tennis ball'],[2.75,'a baseball'],[3,'a big apple'],[4,'a softball'],[4.5,'a grapefruit']];
   const like=v=>SIZES.reduce((a,b)=>Math.abs(b[0]-v)<Math.abs(a[0]-v)?b:a);
-  function pickHail(){if((P0.hail||0)<.1&&HU.uIce.value<.25)return no('No hail here. Try the pink and purple on radar');if(Math.abs(P0.sp)>5)return no('Stop first, then pick one up');
+  function pickHail(){if((P0.hail||0)<.1&&HU.uIce.value<.25)return no('No hail detected here. Stay clear of hail cores.');if(Math.abs(P0.sp)>.5)return no('Pull off the road and stop to check the sensor');
     cool('hail',14);let v=0;for(let i=0;i<2;i++)v=Math.max(v,.5+Math.pow(Math.random(),2.6)*(1.6+2.6*DAYS[G.day].hail)*(.55+.45*Math.max(P0.hail||0,HU.uIce.value)));v=Math.min(4.75,Math.round(v*4)/4);
     const f=data(),old=f.hail,best=v>old;if(best)f.hail=v;const h=Math.round((60+v*v*42+(best&&old?150:0))*[1,.7,.45,.25][Math.min(F.n.hail||0,3)]/5)*5;F.n.hail=(F.n.hail||0)+1;hype(h);if(best&&old)sell('Hail record',50,100);save();
-    card(`<h2>${v.toFixed(2).replace(/0$/,'')} inches</h2><canvas id="fCv" width="640" height="300"></canvas><p><b>About the size of ${like(v)[1]}.</b> ${v>=1?'Hail counts as severe from 1 inch, the size of a quarter.':'Severe hail starts at 1 inch, so this one is small.'}</p><p>${best?(old?`Your biggest of the season. The old record was ${old} inches.`:'That is your first one. The record book is open.'):`Your record is ${f.hail} inches.`} In real life, wait until the hail stops before you step out.</p>`,`+${h} hype`);drawHail($('fCv'),v);Snd.win(best?5:3)}
+    card(`<h2>${v.toFixed(2).replace(/0$/,'')} inches</h2><canvas id="fCv" width="640" height="300"></canvas><p><b>Sensor estimate: about the size of ${like(v)[1]}.</b> ${v>=1?'Hail counts as severe from 1 inch, the size of a quarter.':'Severe hail starts at 1 inch, so this one is small.'}</p><p>${best?(old?`Your biggest of the season. The old record was ${old} inches.`:'That is your first one. The record book is open.'):`Your record is ${f.hail} inches.`} In real life, wait until the hail stops before you step out.</p>`,`+${h} hype`);drawHail($('fCv'),v);Snd.win(best?5:3)}
   function drawHail(c,v){const x=c.getContext('2d'),W=c.width,H=c.height,ppi=Math.min(88,212/Math.max(2.4,v)),y0=H-66;x.fillStyle='#262b2c';x.fillRect(0,0,W,H);
     const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#3a4142');g.addColorStop(1,'#1d2122');x.fillStyle=g;x.fillRect(0,0,W,y0);
     // the ruler, true to the drawing
@@ -189,7 +200,12 @@ woodM=pbr({})};
   function live(){const e=$('fLive'),p=F.pods.find(p=>p.live),b=F.bal;let h='',tr=null;
     if(p){h=`<b>Pod: ${Math.round(mph(p.v))} mph</b><span>Pressure down ${Math.round(p.dpn)} mb</span>`;tr=p.tr}
     else if(b){const u=cl(b.t/BAL),alt=Math.round(u*30)*1000,T0=[86,82,78,74][G.day],spd=Math.round(mix(16,95,Math.pow(u,.8)));h=`<b>Balloon: ${alt.toLocaleString('en-US')} ft</b><span>${Math.round(T0-u*30*3.7)}°F, wind ${spd} mph <i style="transform:rotate(${Math.round(mix(-45,95,Math.min(1,u*1.5)))}deg)">↑</i></span>`}
-    else if(F.fc){const f=F.fc,s=storms[f.s.k]===f.s&&f.s.st===f.st&&f.s.cy===f.cy?Math.max(0,Math.ceil(f.end-f.s.t)):0;h=f.t>9?'<b>Why it works</b><span>Warm, damp air low down is the fuel. Wind that turns with height is the spin.</span>':`<b>${f.s.id}: ${s&&f.end?({drop:'tornado',turn:'rotation',lift:'lifts'})[f.k]+' in '+s+' s':'watch it now'}</b><span>From your balloon</span>`}
+    else if(F.fc){
+      const f=F.fc,current=storms[f.s.k]===f.s&&f.s.st===f.st&&f.s.cy===f.cy;
+      h=!current?'<b>Storm changed</b><span>Recheck radar and your exit route.</span>':
+        f.t>9?'<b>Balloon sounding</b><span>Changes in wind with height can help storms organize.</span>':
+        `<b>${f.s.id} · ${f.trend}</b><span>${f.detail}</span>`;
+    }
     else if(F.last){h=`<b>${F.last.h}</b><span>${F.last.b}</span>`;tr=F.last.tr}
     if(h!==liveK){liveK=h;e.innerHTML=h+(tr?'<canvas width="300" height="56"></canvas>':'');e.classList.toggle('on',!!h)}
     if(tr&&e.lastElementChild&&e.lastElementChild.getContext){const x=e.lastElementChild.getContext('2d'),n=tr.length,m=Math.max(30,...tr);x.clearRect(0,0,300,56);x.beginPath();tr.forEach((v,i)=>x.lineTo(4+i/69*292,6+v/m*46));x.strokeStyle='#ffc61a';x.lineWidth=4;x.lineJoin='round';x.stroke()}}

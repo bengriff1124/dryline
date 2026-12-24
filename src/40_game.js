@@ -87,9 +87,9 @@ function steer(dt,c,k,r,st,f){ // returns the new forward speed
   if(!k.tn&&Math.abs(st)>.5&&inLane&&!(k.calm>0)){const rt=route.turn&&route.turn.k===(st>0?'r':'l')&&route.turn.d<90+af*2.4;k.tn=turnAhead(k,Math.sign(st),rt?70+af*2.2:22+af*1.15)}
   // coming in off a field at an angle: pick up the road instead of shooting across it
   if(!k.tn&&!inLane&&f>5&&k.drift<.5&&Math.abs(r.e)<1.05&&Math.abs(r.d)<r.hw+4+af*Math.sin(Math.abs(r.e))*.7){const e=angd(k.yaw,r.a),closing=r.lat*Math.sin(angd(r.a,k.yaw))<0||Math.abs(r.d)<r.hw+1;if(closing&&(Math.abs(st)<.15||e*st>0)){const X=r.ax==='x';k.tn={ax:r.ax,k:r.k,s:X?(Math.sin(r.a)>0?1:-1):(Math.cos(r.a)>0?-1:1),c:{x:k.x,z:k.z},sd:0,go:true,t:0,join:Math.abs(e)}}}
-  if(!k.tn&&route.turn&&route.turn.k==='u'&&Math.abs(st)>.6&&inLane&&!(k.calm>0))k.tn={u:1,sd:Math.sign(st),a0:r.a,t:0};
+  if(!k.tn&&route.turn&&route.turn.k==='u'&&Math.abs(st)>.6&&inLane&&!(k.calm>0))k.tn={u:1,sd:Math.abs(r.lat)>1?-Math.sign(r.lat):Math.sign(st),by:Math.sign(st),a0:r.a,t:0}; // swing toward the wide side of the road
   const T=k.tn;if(T&&T.u){ // the guide wants you to turn around: slow right down and swing it within the road
-    T.t+=dt;k.cap=8.5;if(af<14)k.yaw+=T.sd*ym*1.3*dt;else lane(0,0);const left=Math.abs(angd(k.yaw,T.a0+Math.PI));if(left<.4||T.t>7||!T.auto&&(st*T.sd<-.5||Math.abs(st)<.2&&left>2.2)){k.tn=null;k.cap=1e9;k.calm=.7;k.hold=0}return f}
+    T.t+=dt;k.cap=7.5;if(af<9.5||T.t>4)k.yaw+=T.sd*ym*1.6*dt;else lane(0,0);const left=Math.abs(angd(k.yaw,T.a0+Math.PI));if(left<.4||T.t>7||!T.auto&&(st*T.by<-.5||Math.abs(st)<.2&&left>2.2)){k.tn=null;k.cap=1e9;k.calm=.7;k.hold=0}return f}
   if(T){T.t+=dt;const X=T.ax==='x',vc=Math.sqrt(T.join?G0*r.hw*1.5/(1-Math.cos(Math.max(.2,T.join))):G0*(r.gravel?25:27))*(slide()?1.3:1),dv=[Math.sin(r.a),-Math.cos(r.a)];
     if(!T.go){const a=(T.c.x-k.x)*dv[0]+(T.c.z-k.z)*dv[1],Rc=vc*vc/G0,room=Math.max(4,a-Rc);T.ahead=a;k.cap=Math.sqrt(vc*vc+2*20*Math.max(0,room-4));if(a<Rc*.92+2+Math.max(0,af-vc)*.35)T.go=true;
       // far too fast and already there: carry on straight rather than fly into the field
@@ -110,6 +110,8 @@ function steer(dt,c,k,r,st,f){ // returns the new forward speed
   // coming back to a road: straighten up on it
   const e=angd(k.yaw,r.a);if(Math.abs(r.d)<r.hw+2&&Math.abs(r.e)<.36&&(Math.abs(st)<.12||e*st>0)&&k.drift<.45){k.hold=0;k.calm=.5}
   else if(Math.abs(st)<.12&&Math.abs(r.d)<r.hw+16&&Math.abs(r.e)<.7&&f>4)toward(r.a+cl((r.hw*.48-r.lat)*.024,-.3,.3),2.2,.7);
+  // out in a field with nobody steering: curve back to the nearest road, unless the rig is pointed at a storm close by
+  else if((k.idle=Math.abs(st)<.12&&f>4?(k.idle||0)+dt:0)>1.1&&Math.abs(r.d)<240&&!storms.some(o=>{if(!o)return false;const q=o.tor||o,x=q.x-k.x,z=q.z-k.z;return Math.hypot(x,z)<900&&Math.abs(angd(k.yaw,Math.atan2(x,-z)))<.4}))toward(r.a+cl((r.hw*.48-r.lat)*.014,-.8,.8),1.6,.6);
   return f}
 function stepCar(dt){
   const c=crew(),k=P0;

@@ -54,7 +54,7 @@ const Roads=(()=>{
       popm=()=>{const o=heap[0],e=heap.pop();if(heap.length){heap[0]=e;let n=0;for(;;){let c=2*n+1;if(c>=heap.length)break;if(c+1<heap.length&&heap[c+1][0]<heap[c][0])c++;if(heap[n][0]<=heap[c][0])break;[heap[n],heap[c]]=[heap[c],heap[n]];n=c}}return o};
     const crow=(i,j)=>{const c=cross(i,j);return Math.hypot(c.x-tx,c.z-tz)},put=(i,j,d,g,from)=>{const k=key(i,j,d);if(SEEN[k]===run&&G_[k]<=g)return;SEEN[k]=run;G_[k]=g;FROM[k]=from;push(k,g+crow(i,j)*.78)};
     const f=SPD[r.cls]||1,ca=cross(ai,aj),cb=cross(bi,bj),da=Math.abs((X_?ca.x:ca.z)-t),db=Math.abs((X_?cb.x:cb.z)-t),oa=ORD[id(ai,aj)],ob=ORD[id(bi,bj)],near=10+sp*.3;
-    if(oa>=ob)put(ai,aj,h,da*f,-1);if(ob>=oa)put(bi,bj,(h+2)%4,db*f+(oa<ob?0:380),-2);
+    if(oa>=ob)put(ai,aj,h,da*f,-1);if(ob>=oa)put(bi,bj,(h+2)%4,db*f+(oa<ob?0:620),-2);
     let best=null,bt=1e9;
     while(heap.length){const[f0,k]=popm();if(f0>=bt)break;const g=G_[k],d=k&3,n=k>>2,i=(n/L|0)-RD+i0,j=n%L-RD+j0,s=g+2.2*crow(i,j);if(s<bt&&ORD[id(i,j)]===1e6){bt=s;best=k}
       if(Math.abs(i-i0)>=RD-1||Math.abs(j-j0)>=RD-1)continue;const o=ORD[id(i,j)],tight=FROM[k]===-1&&da<near&&exit(i,j,d);

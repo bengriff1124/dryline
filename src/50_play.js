@@ -62,12 +62,14 @@ function snap(){
   const cp=document.createElement('canvas');cp.width=480;cp.height=300;cp.getContext('2d').drawImage(c,0,0,480,300);
   deliver({title:e.tors.length>1?'Double tornado':e.main.n,n:r.n,pts,tags:r.tags,still:cp,e,line:lineOf(e.tors.length>1&&Media.count.two<3?'twin':r.like>.85?'copy':r.like<.24&&r.n>2&&Media.log.length>2?'fresh':'s'+r.n)})}
 // put a photo or clip on the air: the print, its stars and chips, and Dot's reaction
+// the three best chips; a small one says how many more there were
+const few=l=>{const q=[...l].sort((a,b)=>(b.p||0)-(a.p||0));return q.length<5?l:[...q.slice(0,3),{t:`${q.length-3} more`,p:q.slice(3).reduce((s,t)=>s+(t.p||0),0),c:'dull'}]};
 function deliver(o){
   Mods.run('deliver',o); // may change o.pts, o.tags, o.line, o.n, or add o.extra (HTML shown under the chips)
   hype(o.pts);Snd.win(o.n);
   if(o.n){const s={c:o.still,n:o.n,pts:o.pts,t:o.title};if(o.clip){s.c=document.createElement('canvas');s.c.width=288;s.c.height=180;s.f=o.clip;const old=G.shots.filter(q=>q.f);if(old.length>3){old[0].c.getContext('2d').drawImage(old[0].f[old[0].f.length>>1],0,0);old[0].f=null;old[0].wasClip=1}}G.shots.push(s)}
   K.clip=o.clip||null;$('air').classList.toggle('clip',!!o.clip);if(o.clip)playClip($('ph'),o.clip);
-  $('phS').innerHTML=stars(o.n);$('phH').textContent='+'+o.pts.toLocaleString('en-US')+' hype';$('phT').innerHTML=chipRow(o.tags)||'<li class="sign dull">Nothing in the frame</li>';$('phF').innerHTML=DOT;$('phL').textContent=o.line;$('phX').innerHTML=o.extra||'';
+  $('phS').innerHTML=stars(o.n);$('phH').textContent='+'+o.pts.toLocaleString('en-US')+' hype';$('phT').innerHTML=chipRow(few(o.tags))||'<li class="sign dull">Nothing in the frame</li>';$('phF').innerHTML=DOT;$('phL').textContent=o.line;$('phX').innerHTML=o.extra||'';
   $('air').classList.add('on');G.mode='air';K.air=performance.now();K.airFor=(o.clip?6200:o.tags.length>4?4800:3800)+(o.extraMs||0)}
 const playClip=(c,f)=>c.getContext('2d').drawImage(f[Math.floor(performance.now()/150)%f.length],0,0,c.width,c.height);
 function endAir(now){if(G.mode!=='air'||now!==true&&performance.now()-K.air<450)return;$('air').classList.remove('on');G.mode='cam';closeCam();msg.t=0}
@@ -182,7 +184,7 @@ function drawMap(){
 function begin(day){
   Snd.init();G.runs=((G.runs||0)+1+(Math.random()*9|0))%11;place(day,Math.random()*4|0);setRig();Object.assign(G,{on:true,mode:'drive',t:0,hype:0,streak:0,streakT:0,ask:null,askN:0,shots:[],target:0,userTarget:false,late:0,tows:0});Career.sold={};msg={t:0,q:[]};Media.reset();$('rec').classList.remove('on');
   G.target=layout(DAYS[day].storms);
-  K.yaw=P0.yaw;K.fov=74;K.rain=0;newAsk();$('pop').className='';say(lineOf('start'),'talk',3.2);if(Career.on&&Career.sponsor)msg.q.push({txt:`${Career.sponsor[0]} pays ${money(Career.sponsor[2])} for ${Career.sponsor[1]}.`,cls:'talk',d:4});if(!SAVE.tips4){SAVE.tips4=1;const kb=matchMedia('(hover:hover) and (pointer:fine)').matches,tip=(txt,d=4.6)=>msg.q.push({txt,cls:'talk',d});tip(kb?'Hold the up arrow to go, and use left and right to turn. The rig holds its lane.':'Hold Go to drive, and slide your left thumb to turn. The rig holds its lane.');tip(kb?'Follow the yellow arrows. Press C for a photo, V to roll video.':'Follow the yellow arrows. Tap the camera for a photo, or Video to roll a clip.');tip('Two of the same picture is worth nothing to me. Show me something new.')}
+  K.yaw=P0.yaw;K.fov=74;K.rain=0;newAsk();$('pop').className='';say(lineOf('start'),'talk',3.2);if(Career.on&&Career.sponsor)msg.q.push({txt:`${Career.sponsor[0]} pays ${money(Career.sponsor[2])} for ${Career.sponsor[1]}.`,cls:'talk',d:4});if(!SAVE.tips4){SAVE.tips4=1;const kb=matchMedia('(hover:hover) and (pointer:fine)').matches,tip=(txt,d=4.6)=>msg.q.push({txt,cls:'talk',d});tip(kb?'Hold the up arrow to go, and use left and right to turn. The rig holds its lane.':'Hold Go to drive, and slide your left thumb to turn. The rig holds its lane.');tip(kb?'Follow the yellow arrows. Press C for a photo, V to roll video.':'Follow the yellow arrows. Tap Camera for a photo or Video for a clip.');tip('Two of the same picture is worth nothing to me. Show me something new.')}
   if(!SAVE.tips3){SAVE.tips3=1;msg.q.push({txt:matchMedia('(hover:hover) and (pointer:fine)').matches?'Hold Space to drift or brake. Double-tap it to park.':'Double-tap Go to cruise. Hold Drift to brake, double-tap it to park.',cls:'talk',d:4.6})}P0.vx=Math.sin(P0.yaw)*12;P0.vz=-Math.cos(P0.yaw)*12;show('');$('air').classList.remove('on');$('cam').classList.remove('on');$('hud').classList.add('on');rig.visible=true;P0.road=null;plan();save();Mods.run('begin',day)}
 function finish(){
   Mods.run('finish'); // before scores are saved: last chance to change G.hype

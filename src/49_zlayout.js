@@ -1,0 +1,80 @@
+
+// ===== The calmer screen =====
+// Rules worked out in the mobile review (December 24). They come after every feature's own styles, because they decide
+// how those features share the screen: one message slot, the place chip inside the hype panel, small Gear button.
+Mods.add({init(){Mods.html(`<style>
+/* ---- calmer HUD ---- */
+#side .ol{display:none}
+/* place chip lives inside the hype panel; the whole panel is its button */
+#pk,#pk.on{grid-area:s;position:relative;left:auto;top:auto;align-self:start;justify-self:start;margin:6px 0 0 13px;min-height:0;max-width:none;padding:0;gap:0;background:none;box-shadow:none;z-index:1}
+#pk span{display:none}#pk em{min-width:36px;height:27px;font-size:15px;padding:3px 5px 0}
+#pk::after{content:"";position:absolute;inset:-6px -190px -24px -8px}
+#hud:has(#pk.on) #side{padding-left:51px}
+#hud:has(#pk.on) #goal{margin-left:-40px}
+#pk.open em{box-shadow:inset 0 0 0 2px var(--ink),0 0 0 2px #ffc20e,0 0 10px #ffb300}
+#hud.asking #pk.on{display:grid}
+/* one message slot. Dot's standing wish is a quiet strip; talk, radio and questions use the full plate */
+#dot:not(.talk):not(.warn):not(.radio){min-height:34px;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;font-size:14px;padding:3px 12px 3px 3px;background:linear-gradient(#22282be8,#0f1315ee);color:#f6f3e8;box-shadow:0 0 0 1px #000a,0 4px 9px #0005}
+#dot:not(.talk):not(.warn):not(.radio) .face{width:28px;height:28px;border-radius:6px;box-shadow:none}
+#dot:not(.talk):not(.warn):not(.radio) p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-top:2px}
+#dot:not(.talk):not(.warn):not(.radio)>b{font-size:15px;color:#ffc20e;padding-top:2px}
+#hud:is(.asking,:has(#crewPic.on)) #dot:not(.warn){display:none}
+#crewBox{grid-area:d}
+#hud:is(.asking,:has(#crewPic.on)):has(#dot.warn) #crewBox{display:none}
+#crewAsk{padding:7px 8px 8px;position:relative}#crewAsk.on{gap:7px}
+#crewAsk>i{position:absolute;left:10px;right:10px;bottom:2px;height:3px}
+#crewPic,#crewPic.none{width:100%;transform:none;display:none;padding:5px;order:-1;font-size:15px}
+#crewPic.on{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;animation:dotA .25s}
+#crewPic canvas{width:83px;height:52px;margin:0!important}
+#crewBox:has(#crewPic.on) #caQ{display:none}
+/* gear sits with the gauges, 44 px, no word */
+.left{position:relative}
+#bGear{position:absolute;left:calc(70px*var(--k) + 59px);bottom:calc(92px*var(--k) + 8px*var(--k) + 18px*var(--k));width:44px;height:44px;padding:0;justify-content:center}#bGear span{display:none}
+.gauge{gap:8px}#rig{width:42px}
+#hud:has(#fTray.on) #pkL{display:none}
+#gToast{white-space:normal;text-align:center;width:max-content}
+body:has(#hud:is(.asking,:has(#crewPic.on),:has(#dot.talk),:has(#dot.radio),:has(#dot.warn))) #gToast,body:has(#rec.on) #gToast,body:has(#fTray.on) #gToast{display:none}
+@media (orientation:portrait){#gToast{top:calc(196px + var(--st))}#hud:has(#pk.on) #pop,#pop{top:calc(212px + var(--st))}#hud.asking:has(#pk.on) #pop,#hud:has(#crewPic.on) #pop{top:calc(290px + var(--st))}}
+@media (max-width:359px){#pk,#pk.on{margin:4px 0 0 10px}#pk em{min-width:32px;height:24px;font-size:14px}#hud:has(#pk.on) #side{padding-left:43px}#hud:has(#pk.on) #goal{margin-left:-33px}#hypL{display:none}#crewPic canvas{width:70px;height:44px}#bGear{left:calc(70px*var(--k) + 58px)}#crewPic{font-size:14px}}
+@media (orientation:landscape){
+#pk,#pk.on{margin:1px 0 0 7px}
+.head{grid-template-areas:"r n . s p" "r n . d d"}
+#crewBox{grid-area:d;position:static;width:293px;margin:0;justify-self:end;align-self:start}
+#caQ{grid-template-columns:34px 1fr;font-size:14.5px}#caQ .face{width:34px;height:34px}#caB .alt{min-height:44px;font-size:14px;padding:6px 5px 3px}
+#gToast{top:auto;bottom:calc(12px + var(--sb));left:50%}
+#hud.asking #pop{top:calc(18px + var(--st))}
+#fTray{left:calc(176px*var(--k) + 14px)}}
+@media (orientation:landscape) and (max-width:760px){
+#pop{left:250px;right:250px}
+#hud.asking #nav,#hud.asking #side,#hud.asking #pk.on{visibility:hidden}
+#crewBox{width:233px}
+#hud.asking #crewBox{grid-area:1/2/3/5;width:auto;justify-self:stretch;margin:-5px 0 0 6px}
+#hud.asking:not(:has(#crewPic.on)) #crewAsk{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-items:center}#hud.asking #caQ{grid-template-columns:34px 1fr}#hud.asking #caQ .face{display:block}#caB{grid-template-columns:repeat(var(--n,2),minmax(0,1fr))}
+#fTray{left:calc(176px*var(--k) + 10px);grid-template-columns:repeat(4,60px);gap:5px;padding:6px}.fi{height:56px;font-size:13px}}
+@media (orientation:portrait) and (max-width:399px){.gauge{gap:6px}#rig{width:36px}#bGear{left:calc(70px*var(--k) + 48px)}}
+@media (orientation:portrait) and (max-width:359px){#bGear{left:0;bottom:calc(100% + 8px)}}
+#crewBox:has(#crewPic.on){gap:4px}
+/* ---- hub ---- */
+#hub .acts{position:static;background:none;padding:0;order:3}#hub>.bar2{order:0}#hubTop{order:1}
+#hub>*{order:5}#hub>.bar2{order:0}#hubTop{order:1}#hubSay{order:2}#hub .acts{order:3}#hubMates{order:4}
+@media (orientation:landscape) and (max-height:520px){#hub.on{display:grid;grid-template-columns:minmax(0,300px) minmax(0,460px);justify-content:center;align-content:start;gap:12px 22px}#hub>*{width:auto;grid-column:2}#hub>.bar2,#hubTop{grid-column:1}#hub>.bar2{grid-row:1}#hubTop{grid-row:2}#hub .acts{grid-column:1;grid-row:3/9;grid-template-columns:1fr 1fr;align-self:start;position:static;width:auto}#hubGuide{grid-column:1/3}#hub .acts .go{grid-column:1/3}#hub .acts .go::before,#hub .acts .go::after{display:block}}
+/* ---- other screens ---- */
+@media (orientation:landscape){.art #title .gantry{left:0;right:auto;width:min(42vw,50vh*1.923);background-image:var(--gantry)}}
+#fr:has(#fTrig.on) #hint{top:44px}
+#radar.send #rSeg{display:none}
+
+@media (orientation:landscape) and (max-height:520px){#end.on #reel{grid-row:1/5!important}#end.on #reel figure{flex-basis:min(250px,80%)}#end.on #endSafe{grid-row:5/7}#radar.send .rcol{gap:9px}#radar.send #sTo button{min-height:44px}}
+@media (orientation:portrait) and (max-height:640px){#radar.send{justify-content:flex-start;overflow-y:auto}#sWho{gap:4px;width:100%}#sWho button{flex:1 1 0;width:auto}#sWho .face{width:48px;height:48px}}
+
+@media (orientation:portrait) and (min-width:360px) and (max-width:399px){:root{--k:.86}}
+@media (orientation:landscape) and (max-width:700px){#end.on #reel figure{flex-basis:min(190px,80%)}#end.on #reel{padding-top:0;padding-bottom:8px}#end.on #endSafe{width:calc(100% - 24px)}}
+@media (orientation:portrait) and (max-height:640px){#end .row{order:1}#endSay{order:0}#end h2,#end .tot,#endSay{order:0}#pkEnd,#reel,#end>.alt,#endSafe{order:2}}
+
+/* the crew face keeps its place above the gauges: it is how you send somebody */
+.left #bMate{position:absolute;left:0;bottom:calc(100% + 9px)}
+@media (orientation:portrait) and (max-width:359px){.left #bMate{left:54px}}
+@media (orientation:landscape) and (max-height:520px){#crewCard .who p,#crewCard .perk{display:none}#crew{gap:9px}#crew .alt{min-height:46px}#days .day{min-height:0;padding-top:8px;padding-bottom:6px;font-size:15px;line-height:1.15}}
+@media (orientation:portrait){#hubGuide{grid-column:1/-1}}
+@media (orientation:landscape) and (max-width:760px){#crew h2{font-size:19px}#crew .top{gap:10px}}
+#air:has(.lesson) .say{display:none}
+</style>`)}});

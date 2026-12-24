@@ -82,10 +82,10 @@ function talk(id,ev,s,o,name){const t=lineFor(id,ev,s,name);if(t)radio(id,t,o);r
 function react(ev,s,{id,wait=0,keep=7,pri=1,name}={}){if(!Career.on||pend&&pend.pri>pri)return;const w=id||speaker(ev);if(w)pend={ev,s,id:w,wait,keep,pri,name}}
 function chatter(d){
   quiet+=d;const free=!msg.q.length&&(msg.cur==='ask'||!msg.cur);
-  if(pend){pend.wait-=d;if(pend.wait<=0){pend.keep-=d;if(!msg.q.length&&quiet>(pend.pri>2?3:pend.pri>1?8:14)){const p=pend;pend=null;if(p.pri>2||!p.s||storms.includes(p.s))talk(p.id,p.ev,p.s,p.pri>2?{urgent:1}:{},p.name)}else if(pend.keep<0)pend=null}}
+  if(pend){pend.wait-=d;if(pend.wait<=0){pend.keep-=d;if(!msg.q.length&&quiet>(pend.pri>2?5:pend.pri>1?14:25)){const p=pend;pend=null;if(p.pri>2||!p.s||storms.includes(p.s))talk(p.id,p.ev,p.s,p.pri>2?{urgent:1}:{},p.name)}else if(pend.keep<0)pend=null}}
   for(let i=0;i<calls.length;i++)if((calls[i].t-=d)<0){const f=calls[i].f;calls.splice(i--,1);f()}
   if(scene){sceneT-=d;if(sceneT<0&&free){const l=scene.shift();if(l){radio(l[0],l[1]);sceneT=.3}if(!scene.length)scene=null}return}
-  idle-=d;if(idle<0&&free&&!pend&&!asking&&quiet>14){idle=rnd(30,52);const A=active();
+  idle-=d;if(idle<0&&free&&!pend&&!asking&&quiet>22){idle=rnd(50,80);const A=active();
     const C=CREWCHAT.filter(c=>!said.has(c)&&c.every(l=>l[0]==='dot'||here(l[0])&&!isOut(l[0])));
     if(C.length&&Math.random()<.42){const lo=Math.min(...C.map(c=>heard.get(c)|0)),c=PICK(C.filter(q=>(heard.get(q)|0)===lo));said.add(c);heard.set(c,(heard.get(c)|0)+1);scene=[...c];sceneT=0}
     else{const ev=Math.random()<.24?'dot':'idle',w=speaker(ev);if(w)talk(w,ev)}}}
@@ -208,7 +208,7 @@ function step(d){
     if(two>1&&!was.two){was.two=1;react('two',null,{pri:3})}else if(two<2&&was.two)was.two=0;
     if(p.near<95&&p.near>-50&&!was.close&&p.air<=0){was.close=1;react('close',null,{pri:2})}else if(p.near>500)was.close=0}
   chatter(d);
-  askT-=d;if(askT<0){const okay=G.mode==='drive'&&!asking&&!Media.rec&&!want&&picT<=0&&p.air<=0&&p.near>260&&!pend&&!scene&&msg.q.length<1&&G.len-G.t>22&&quiet>4;if(okay)askT=askSome()?rnd(46,66):9;else askT=2}}
+  askT-=d;if(askT<0){const okay=G.mode==='drive'&&!asking&&!Media.rec&&!want&&picT<=0&&p.air<=0&&p.near>260&&!pend&&!scene&&msg.q.length<1&&G.len-G.t>22&&quiet>4;if(okay)askT=askSome()?rnd(62,90):9;else askT=2}}
 function tick(dt){
   if(msg.cur!==seenMsg){seenMsg=msg.cur;const m=msg.cur,w=m&&m.who;$('dotF').innerHTML=w?faceOf(w):DOT;if(m&&m.html)$('dotT').innerHTML=m.html}
   if(want&&G.mode==='drive'&&!Media.rec&&++want.c>1){const w=want;want=null;postcard(w.m,w.r,still(w.m,w.r))}

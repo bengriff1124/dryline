@@ -42,7 +42,8 @@ const Snd=(()=>{let A,M,N,eng,o1,o2,lp,wind,windF,roar,rain,mg,sir,sirG,hum0=nul
 let msg={t:0,q:[]};
 const lineOf=(k,s)=>{const l=pick(LINES[k]);return typeof l==='function'?l(s):l};
 function say(txt,cls='talk',d=3.6){if(msg.q.length<2)msg.q.push({txt,cls,d})}
-function stepMsg(dt){msg.t-=dt;if(msg.t<=0){const n=msg.q.shift(),e=$('dot');if(n){e.className=n.cls;$('dotT').textContent=n.txt;$('dotB').textContent='';msg.t=n.d;msg.cur=n}else if(msg.cur!=='ask'){msg.cur='ask';e.className='';showAsk()}}}
+function stepMsg(dt){msg.t-=dt;if(msg.t<=0){if(msg.q.length&&msg.q[0].cls!=='warn'&&$('hud').classList.contains('asking'))return; // a question has the slot; the rest wait
+    const n=msg.q.shift(),e=$('dot');if(n){e.className=n.cls;$('dotT').textContent=n.txt;$('dotB').textContent='';msg.t=n.d;msg.cur=n}else if(msg.cur!=='ask'){msg.cur='ask';e.className='';showAsk()}}}
 const showAsk=()=>{$('dotT').textContent=G.ask?G.ask.t:'';$('dotB').textContent=G.ask?'+'+G.ask.b:''};
 function newAsk(){const have=k=>storms.some(s=>s&&s.st===k);let l=ASKS.filter(a=>a!==G.ask);if(!have('rot'))l=l.filter(a=>a.k!=='wall');G.ask=G.askN===0?ASKS[0]:pick(l);G.askN++;msg.cur=null}
 function hype(n){G.hype+=Math.round(n)}

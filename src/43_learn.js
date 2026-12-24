@@ -147,7 +147,7 @@ function onDeliver(o){
   L.sort((a,b)=>(b.pr+(has(b.k)?0:2.5))-(a.pr+(has(a.k)?0:2.5)));L=L.filter((l,i)=>L.findIndex(q=>q.k===l.k)===i||l.pr>9).slice(0,innerWidth<360?3:innerWidth<700?4:5);labels=L;
   const fresh=[];let kept=false;for(const q of new Set([...L.map(l=>l.k),...near.filter(q=>pr[q]>8.5)])){if(note(q,true))fresh.push(q);if(o.still)kept=keepShot(q,o.still,o.pts*(L.some(l=>l.k===q)?1:.7))||kept}
   if(o.still&&kept)setTimeout(keepPics,60);
-  if(k&&n<3){g.said[k]=n+1;save();const E=by(k),t=E.t[n%E.t.length];o.lesson=k;o.extra=(o.extra||'')+`<div class="lesson"><b>${E.n}${fresh.length?`<i>${fresh.length>1?fresh.length+' new pages':'New page'} in your field guide</i>`:''}</b>${t}</div>`;o.extraMs=(o.extraMs||0)+(n?900:2600)}
+  if(k&&n<3&&(n===0||fresh.length)){g.said[k]=n+1;save();const E=by(k),t=E.t[n%E.t.length];o.lesson=k;o.extra=(o.extra||'')+`<div class="lesson"><b>${E.n}${fresh.length?`<i>${fresh.length>1?fresh.length+' new pages':'New page'} in your field guide</i>`:''}</b>${t}</div>`;o.extraMs=(o.extraMs||0)+(n?1800:3400)}
   else if(fresh.length)toasts.push(by(fresh[0]).n)}
 // put the signs on the print once it is on the screen and its size is known
 function placeLabels(){
@@ -173,7 +173,7 @@ function step(d){
 function tick(dt){
   if(G.mode==='air'){if(!built)placeLabels()}
   if(toastT>0&&(toastT-=dt)<=0)$('gToast').classList.remove('on');
-  if(toasts.length&&G.mode==='drive'&&toastT<=0&&K.t-lastToast>12){lastToast=K.t;const n=toasts.shift(),more=toasts.length;toasts.length=0;$('gToast').innerHTML=`Field guide: <b>${n}</b>${more?` and ${more} more`:''}`;$('gToast').classList.add('on');toastT=3.4}
+  if(toasts.length&&G.mode==='drive'&&toastT<=0&&K.t-lastToast>20&&msg.cur==='ask'&&!$('hud').classList.contains('asking')){lastToast=K.t;const n=toasts.shift(),more=toasts.length;toasts.length=0;$('gToast').innerHTML=`Field guide: <b>${n}</b>${more?` and ${more} more`:''}`;$('gToast').classList.add('on');toastT=3.4}
   if(G.mode!=='drive'&&toastT>0){toastT=0;$('gToast').classList.remove('on')}}
 // ----- the field guide -----
 let from='title',tab=0,page=null,isOpen=false;

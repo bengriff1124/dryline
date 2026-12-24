@@ -1,0 +1,19 @@
+"""The five invented people: morph recipes, skin, eyes and light. Nobody real was used as a reference."""
+L0=dict(key=(560,'#ffe6cc'),fill=(250,'#b4cbe2'),rim=(460,'#ffd9a8'),rim2=(220,'#bcd6ff'),amb='#8fa6b8',ambk=.32)
+P={
+ 'dot':dict(gender='female',race=dict(caucasian=1),old=.52,weight={'averageweight':.6,'maxweight':.4},turn=12,
+   morph={'mouth/mouth-scale-horiz-incr':.35,'expression/units/caucasian/mouth-corner-puller':1.0,'expression/units/caucasian/mouth-retraction':.2,'expression/units/caucasian/eye-@-slit':.1,'head/head-round':.4,'cheek/*-cheek-volume-incr':.5,'nose/nose-scale-horiz-incr':.15,'eyes/*-eye-scale-incr':.35,'expression/units/caucasian/eyebrows-@-up':.35},
+   skin=dict(base='#e7b496',deep='#c98468',red='#d4664f',lip='#b8344a',lipk=.85,orbk=.35),iris=('#5f8aa0','#27465a'),light=L0),
+ 'gus':dict(gender='male',race=dict(asian=1),old=.42,turn=-16,
+   morph={'head/head-square':.35,'chin/chin-width-incr':.3,'expression/units/asian/mouth-corner-puller':1.0,'eyes/*-eye-scale-incr':.45,'nose/nose-width2-incr':.3,'cheek/*-cheek-bones-incr':.5},
+   skin=dict(base='#d2a077',deep='#a86f48',red='#bb6448',lip='#a5604f',lipk=.6,stubble='#5a544f'),iris=('#4a2c18','#1a0e08'),light=L0),
+ 'mika':dict(gender='female',race=dict(asian=.45,caucasian=.4,african=.15),old=.03,turn=16,
+   morph={'expression/units/asian/mouth-corner-puller':.75,'expression/units/asian/eyebrows-right-up':.5,'eyes/*-eye-scale-incr':.45,'mouth/mouth-upperlip-volume-incr':.35,'mouth/mouth-lowerlip-volume-incr':.3,'head/head-oval':.4,'chin/chin-triangle':.2},
+   skin=dict(base='#c68f66',deep='#9c6240',red='#b5563f',lip='#a63f3c'),iris=('#5a3318','#1f1008'),light=L0),
+ 'lon':dict(gender='male',race=dict(caucasian=1),old=.25,weight={'averageweight':.2,'maxweight':.8},muscle='maxmuscle',turn=14,
+   morph={'head/head-fat-incr':.5,'head/head-round':.3,'expression/units/caucasian/mouth-corner-puller':1.0,'expression/units/caucasian/mouth-retraction':.3,'nose/nose-volume-incr':.4,'nose/nose-scale-horiz-incr':.3,'neck/neck-scale-horiz-incr':.6,'eyes/*-eye-scale-incr':.45},
+   skin=dict(base='#e6b194',deep='#c67f62',red='#cf5e48',lip='#b0584c',lipk=.6,redk=.7,freck=.3),iris=('#6e8a5a','#2f3f26'),light=L0),
+ 'priya':dict(gender='female',race=dict(caucasian=.7,african=.2,asian=.1),old=.08,turn=-14,
+   morph={'expression/units/caucasian/mouth-corner-puller':.7,'eyes/*-eye-scale-incr':.5,'mouth/mouth-lowerlip-volume-incr':.35,'mouth/mouth-upperlip-volume-incr':.3,'nose/nose-hump-incr':.15,'head/head-oval':.5,'eyebrows/eyebrows-trans-down':.2},
+   skin=dict(base='#a4693f',deep='#784526',red='#984330',lip='#8c3438',sss=.25),iris=('#3e2212','#160b06'),light=L0),
+}

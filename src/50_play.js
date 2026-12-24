@@ -1,10 +1,16 @@
 
+// ===== Interface art: the photographed parts become CSS variables; .art switches them on =====
+{const e=document.documentElement,A=window.UI_ART;if(A){for(const k in A)e.style.setProperty('--'+k,`url(${A[k]})`);if(A.gantry)e.classList.add('art')}}
+
 // ===== Cameras =====
 const K={yaw:Math.PI/2,x:0,y:3,z:0,fov:74,ox:0,oy:0,zoom:.3,fr:{x:0,y:0,w:1,h:1,cx:0,cy:0},t:0,sub:null};
 const portrait=()=>H>W;
 function resize(){W=innerWidth;H=innerHeight;if(!R)return;DPR=Math.min(devicePixelRatio||1,K.dpr||1.75);R.setPixelRatio(DPR);R.setSize(W,H,false);cam.aspect=W/H;Post.size();
-  const f=K.fr,b=$('cbar').style;if(portrait()){f.w=Math.min(W-20,(H*.48)*1.6);f.h=f.w/1.6;f.x=(W-f.w)/2;f.y=Math.max(150,H*.34-f.h/2);b.left='50%';b.right='';b.transform='translateX(-50%)';b.top=(f.y+f.h+26)+'px';b.bottom='';b.width=''}
-  else{f.h=Math.min(H-28,(W-290)/1.6);f.w=f.h*1.6;f.x=Math.max(16,(W-270-f.w)/2);f.y=(H-f.h)/2;b.left='';b.right='16px';b.transform='';b.top='';b.bottom='20px';b.width='230px'}
+  // viewfinder and camera body: the body sits below the picture on a tall screen and to its right on a wide one
+  const f=K.fr,b=$('cbar').style,L=$('lcd').style;
+  if(portrait()){const ph=H<=620?250:H<740?306:330,top=H-ph;f.w=Math.min(W-20,(top-64)*1.6);f.h=f.w/1.6;f.x=(W-f.w)/2;f.y=Math.max(14,(top-34-f.h)*.56);b.left='0';b.right='0';b.top=top+'px';b.bottom='0';b.width='auto'}
+  else{const pw=Math.min(262,W*.34);f.h=Math.min(H-54,(W-pw-34)/1.6);f.w=f.h*1.6;f.x=Math.max(14,(W-pw-f.w)/2);f.y=Math.max(10,(H-30-f.h)/2);b.left='auto';b.right='0';b.top='0';b.bottom='0';b.width=pw+'px'}
+  L.left=f.x+'px';L.width=f.w+'px';L.top=f.y+f.h+3+'px';K.ring=-1;
   f.cx=f.x+f.w/2;f.cy=f.y+f.h/2;Object.assign($('fr').style,{left:f.x+'px',top:f.y+'px',width:f.w+'px',height:f.h+'px'});if(G.mode==='pause'&&rig)render()}
 const zoomFov=z=>{const a=portrait()?108:84,b=portrait()?13:6;return a*Math.pow(b/a,z)}, fovZoom=f=>{const a=portrait()?108:84,b=portrait()?13:6;return cl(Math.log(f/a)/Math.log(b/a))};
 function subject(){ // what the lens should swing to
@@ -12,7 +18,7 @@ function subject(){ // what the lens should swing to
 function subjPoint(s,o){const t=s.tor;if(t&&t.d>.35)return o.set(mix(t.x,s.x,.5),hgt(t.x,t.z)+CLOUD*.5,mix(t.z,s.z,.5));const D=Math.hypot(s.x-P0.x,s.z-P0.z);return s.st==='rot'&&D<1300?o.set(s.x,300,s.z):o.set(s.x+120*s.g,620,s.z-90*s.g)}
 function subjFill(s){const t=s.tor,D=Math.hypot(s.x-P0.x,s.z-P0.z);return t&&t.d>.35?[CLOUD,D]:s.st==='rot'&&D<1300?[640,D]:[1300,D]}
 function openCam(){if(G.mode!=='drive'||P0.air>0)return;G.mode='cam';K.camAt=performance.now();K.ox=K.oy=0;K.sub=subject();inp.boost=inp.drift=inp.l=inp.r=0;inp.ana=0;padDot(0);
-  if(K.sub){const[h,D]=subjFill(K.sub),a=2*Math.atan(h/2/D),want=a/.6;K.zoom=fovZoom(cl(2*Math.atan(Math.tan(Math.min(want,2.4)/2)/(K.fr.h/H))*57.3,8,108))}else K.zoom=.2;$('zoom').value=K.zoom*100;
+  if(K.sub){const[h,D]=subjFill(K.sub),a=2*Math.atan(h/2/D),want=a/.6;K.zoom=fovZoom(cl(2*Math.atan(Math.tan(Math.min(want,2.4)/2)/(K.fr.h/H))*57.3,8,108))}else K.zoom=.2;$('zoom').value=K.zoom*100;K.zoom=cl(K.zoom);
   $('cam').classList.add('on');$('hud').classList.remove('on');rig.visible=false;Snd.tick2()}
 function closeCam(){G.mode='drive';$('cam').classList.remove('on');$('hud').classList.add('on');rig.visible=true}
 function setCam(dt){
@@ -62,7 +68,7 @@ function snap(){
     if(ok){pts+=G.ask.b;tags.push('Dot’s request +'+G.ask.b);newAsk()}
     line=again?lineOf('again'):lineOf('s'+n);Snd.win(n);P0.b=Math.min(1,P0.b+.35)}
   pts=Math.round(pts/5)*5;hype(pts);if(n){const cp=document.createElement('canvas');cp.width=480;cp.height=300;cp.getContext('2d').drawImage(c,0,0,480,300);G.shots.push({c:cp,n,pts,t:e.n})}
-  $('phS').innerHTML=stars(n);$('phH').textContent='+'+pts+' hype';$('phT').innerHTML=tags.map(t=>`<li>${t}</li>`).join('');$('phF').innerHTML=DOT;$('phL').textContent=line;
+  $('phS').innerHTML=stars(n);$('phH').textContent='+'+pts.toLocaleString('en-US')+' hype';$('phT').innerHTML=tags.map(t=>`<li class="sign">${t}</li>`).join('');$('phF').innerHTML=DOT;$('phL').textContent=line;
   $('air').classList.add('on');G.mode='air';K.air=performance.now()}
 function endAir(now){if(G.mode!=='air'||now!==true&&performance.now()-K.air<450)return;$('air').classList.remove('on');G.mode='cam';closeCam();msg.t=0}
 
@@ -71,15 +77,39 @@ function render(){const e=cam.position;U.uEye.value.copy(e);sky.position.copy(e)
   drawStorms();if(G.on)drawRoute();else chev.count=0;poseRig();Post.render()}
 let hudT=0,rT=0,qT=0,pT=0;
 const NAV={s:'M24 44V10M11 22 24 8l13 14',l:'M36 44V25q0-9-9-9H11M21 4 9 16l12 12',r:'M12 44V25q0-9 9-9h16M27 4l12 12-12 12',u:'M37 44V19q0-11-12-11T13 19v17M2 26l11 12 11-12'};
+const H0={}; // what the HUD shows now, so that the page is touched only when something changes
+const hset=(k,v,f)=>{if(H0[k]!==v){H0[k]=v;f(v)}};
 function hud(dt){
-  $('spdN').textContent=Math.round(Math.abs(P0.sp)*2.237);$('bBoost').style.setProperty('--b',P0.b.toFixed(3));$('vig').style.opacity=P0.boosting&&!calm?.7:0;
-  hudT-=dt;if(hudT<0){hudT=.12;$('hyp').textContent=G.hype.toLocaleString('en-US');$('hypL').textContent=G.streak>1&&G.streakT>0?'hype, streak '+G.streak:'hype';const g=DAYS[G.day].goal;$('goal').firstElementChild.style.width=cl(G.hype/g[2])*100+'%';
-    const l=Math.max(0,G.len-G.t);$('clk').textContent=(l/60|0)+':'+String(l%60|0).padStart(2,'0')+' of light';const u=$('rig').querySelector('u');u.style.width=cl(P0.hp)*100+'%';u.style.background=P0.hp<.35?'#ff5a45':P0.hp<.65?'#ffcf1a':'#7fd05a';
-    const s=storms[G.target],tn=route.turn;if(s){const o=s.tor||s,D=Math.hypot(o.x-P0.x,o.z-P0.z);if(tn){$('navA').setAttribute('d',NAV[tn.k]);$('navA').parentNode.style.transform='';$('navD').textContent=tn.k==='u'?'Turn back':mi(tn.d);$('navT').textContent=s.id+', '+mi(D)}
-      else{$('navA').setAttribute('d',NAV.s);$('navA').parentNode.style.transform=`rotate(${angd(P0.yaw,Math.atan2(o.x-P0.x,-(o.z-P0.z)))*57.3}deg)`;$('navD').textContent=mi(D);$('navT').textContent=s.id+(s.st==='tor'?' tornado':s.st==='rot'?' rotating':' storm')}}
-    let hot=false;for(const q of storms){if(!q)continue;const t=q.tor,D=Math.hypot((t||q).x-P0.x,(t||q).z-P0.z);if(t&&t.d>.5&&D<1000||q.st==='rot'&&D<620)hot=true}$('bCam').classList.toggle('hot',hot)}
+  hset('mph',Math.round(Math.abs(P0.sp)*2.237),v=>$('spdN').textContent=v);
+  const B=$('bBoost');hset('b',Math.round(P0.b*48)/48,v=>B.style.setProperty('--b',v));hset('bs',P0.boosting?'burn':P0.b>.985?'full':P0.b<.1?'dry':'',v=>{for(const c of['burn','full','dry'])B.classList.toggle(c,c===v)});
+  hset('vig',P0.boosting&&!calm?.7:0,v=>$('vig').style.opacity=v);
+  hudT-=dt;if(hudT<0){hudT=.12;
+    hset('hyp',G.hype.toLocaleString('en-US'),v=>$('hyp').textContent=v);hset('hypL',G.streak>1&&G.streakT>0?'hype, streak '+G.streak:'hype',v=>$('hypL').textContent=v);
+    const g=DAYS[G.day].goal,bar=$('goal');hset('day',G.day,()=>[1,2].forEach(i=>bar.children[i].style.left=g[i-1]/g[2]*100+'%'));hset('goal',Math.round(cl(G.hype/g[2])*200)/2,v=>bar.children[0].style.width=`calc(${v}% - 2px)`);
+    const l=Math.max(0,G.len-G.t);hset('clk',(l/60|0)+':'+String(l%60|0).padStart(2,'0'),v=>$('clk').textContent=v);hset('late',l<60,v=>$('clkW').classList.toggle('late',v));
+    const hp=cl(P0.hp);hset('hp',Math.round(hp*24)/24,v=>$('rig').querySelector('u').style.height=v*100+'%');hset('hpc',hp<.35?'low':hp<.65?'mid':'',v=>$('rig').className='panel '+v);
+    const s=storms[G.target],tn=route.turn;if(s){const o=s.tor||s,D=Math.hypot(o.x-P0.x,o.z-P0.z),A=$('navA');if(tn){hset('na',tn.k,v=>A.setAttribute('d',NAV[v]));hset('nr',0,()=>A.parentNode.style.transform='');hset('nd',tn.k==='u'?'Turn back':mi(tn.d),v=>$('navD').textContent=v);hset('nt',s.id+', '+mi(D),v=>$('navT').textContent=v)}
+      else{hset('na','s',v=>A.setAttribute('d',NAV[v]));hset('nr',Math.round(angd(P0.yaw,Math.atan2(o.x-P0.x,-(o.z-P0.z)))*57.3),v=>A.parentNode.style.transform=`rotate(${v}deg)`);hset('nd',mi(D),v=>$('navD').textContent=v);hset('nt',s.id+(s.st==='tor'?' tornado':s.st==='rot'?' rotating':' storm'),v=>$('navT').textContent=v)}}
+    let hot=false;for(const q of storms){if(!q)continue;const t=q.tor,D=Math.hypot((t||q).x-P0.x,(t||q).z-P0.z);if(t&&t.d>.5&&D<1000||q.st==='rot'&&D<620)hot=true}hset('hot',hot,v=>$('bCam').classList.toggle('hot',v))}
   rT-=dt;if(rT<0){rT=.1;drawRadar($('mini'),crew().id==='kingfisher'?2700:2000,false)}
 }
+
+// ===== Camera readouts, focus bracket and the zoom ring =====
+const lensMM=fov=>12/(Math.tan(fov/114.6)*K.fr.h/H), mmZoom=f=>{const a=portrait()?108:84,b=portrait()?13:6;return Math.log(2*Math.atan(12/f*H/K.fr.h)*57.3/a)/Math.log(b/a)};
+function camReadout(e){
+  const mm=lensMM(cam.fov),nt=DAYS[G.day].night,want=Math.max(mm*1.2,nt>.6?40:250);$('lF').textContent=Math.round(mm)+' mm';$('lS').textContent='1/'+[30,60,125,250,500,1000,2000].find(v=>v>=want||v===2000);
+  const ev=cl(-.55*nt-(K.rain||0)*.7+U.uFl.value.w*1.4+Math.sin(K.t*.9)*.12,-2,2);$('ev').firstElementChild.style.transform=`translateX(${ev*15.1}px)`;
+  const c=$('foc');let q=null;if(K.sub&&storms[K.sub.k]===K.sub&&e.k!=='none'){subjPoint(K.sub,_v);q=project(_v.x,_v.y,_v.z)}
+  c.className=!q||Math.abs(q[0])>.86||Math.abs(q[1])>.8?'no':e.q>=.8&&e.fill>=.5&&e.fill<=1.3?'ok':'';if(q){c.style.left=(cl(q[0],-1,1)*.5+.5)*100+'%';c.style.top=(cl(q[1],-1,1)*.5+.5)*100+'%'}}
+// The zoom ring, seen from above: numbers are engraved on the barrel, and the ribbed grip turns under your finger.
+function drawRing(){if(K.ring===K.zoom)return;K.ring=K.zoom;const c=$('ring'),w=c.clientWidth,h=c.clientHeight,d=Math.min(devicePixelRatio||1,2);if(!w)return;if(c.width!==Math.round(w*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
+  const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);const at=z=>12+z*(w-24),R=w/2*1.05,X=at(K.zoom),t0=Math.asin(cl((X-w/2)/R,-1,1)),y0=29,y1=h-7;
+  const band=(a,b,c0,c1)=>{const g=x.createLinearGradient(0,0,w,0);[[0,.10],[.10,.42],[.27,1],[.42,.74],[.70,.36],[.90,.16],[1,.05]].forEach(([p,k])=>g.addColorStop(p,`rgb(${c0.map((v,i)=>Math.round(v+(c1[i]-v)*k)).join()})`));x.fillStyle=g;x.fillRect(0,a,w,b-a)};
+  band(0,y0,[9,11,12],[62,68,71]);band(y0,y1,[4,5,6],[40,44,46]);band(y1,h,[10,12,13],[78,85,88]);
+  for(let i=-44;i<=44;i++){const t=t0+i*.072;if(Math.abs(t)>1.5)continue;const cs=Math.cos(t),px=w/2+R*Math.sin(t),q=R*.072*cs*.60,l=Math.pow(cl(Math.cos(t+.62)),1.5);x.fillStyle=`rgb(${[52,57,60].map(v=>Math.round(12+v*l)).join()})`;x.fillRect(px-q/2,y0+3,q,y1-y0-6);x.fillStyle=`rgba(255,255,255,${(.38*l).toFixed(2)})`;x.fillRect(px-q/2,y0+3,Math.max(.6,q*.2),y1-y0-6)}
+  const v=x.createLinearGradient(0,y0,0,y1);v.addColorStop(0,'#000b');v.addColorStop(.16,'#fff1');v.addColorStop(.5,'#fff0');v.addColorStop(.86,'#0003');v.addColorStop(1,'#000c');x.fillStyle=v;x.fillRect(0,y0,w,y1-y0);
+  x.textAlign='center';x.textBaseline='middle';const mm=lensMM(zoomFov(K.zoom));let last=-99;for(const f of[15,20,28,35,50,70,100,135,200,300]){const z=mmZoom(f);if(z<-.005||z>1.005)continue;const a=at(z);if(a-last<33||a<14||a>w-14)continue;last=a;const near=Math.abs(Math.log(mm/f))<.12;x.font='700 14px B612,Overpass,Arial,sans-serif';x.fillStyle=near?'#ffc94a':'#eef2f0';x.globalAlpha=near?1:.55+.45*cl(Math.cos(Math.asin(cl((a-w/2)/R,-1,1)))*1.2);x.fillText(f,a,11.5);x.fillRect(a-.75,20,1.5,6);x.globalAlpha=1}
+  x.fillStyle='#000a';x.fillRect(X-3.5,y0,7,y1-y0);x.fillStyle='#ff9d1e';x.fillRect(X-2,y0-3,4,y1-y0+1);x.fillStyle='#ffd79a';x.fillRect(X-2,y0-3,1.2,y1-y0+1)}
 function step(dt){ // dt is real time
   K.t+=dt;const slow={cam:.13,air:.03,radar:.05,pause:0,end:.15}[G.mode]??1;const d=dt*slow;U.uT.value+=G.on?d:dt;
   for(const b of bolts)if(b.t>0){b.t-=d+(G.on?0:0);if(!G.on)b.t-=dt;b.m.material.opacity=cl(b.t/b.life*1.6)*(calm?1:.65+.35*Math.sin(b.t*70));if(b.t<=0)b.m.visible=false}
@@ -95,7 +125,7 @@ function step(dt){ // dt is real time
   let core=0;if(G.on)core=P0.core||0;K.rain=mix(K.rain||0,cl(core*1.15),1-Math.exp(-dt*3));
   setCam(dt);
   if(G.mode==='drive')hud(dt);
-  if(G.mode==='cam'){qT-=dt;if(qT<0){qT=.09;const e=evalShot(),n=starN(e.pts);$('q').style.width=(e.k==='none'?4:cl(e.pts/900)*100)+'%';$('qT').textContent=e.k==='none'?'No storm':['Weak','Weak','Okay','Good','Great','Wow'][n];$('subj').textContent=e.n+(e.D?', '+mi(e.D):'');$('hint').textContent=e.k==='none'?'Drag to find the storm':e.fill<.5?'Zoom in a little':e.fill>1.3?'Zoom out a little':e.q<.8?'Center it':'Hold it there'}}
+  if(G.mode==='cam'){drawRing();qT-=dt;if(qT<0){qT=.09;const e=evalShot(),n=starN(e.pts);$('q').style.setProperty('--q',e.k==='none'?.04:cl(e.pts/900).toFixed(3));camReadout(e);$('qT').textContent=e.k==='none'?'No storm':['Weak','Weak','Okay','Good','Great','Wow'][n];$('subj').textContent=e.n+(e.D?', '+mi(e.D):'');$('hint').textContent=e.k==='none'?'Drag to find the storm':e.fill<.5?'Zoom in a little':e.fill>1.3?'Zoom out a little':e.q<.8?'Center it':'Hold it there'}}
   if(G.mode==='air'&&performance.now()-K.air>3600)endAir()
   if(G.mode==='radar'){rT-=dt;if(rT<0){rT=.12;drawRadar($('big'),crew().id==='kingfisher'?4600:3500,true);cells()}}
   let roar=0,sir=0;if(G.on)for(const s of storms){const t=s&&s.tor;if(!t||t.str<.1)continue;const D=Math.hypot(t.x-P0.x,t.z-P0.z);roar=Math.max(roar,Math.pow(cl(1-D/1100),2)*t.str);sir=Math.max(sir,cl(1-D/1900)*t.str)}
@@ -103,15 +133,39 @@ function step(dt){ // dt is real time
 }
 
 // ===== Screens =====
-const show=id=>{for(const s of document.querySelectorAll('.scr'))s.classList.toggle('on',s.id===id)};
+const show=id=>{for(const s of document.querySelectorAll('.scr'))s.classList.toggle('on',s.id===id);$('hud').classList.toggle('away',!!id)};
 function poster(q){ // the scene behind the menus; q puts the storm behind the parked rig
   const d=Math.min(DAYS.length-1,0);place(d);P0.sp=0;const s=newStorm(0,P0.x+760,P0.z-150,'tor',30);s.dur=1e9;touch(s,1,1e9);Object.assign(s.tor,{d:1,str:1,x:P0.x+715,z:P0.z-150,down:true});if(q){s.x=P0.x+430;s.z=P0.z-600;s.tor.x=s.x-30;s.tor.z=s.z+20}s.t=40;s.g=1;setRig()}
 function title(){G.on=false;G.mode='title';show('title');$('hud').classList.remove('on');$('cam').classList.remove('on');$('rank').textContent=SAVE.hype?`${rankOf(SAVE.hype)}, ${SAVE.hype.toLocaleString('en-US')} career hype`:'Pick a chaser, race to the storm, get the shot';$('bStart').textContent='Start chasing'}
-function crewCard(){const c=crew();$('crewCard').innerHTML=`<div class="who">${c.pic}<div><h3>${c.name}</h3><p>Drives the ${c.rig}. “${c.hi}”</p></div></div><div class="stats">${['Speed','Handling','Armor','Camera'].map((n,i)=>`<span>${n}</span><i><u style="width:${c.st[i]*100}%"></u></i>`).join('')}</div><p style="margin-top:10px;font-weight:700">${c.perk}</p>`}
+function crewCard(){const c=crew(),v=['Speed','Handling','Armor','Camera'],e=$('crewCard');
+  // keep the rating rows in place so that the reflectors light up or go out when the chaser changes
+  if(!e.firstElementChild)e.innerHTML=`<div class="who"></div><div class="stats">${v.map(n=>`<span>${n}</span><i><u style="--v:0"></u></i>`).join('')}</div><p class="perk"></p>`;
+  e.children[0].innerHTML=`${c.pic}<div><h3>${c.name}</h3><p>Drives the ${c.rig}. “${c.hi}”</p></div>`;e.children[2].textContent=c.perk;e.querySelectorAll('u').forEach((u,i)=>u.style.setProperty('--v',Math.round(c.st[i]*10)/10))}
 function goCrew(){Snd.init();poster(1);G.on=false;G.mode='crew';show('crew');$('hud').classList.remove('on');crewCard()}
 function turn(n){G.crew=(G.crew+n+CREW.length)%CREW.length;setRig();crewCard();Snd.tick2();save()}
 const open_=i=>i===0||(SAVE.best[i-1]&&SAVE.best[i-1].s>0);
-function goDays(){G.mode='days';show('days');$('dayList').innerHTML=DAYS.map((d,i)=>{const o=open_(i),b=SAVE.best[i];return`<button class="sign day" data-d="${i}" ${o?'':'disabled'}><em style="background:${o?d.col:'#9aa39f'}">${d.n}/5</em><span><strong>${d.name}</strong>${o?d.risk+(b?', best '+b.h.toLocaleString('en-US'):''):'Earn a star on the day before'}</span><span class="stars">${stars(b?b.s:0,3)}</span></button>`}).join('')}
+function goDays(){G.mode='days';show('days');$('dayList').innerHTML=DAYS.map((d,i)=>{const o=open_(i),b=SAVE.best[i];return`<button class="sign day" data-d="${i}" ${o?'':'disabled'}><em style="--k:${o?d.col:'#a9b0ac'}">${d.n}/5</em><span><strong>${d.name}</strong><span>${o?d.risk+(b?', best '+b.h.toLocaleString('en-US'):''):'Earn a star on the day before'}</span></span><span class="stars">${stars(b?b.s:0,3)}</span></button>`}).join('');drawMap()}
+// The outlook map: the central plains drawn from rough state lines and rivers, one nested risk area per chase day,
+// and a scalloped dryline running down the west. Locked days show only their outline.
+function drawMap(){
+  const c=$('map'),w=c.clientWidth,h=c.clientHeight,d=Math.min(devicePixelRatio||1,2);if(!w)return;c.width=w*d;c.height=h*d;const x=c.getContext('2d');x.scale(d,d);x.lineJoin='round';
+  const kx=.79,sp=Math.min(w/8.6/kx,h/10.7),cx=-99.0,cy=38.45,X=l=>w/2+(l-cx)*kx*sp,Y=t=>h/2-(t-cy)*sp,path=(p,close)=>{x.beginPath();for(const[a,b]of p)x.lineTo(X(a),Y(b));if(close)x.closePath()};
+  // land: pale relief, a little darker and greener to the east
+  let g=x.createLinearGradient(0,0,w,h*.3);g.addColorStop(0,'#cdbf9f');g.addColorStop(.45,'#d6cdb0');g.addColorStop(1,'#bcc3a2');x.fillStyle=g;x.fillRect(0,0,w,h);
+  const R=(i,j)=>HS(i,j,9);for(let i=0;i<420;i++){const a=R(i,1)*w,b=R(i,2)*h,r=6+R(i,3)*30,west=1-a/w;x.save();x.translate(a,b);x.rotate(-.5+R(i,4)*.5);x.scale(1,.34);g=x.createLinearGradient(-r*.5,-r,r*.5,r);g.addColorStop(0,`rgba(255,250,230,${.10+.14*west})`);g.addColorStop(.5,'#fff0');g.addColorStop(1,`rgba(84,66,38,${.08+.13*west})`);x.fillStyle=g;x.beginPath();x.arc(0,0,r,0,7);x.fill();x.restore()}
+  const MO=[[-98.5,43],[-97.9,42.8],[-97,42.75],[-96.5,42.5],[-96.3,42.2],[-96.1,41.6],[-95.9,41.1],[-95.85,40.7],[-95.3,40],[-94.9,39.75],[-95.1,39.5],[-94.6,39.1]],RED=[[-94.48,33.64],[-95.2,33.9],[-96,33.75],[-96.6,33.85],[-97.2,33.8],[-97.9,34],[-98.6,34.15],[-99.2,34.25],[-99.7,34.45],[-100,34.56]];
+  // counties, then rivers, then states
+  x.beginPath();for(let a=-110;a<-86;a+=.52){x.moveTo(X(a),0);x.lineTo(X(a),h)}for(let b=30;b<47;b+=.42){x.moveTo(0,Y(b));x.lineTo(w,Y(b))}x.lineWidth=.6;x.strokeStyle='#6a5d4333';x.stroke();
+  x.strokeStyle='#5f8ea6';x.lineWidth=1.1;for(const p of[[[-109,42.4],[-106,42.6],[-104,41.9],[-102.5,41.3],[-101,41.1],[-100,40.9],[-98.7,40.7],[-97.4,41.35],[-96,41.05]],[[-106,38.5],[-104,38.1],[-102,38.05],[-100,37.75],[-99,38.3],[-98,37.9],[-97.3,37.6],[-97,37],[-96.2,36.1],[-95.3,35.7],[-94.4,35.4],[-92.3,34.7],[-91,33.8]],[[-105,35.9],[-103.5,35.4],[-101.5,35.6],[-100,35.9],[-98.5,35.6],[-96.5,34.9],[-95.4,35.4]],[[-94.6,39.1],[-92.5,38.7],[-90.5,38.7]],[[-100.5,46],[-100.3,44.4],[-98.5,43]]]){path(p);x.stroke()}
+  x.strokeStyle='#5b4f3a';x.lineWidth=1.5;for(const p of[MO,RED,[[-112,41],[-102.05,41]],[[-102.05,41],[-102.05,37]],[[-112,37],[-94.62,37]],[[-102.05,40],[-95.3,40]],[[-104.05,47],[-104.05,41]],[[-104.05,43],[-98.5,43]],[[-103,37],[-103,36.5],[-100,36.5],[-100,34.56]],[[-103.03,36.5],[-103.05,32],[-112,32]],[[-94.62,39.1],[-94.62,36.5],[-94.43,35.4],[-94.48,33.64],[-94.04,33.5],[-94.04,30]],[[-94.62,36.5],[-88,36.5]],[[-96.5,42.5],[-96.45,47]],[[-95.77,40.58],[-88,40.6]],[[-96.45,43.5],[-88,43.5]],[[-94.04,33.02],[-88,33.02]]]){path(p);x.stroke()}
+  // the dryline
+  x.beginPath();const DL=t=>-102.15+.55*Math.sin((t-34)*.62)+(t-38)*.05;for(let b=33;b<=44;b+=.1)x.lineTo(X(DL(b)),Y(b));x.lineWidth=2.2;x.strokeStyle='#8a4a1c';x.stroke();for(let b=33.3;b<44;b+=.72){x.beginPath();x.arc(X(DL(b)),Y(b),sp*.145,-Math.PI/2,Math.PI/2);x.fillStyle='#d8cba9';x.fill();x.lineWidth=1.8;x.stroke()}
+  // risk areas
+  const at=[[-98.3,38.75],[-100.75,34.95],[-99.8,42.0],[-96.75,35.05]],LV=['#8fcf8a','#4c9a52'],E=(o,k,seed)=>{x.beginPath();for(let i=0;i<=60;i++){const a=i/60*6.2832,r=k*(1+.13*Math.sin(a*2+seed*2.1)+.08*Math.sin(a*3+seed*4.7)+.03*Math.sin(a*5+seed));x.lineTo(X(o[0])+Math.cos(a)*r*1.3*sp,Y(o[1])-Math.sin(a+.25)*r*sp)}x.closePath()};
+  DAYS.forEach((D,i)=>{const o=at[i],on=open_(i),cols=[...LV,...DAYS.slice(0,i+1).map(q=>q.col)];cols.forEach((q,n)=>{E(o,(on?1.7:1.42)*(1-n/(cols.length+.55)),i+n*.12);if(on){x.globalAlpha=n?.86:.62;x.fillStyle=q;x.fill();x.globalAlpha=1;x.lineWidth=1.3;x.strokeStyle='#2a2118b0';x.stroke()}else if(n===0){x.fillStyle='#ffffff40';x.fill();x.setLineDash([5,4]);x.lineWidth=1.8;x.strokeStyle='#3a3226';x.stroke();x.setLineDash([])}})});
+  // numbered plates that match the signs below
+  x.textAlign='center';x.textBaseline='middle';x.font='900 15px Overpass,Arial,sans-serif';DAYS.forEach((D,i)=>{const o=at[i],on=open_(i),a=X(o[0]),b=Y(o[1]);x.beginPath();x.roundRect?x.roundRect(a-18,b-12,36,24,5):x.rect(a-18,b-12,36,24);x.fillStyle=on?D.col:'#cfd2cc';x.fill();x.lineWidth=2;x.strokeStyle='#14191b';x.stroke();x.fillStyle='#14191b';x.fillText(D.n+'/5',a,b+1.5)});
+  g=x.createRadialGradient(w/2,h/2,h*.4,w/2,h/2,w*.75);g.addColorStop(0,'#0000');g.addColorStop(1,'#1a120a59');x.fillStyle=g;x.fillRect(0,0,w,h)}
 function begin(day){
   Snd.init();G.runs=(G.runs||0)+1;place(day);setRig();Object.assign(G,{on:true,mode:'drive',t:0,hype:0,streak:0,streakT:0,ask:null,askN:0,shots:[],target:0,userTarget:false,late:0});msg={t:0,q:[]};
   const n=DAYS[day].storms;const a=newStorm(0,P0.x+rnd(1050,1250),P0.z-rnd(420,620),'rot',0);a.dur=17;if(n>1){newStorm(1,P0.x+rnd(1700,2200),P0.z+rnd(900,1300),'build')}if(n>2)newStorm(2,P0.x-rnd(200,900),P0.z-rnd(1700,2100),'rot');
@@ -120,7 +174,7 @@ function finish(){
   G.mode='end';const g=DAYS[G.day].goal,n=g.filter(v=>G.hype>=v).length,b=SAVE.best[G.day],r0=rankOf(SAVE.hype);SAVE.hype+=G.hype;if(!b||G.hype>b.h)SAVE.best[G.day]={h:G.hype,s:Math.max(n,b?b.s:0)};save();const r1=rankOf(SAVE.hype);
   $('hud').classList.remove('on');$('endH').textContent=r1!==r0?'New rank: '+r1:['Tough day out there','Dot liked that','Dot loved that','Dot can’t stop talking about it'][n];$('endN').textContent=G.hype.toLocaleString('en-US');$('endS').innerHTML=stars(n,3);$('endF').innerHTML=DOT;
   $('endL').textContent=!G.shots.length?'No photos? Tap the yellow camera when it pulses, honey. That’s the job.':n===0?`${(g[0]-G.hype).toLocaleString('en-US')} more hype earns a star. Get closer and fill the frame.`:n<3?`Great show. ${g[n].toLocaleString('en-US')} hype gets you the next star.`:'Best show we have ever done. I mean that.';
-  const L=[...G.shots].sort((a,b)=>b.pts-a.pts).slice(0,10);$('reel').style.display=L.length?'':'none';$('rP').style.display=$('rN').style.display=L.length>1?'':'none';$('reel').replaceChildren(...L.map(s=>{const f=document.createElement('figure'),c=document.createElement('figcaption');c.innerHTML=`<span>${s.t}</span><span>+${s.pts.toLocaleString('en-US')}</span>`;f.append(s.c,c);return f}));$('reel').scrollLeft=0;
+  const L=[...G.shots].sort((a,b)=>b.pts-a.pts).slice(0,10);$('reel').style.display=L.length?'':'none';$('rP').style.display=$('rN').style.display=L.length>1?'':'none';$('reel').replaceChildren(...L.map(s=>{const f=document.createElement('figure'),q=document.createElement('div'),p=document.createElement('span'),c=document.createElement('p');f.className='print';q.className='paper';p.className='gloss';c.className='cap';p.append(s.c);c.innerHTML=`<span>${s.t}</span><span>+${s.pts.toLocaleString('en-US')}</span>`;q.append(p,c);f.append(q);return f}));$('reel').scrollLeft=0;
   const nx=G.day+1<DAYS.length&&open_(G.day+1);$('bAgain').textContent=nx&&n?'Next day':'Chase again';G.next=nx&&n?G.day+1:G.day;show('end');Snd.win(n+2)}
 let cellKey='';
 function cells(){const l=storms.filter(Boolean).map(s=>({s,D:Math.hypot(s.x-P0.x,s.z-P0.z)})).sort((a,b)=>a.D-b.D),k=l.map(o=>o.s.id+stText(o.s)+mi(o.D)).join()+G.target;if(k===cellKey)return;cellKey=k;$('cells').innerHTML=l.map(({s,D})=>`<button class="sign" data-k="${s.k}" aria-pressed="${G.target===s.k}"><em>${s.id[0]}</em><span>${s.id}: ${stText(s)}</span><span>${mi(D)}</span></button>`).join('')}
@@ -136,7 +190,7 @@ addEventListener('pointerdown',e=>{pressed=e.target.closest('button,input')},tru
 addEventListener('click',e=>{if(e.detail===0)return; // keyboard or script
   const b=e.target.closest('button,input');if(b&&b!==pressed){e.stopImmediatePropagation();e.preventDefault()}},true);
 const tap=(id,f)=>$(id).addEventListener('click',f);
-const padDot=v=>{$('pad').lastElementChild.style.transform=`translateX(${v*52}px)`};
+const padDot=v=>{const p=$('pad');p.lastElementChild.style.transform=`translateX(${v*p.clientWidth*.235}px)`};
 if(!noGL){
   tap('bStart',goCrew);tap('bBack1',()=>{poster();title()});tap('bBack2',goCrew);tap('bPrev',()=>turn(-1));tap('bNext',()=>turn(1));tap('bPick',()=>{save();goDays()});
   $('dayList').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled)begin(+b.dataset.d)});
@@ -161,7 +215,7 @@ if(!noGL){
   addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(KEY[k])inp[KEY[k]]=0});
   addEventListener('blur',()=>{for(const k in inp)inp[k]=0});addEventListener('contextmenu',e=>e.preventDefault());
   document.addEventListener('visibilitychange',()=>{if(document.hidden){park(true);Snd.pause()}else if(G.on&&G.mode!=='pause'||!G.on&&K.t>1)Snd.init()});
-  addEventListener('resize',resize);
+  addEventListener('resize',()=>{resize();if(G.mode==='days')drawMap()});document.fonts&&document.fonts.ready.then(()=>{K.ring=-1;if(G.mode==='days')drawMap()});
   $('dotF').innerHTML=DOT;
 
   // ===== Go =====

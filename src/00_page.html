@@ -175,6 +175,7 @@ h1{font-weight:900;font-size:clamp(58px,18vw,104px);line-height:.95;letter-spaci
 .gauge{display:flex;gap:9px;align-items:center}
 #spd{width:calc(70px*var(--k));height:calc(86px*var(--k));background:linear-gradient(#fffdf5,#dfdbcc);border-radius:7px;box-shadow:inset 0 0 0 3px var(--paper),inset 0 0 0 5px var(--ink);color:var(--ink);text-align:center;font-weight:700;font-size:14px;line-height:1;padding-top:calc(20px*var(--k) + 1px);filter:drop-shadow(0 5px 6px #0007)}
 .art #spd{background:var(--speed) center/100% 100%;box-shadow:none}
+#driveGear{font-size:clamp(11px,calc(14px*var(--k)),14px);font-weight:900}
 #spd b{display:block;font-size:calc(35px*var(--k));font-weight:900;line-height:1;padding-top:2px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 #spd b.three{font-size:calc(28px*var(--k));letter-spacing:-.04em;padding-top:5px}
 #rig{--n:6;--hp:#46d15c;width:44px;height:calc(80px*var(--k));padding:7px 6px 5px;display:grid;grid-template-rows:1fr auto;gap:5px;justify-items:center;font-family:var(--gear);font-size:13px;line-height:1}
@@ -235,7 +236,7 @@ kbd{display:none;position:absolute!important;z-index:3;min-width:21px;height:21p
   <div id="pop"></div>
   <div class="foot">
     <div class="left">
-      <div class="gauge"><div id="spd">Speed<b id="spdN">0</b></div><div id="rig" class="panel"><i><u></u></i><span>Rig</span></div></div>
+      <div class="gauge"><button id="spd" title="Shift gears (X)" aria-keyshortcuts="X"><span id="driveGear">F ▾</span><b id="spdN">0</b></button><div id="rig" class="panel"><i><u></u></i><span>Rig</span></div></div>
       <div id="pad" role="slider" aria-label="Steer" aria-valuenow="0" aria-valuemin="-1" aria-valuemax="1" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M16 4 7 12l9 8" fill="none" stroke="#fff" stroke-width="4"/></svg><svg viewBox="0 0 24 24"><path d="m8 4 9 8-9 8" fill="none" stroke="#fff" stroke-width="4"/></svg><kbd class="kl">←</kbd><kbd class="kr">→</kbd><i></i></div>
     </div>
     <div class="right">

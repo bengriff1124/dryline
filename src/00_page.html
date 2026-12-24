@@ -13,6 +13,7 @@
 :root{color-scheme:dark;--green:#006a4b;--green2:#004d38;--yel:#ffc20e;--paper:#f6f3e8;--ink:#121614;--red:#d3231a;--blue:#1c4f8f;--case:#1c2022;
 --sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
 --gear:B612,Overpass,Arial,sans-serif;--weather:none;--leather:none;
+--k:1;
 --hexl:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='10.39'%3E%3Cpath d='M3 0v1.730L0 3.460v3.470l3 1.730 3-1.730V3.460L3 1.730M3 8.660v1.730' fill='none' stroke='%23000' stroke-opacity='.05' stroke-width='.6'/%3E%3C/svg%3E");
 --hex:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='15.59'%3E%3Cg fill='none' stroke-width='.8'%3E%3Cpath d='M4.5 0v2.6L0 5.200v5.200l4.500 2.600 4.500-2.600V5.200L4.500 2.600M4.500 13v2.600' stroke='%23fff' stroke-opacity='.10'/%3E%3Cpath d='M4.500 .8v2.600L0 6v5.200l4.500 2.600 4.500-2.600V6L4.500 3.400M4.500 13.800v1.800' stroke='%23000' stroke-opacity='.07'/%3E%3C/g%3E%3C/svg%3E")}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -64,7 +65,7 @@ h1{font-weight:900;font-size:clamp(58px,18vw,104px);line-height:.95;letter-spaci
 #rank,#title small{text-shadow:0 1px 3px #000c,0 0 12px #000b}#rank{font-weight:700;font-size:17px}
 #title::before,#crew::before{content:"";position:absolute;inset:auto 0 0;height:min(46vh,330px);background:linear-gradient(#0b101200,#0b1012b8);pointer-events:none}
 #title>*,#crew>*{position:relative}
-@media (max-height:520px){.art #title .gantry{left:auto;right:0;width:min(50vw,56vh*1.923);background-image:var(--gantryr);top:var(--st)}#title h1{font-size:min(24vh,13vw)}.gantry{align-self:flex-end}
+@media (orientation:landscape){.art #title .gantry{left:auto;right:0;width:min(50vw,56vh*1.923);background-image:var(--gantryr);top:var(--st)}#title h1{font-size:min(24vh,13vw)}.gantry{align-self:flex-end}
 #title footer{grid-template-columns:1fr minmax(260px,350px);gap:2px 24px;align-items:center;justify-items:start;text-align:left}#title .go{grid-column:2;grid-row:1/3;width:100%}#rank{align-self:end}#title small{align-self:start;max-width:46ch}}
 </style>
 <section id="title" class="scr on">
@@ -103,7 +104,7 @@ h1{font-weight:900;font-size:clamp(58px,18vw,104px);line-height:.95;letter-spaci
 .day em{font-style:normal;display:grid;place-items:center;width:58px;height:58px;border-radius:7px;color:var(--ink);font-weight:900;font-size:25px;line-height:1;padding-top:5px;background:linear-gradient(160deg,#ffffff70,#fff0 50%),var(--k);box-shadow:inset 0 0 0 2.500px var(--ink),0 1px 3px #0006}
 .day strong{display:block;font-size:18.500px;line-height:1.14;font-weight:900;padding-top:2px}.day span span{font-size:15px;line-height:1.25;display:block;padding-top:2px}
 @media (max-height:640px) and (orientation:portrait){#days{gap:16px;padding-top:calc(72px + var(--st))}#mapBox{max-height:30vh;aspect-ratio:auto;height:30vh}}
-@media (max-height:520px){#crew{align-items:flex-end}#crew .card,#crew .row{width:min(410px,52vw)}#crew .top{right:auto;gap:18px}#crew .card{padding:13px 16px 9px}.who{grid-template-columns:88px 1fr}.who .face{width:88px;height:88px}#crew .stats{margin-top:8px;line-height:1.2}#crew .perk{margin-top:6px}#crew .stats i{height:15px}
+@media (orientation:landscape){#crew{align-items:flex-end}#crew .card,#crew .row{width:min(410px,52vw)}#crew .top{right:auto;gap:18px}#crew .card{padding:13px 16px 9px}.who{grid-template-columns:88px 1fr}.who .face{width:88px;height:88px}#crew .stats{margin-top:8px;line-height:1.2}#crew .perk{margin-top:6px}#crew .stats i{height:15px}
 #days{flex-direction:row;gap:26px;align-items:stretch;padding-top:calc(76px + var(--st))}#mapBox{width:auto;flex:0 0 46%;max-height:none;aspect-ratio:auto;margin:0 0 4px 7px}#days .list{width:auto}.day{min-height:72px;padding:8px 15px 7px 11px}.day strong{font-size:17px}.day span span{font-size:14.500px}.day em{width:50px;height:50px;font-size:22px}}
 @media (max-width:359px){.who{grid-template-columns:92px 1fr}.who .face{width:92px;height:92px}.day{grid-template-columns:52px 1fr;gap:10px}.day em{width:52px;height:52px;font-size:22px}.day .stars{grid-column:2}}
 </style>
@@ -122,7 +123,7 @@ h1{font-weight:900;font-size:clamp(58px,18vw,104px);line-height:.95;letter-spaci
 #hud{position:fixed;inset:0;display:none;pointer-events:none}
 #hud.on{display:block}#hud.away{visibility:hidden}#hud:not(.away) button,#hud:not(.away) #pad{pointer-events:auto}
 /* top strip: radar, next turn, score. Portrait keeps it to about a fifth of the screen; landscape splits it left and right of the storm. */
-.head{--r:112px;position:absolute;left:calc(19px + var(--sl));right:calc(12px + var(--sr));top:calc(19px + var(--st));display:grid;grid-template-columns:var(--r) minmax(0,1fr) 48px;grid-template-rows:auto auto;grid-template-areas:"r n p" "r s s" "d d d";column-gap:9px;row-gap:9px}
+.head{--r:112px;max-width:600px;margin:0 auto;position:absolute;left:calc(19px + var(--sl));right:calc(12px + var(--sr));top:calc(19px + var(--st));display:grid;grid-template-columns:var(--r) minmax(0,1fr) 48px;grid-template-rows:auto auto;grid-template-areas:"r n p" "r s s" "d d d";column-gap:9px;row-gap:9px}
 #bRadar{grid-area:r;width:var(--r);height:var(--r);margin-bottom:4px}
 #nav{grid-area:n;height:56px;margin:-5px 0 0 6px;display:grid;grid-template-columns:auto 1fr;grid-template-rows:1fr auto auto 1fr;column-gap:9px;align-items:center;padding:4px 12px 3px 11px;border-radius:9px;font-weight:700;font-size:14.500px;line-height:1.1;white-space:nowrap}
 #nav svg{grid-row:1/5;width:36px;height:36px;transition:transform .2s}#nav b{grid-row:2;font-size:22px;font-weight:900;line-height:1;padding-top:2px}#nav span{grid-row:3;overflow:hidden;text-overflow:ellipsis}
@@ -141,7 +142,7 @@ h1{font-weight:900;font-size:clamp(58px,18vw,104px);line-height:.95;letter-spaci
 #dot.warn{--c:var(--red);--c1:#ea3b2f;--c2:#a91810;--line:#fff;color:#fff}#dot.warn .face{box-shadow:0 0 0 2px #fff}
 #dot.talk{animation:dotA .3s ease-out}#dot.warn{animation:dotB .3s ease-out}@keyframes dotA{from{transform:translateY(-9px);opacity:.3}}@keyframes dotB{from{transform:translateY(-9px) scale(1.030);opacity:.3}}
 /* controls: one set of cast dash instruments. --k scales the whole set for small phones */
-.foot{--k:1;position:absolute;left:calc(12px + var(--sl));right:calc(12px + var(--sr));bottom:calc(14px + var(--sb));display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
+.foot{position:absolute;left:calc(12px + var(--sl));right:calc(12px + var(--sr));bottom:calc(14px + var(--sb));display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
 .left{display:grid;gap:calc(8px*var(--k));justify-items:start}
 .gauge{display:flex;gap:9px;align-items:center}
 #spd{width:calc(70px*var(--k));height:calc(86px*var(--k));background:linear-gradient(#fffdf5,#dfdbcc);border-radius:7px;box-shadow:inset 0 0 0 3px var(--paper),inset 0 0 0 5px var(--ink);color:var(--ink);text-align:center;font-weight:700;font-size:14px;line-height:1;padding-top:calc(20px*var(--k) + 1px);filter:drop-shadow(0 5px 6px #0007)}
@@ -161,37 +162,44 @@ h1{font-weight:900;font-size:clamp(58px,18vw,104px);line-height:.95;letter-spaci
 .rb{position:relative;display:grid;place-items:center;align-content:center;color:#fff;font-weight:700;font-size:14px;line-height:1;gap:2px;border-radius:50%;filter:drop-shadow(0 6px 7px #0008);transition:transform .07s,filter .07s}
 .rb svg{width:calc(32px*var(--k));height:calc(32px*var(--k))}.rb>*{position:relative}
 .rb.dn,.rb:active{transform:scale(.955);filter:brightness(1.35) drop-shadow(0 2px 3px #000a)}
-#bCam{grid-column:2;width:calc(116px*var(--k));height:calc(116px*var(--k));color:var(--ink);font-weight:900;border-radius:0;clip-path:polygon(50% -8%,108% 50%,50% 108%,-8% 50%)}
+#bCam{width:calc(116px*var(--k));height:calc(116px*var(--k));color:var(--ink);font-weight:900;border-radius:0;clip-path:polygon(50% -8%,108% 50%,50% 108%,-8% 50%)}
 #bCam::before{content:"";position:absolute;inset:16%;transform:rotate(45deg);border-radius:9px;background:var(--yel);box-shadow:inset 0 0 0 3px var(--yel),inset 0 0 0 6px var(--ink)}
 .art #bCam::before{inset:0;transform:none;border-radius:0;background:var(--diamond) center/100% no-repeat;box-shadow:none}
 #bCam svg{width:calc(38px*var(--k));height:calc(38px*var(--k))}
 #bCam.hot{clip-path:none;animation:hot .9s infinite}
 @keyframes hot{0%,100%{filter:drop-shadow(0 5px 6px #0008)}50%{filter:brightness(1.12) drop-shadow(0 0 13px #ffd23c);transform:scale(1.07)}}
+#bVid{align-self:end;width:calc(90px*var(--k));height:calc(90px*var(--k));background:radial-gradient(circle at 42% 34%,#343b3e,#15191b 64%,#8f9698 66% 70%,#0000 71%)}.art #bVid{background:var(--drift) center/100% no-repeat}
+/* after a shot goes out: --cd runs from 1 to 0 while a shade sweeps off the button */
+.rb.cool{color:#ffffffc9;animation:none!important}#bCam.cool{color:var(--ink);clip-path:polygon(50% -8%,108% 50%,50% 108%,-8% 50%)}
+.rb.cool svg{opacity:.45}.rb.cool::after{content:"";position:absolute;inset:4.500%;border-radius:50%;background:conic-gradient(#0000 calc((1 - var(--cd,0))*360deg),#070a0bb8 0);pointer-events:none}
+#bCam.cool::after{inset:3%;border-radius:0;clip-path:polygon(50% 2%,98% 50%,50% 98%,2% 50%)}#bCam.cool::before{filter:saturate(.35) brightness(.86)}.rb.cool .lb{z-index:2}#bCam.cool .lb{color:#fff;text-shadow:0 0 3px #000,0 1px 2px #000}
 #bDrift{width:calc(90px*var(--k));height:calc(90px*var(--k));background:radial-gradient(circle at 42% 34%,#343b3e,#15191b 64%,#8f9698 66% 70%,#0000 71%)}.art #bDrift{background:var(--drift) center/100% no-repeat}
 #bBoost{width:calc(108px*var(--k));height:calc(108px*var(--k));--bc:#ffb300;background:radial-gradient(circle at 42% 34%,#343b3e,#15191b 46%,#060809 47% 64%,#8f9698 65% 69%,#0000 70%)}.art #bBoost{background:var(--boost) center/100% no-repeat}
 /* boost level: a ring of lamps, amber, hot red while burning, dim red when nearly empty */
 #ring0{position:absolute!important;inset:9%;border-radius:50%;background:conic-gradient(var(--bc) calc(var(--b,0)*360deg),#30363a 0);-webkit-mask:radial-gradient(closest-side,#0000 81%,#000 83%),repeating-conic-gradient(#000 0 12deg,#0000 12.500deg 15deg);-webkit-mask-composite:source-in;mask:radial-gradient(closest-side,#0000 81%,#000 83%),repeating-conic-gradient(#000 0 12deg,#0000 12.500deg 15deg);mask-composite:intersect}
 #bBoost.full{--bc:#ffd95a}#bBoost.full::after{content:"";position:absolute;inset:7%;border-radius:50%;box-shadow:0 0 14px #ffc21a,inset 0 0 10px #ffc21a;opacity:.75}
 #bBoost.burn{--bc:#ff5a26}#bBoost.dry{--bc:#ff4632}#bBoost.dry svg,#bBoost.dry span{opacity:.6}
+/* keyboard hints, only where there is a mouse and a keyboard */
+kbd{display:none;position:absolute!important;z-index:3;min-width:21px;height:21px;padding:1px 5px 0;border-radius:4px;place-items:center;font:700 13px/1 var(--gear);color:#14191b;background:linear-gradient(#fff,#d5d9d6);box-shadow:0 0 0 1px #000a,0 2px 0 #8c9491,0 3px 5px #000a;pointer-events:none}
 #pop{position:absolute;left:10px;right:10px;top:calc(196px + var(--st));text-align:center;font-weight:900;font-size:25px;line-height:1.1;text-shadow:0 1px 2px #000,0 0 12px #000c;opacity:0}
 #pop.on{animation:pop 1.300s forwards}
 @keyframes pop{0%{opacity:0;transform:scale(.8)}12%{opacity:1;transform:scale(1.05)}20%{transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
 #vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 55%,#0000 48%,#fff4 100%);opacity:0;transition:opacity .2s}
-@media (max-width:399px){.foot{--k:.9}.head{--r:104px}}
-@media (max-width:359px){.foot{--k:.76}.head{--r:92px;column-gap:7px;left:calc(17px + var(--sl))}#nav,#side,#bPause{height:48px}#side{padding:7px 9px 6px;font-size:13px}#side b{font-size:18px;margin-right:4px}#side .ol{display:none}#nav svg{width:28px;height:28px}#nav b{font-size:19px}#nav{column-gap:7px;padding:3px 9px;font-size:13.500px}.gauge{gap:6px}}
-@media (max-height:640px) and (orientation:portrait){.foot{--k:.76}}
-@media (max-height:520px){.foot{--k:.9}
-.head{--r:104px;right:calc(12px + var(--sr));grid-template-columns:var(--r) 104px minmax(20px,1fr) 236px 48px;grid-template-areas:"r n . s p" "r n . d d";grid-template-rows:auto 1fr;row-gap:8px}
+@media (max-width:399px){:root{--k:.9}.head{--r:104px}}
+@media (max-width:359px){:root{--k:.76}.head{--r:92px;column-gap:7px;left:calc(17px + var(--sl))}#nav,#side,#bPause{height:48px}#side{padding:7px 9px 6px;font-size:13px}#side b{font-size:18px;margin-right:4px}#side .ol{display:none}#nav svg{width:28px;height:28px}#nav b{font-size:19px}#nav{column-gap:7px;padding:3px 9px;font-size:13.500px}.gauge{gap:6px}}
+@media (max-height:640px) and (orientation:portrait){:root{--k:.76}}
+@media (orientation:landscape){:root{--k:.9}
+.head{--r:104px;max-width:none;right:calc(12px + var(--sr));grid-template-columns:var(--r) 104px minmax(20px,1fr) 236px 48px;grid-template-areas:"r n . s p" "r n . d d";grid-template-rows:auto 1fr;row-gap:8px}
 #nav{height:114px;width:104px;grid-template-columns:1fr;grid-template-rows:auto auto auto;align-content:center;justify-items:center;text-align:center;padding:7px 8px 4px;font-size:14px;row-gap:2px;white-space:normal}#nav svg{grid-row:1;width:42px;height:42px}#nav b{grid-row:2;font-size:21px}#nav span{grid-row:3;max-width:92px}
 #side{margin:-5px 0 0}#dot{margin:0;width:293px;justify-self:end;align-self:start;font-size:15px}#pop{top:calc(18px + var(--st));left:30%;right:36%}}
-@media (max-height:520px) and (max-width:700px){.head{grid-template-columns:var(--r) 104px minmax(4px,1fr) 176px 48px}#side .ol{display:none}#dot{width:233px;font-size:14px}}
+@media (orientation:landscape) and (max-width:700px){.head{grid-template-columns:var(--r) 104px minmax(4px,1fr) 176px 48px}#side .ol{display:none}#dot{width:233px;font-size:14px}}
 </style>
 <div id="hud">
   <div id="vig"></div>
   <div class="head">
-    <button id="bRadar" class="bez" aria-label="Open radar"><canvas id="mini" width="224" height="224"></canvas></button>
+    <button id="bRadar" class="bez" aria-label="Open radar"><canvas id="mini" width="224" height="224"></canvas><kbd>R</kbd></button>
     <div id="nav" class="sign"><svg viewBox="0 0 48 48"><path id="navA" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round"/></svg><b id="navD"></b><span id="navT"></span></div>
-    <button id="bPause" class="panel" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M5.500 4h4.500v16H5.500zM14 4h4.500v16H14z" fill="currentColor"/></svg></button>
+    <button id="bPause" class="panel" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M5.500 4h4.500v16H5.500zM14 4h4.500v16H14z" fill="currentColor"/></svg><kbd>P</kbd></button>
     <div id="side" class="panel"><span><b id="hyp">0</b><span id="hypL">hype</span></span><span class="clk" id="clkW"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="#ffc20e"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4M4.200 4.200 7 7M17 17l2.800 2.800M4.200 19.800 7 17M17 7l2.800-2.800" stroke="#ffc20e" stroke-width="2.400"/></svg><b id="clk"></b><span class="ol">of light</span></span><div id="goal"><i></i><u></u><u></u></div></div>
     <div id="dot"><span id="dotF"></span><p id="dotT"></p><b id="dotB"></b></div>
   </div>
@@ -199,12 +207,13 @@ h1{font-weight:900;font-size:clamp(58px,18vw,104px);line-height:.95;letter-spaci
   <div class="foot">
     <div class="left">
       <div class="gauge"><div id="spd">Speed<b id="spdN">0</b></div><div id="rig" class="panel"><i><u></u></i><span>Rig</span></div></div>
-      <div id="pad" role="slider" aria-label="Steer" aria-valuenow="0" aria-valuemin="-1" aria-valuemax="1" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M16 4 7 12l9 8" fill="none" stroke="#fff" stroke-width="4"/></svg><svg viewBox="0 0 24 24"><path d="m8 4 9 8-9 8" fill="none" stroke="#fff" stroke-width="4"/></svg><i></i></div>
+      <div id="pad" role="slider" aria-label="Steer" aria-valuenow="0" aria-valuemin="-1" aria-valuemax="1" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M16 4 7 12l9 8" fill="none" stroke="#fff" stroke-width="4"/></svg><svg viewBox="0 0 24 24"><path d="m8 4 9 8-9 8" fill="none" stroke="#fff" stroke-width="4"/></svg><kbd class="kl">←</kbd><kbd class="kr">→</kbd><i></i></div>
     </div>
     <div class="right">
-      <button class="rb" id="bCam"><svg viewBox="0 0 24 24"><path d="M8.200 5.200 9.700 3h4.600l1.500 2.200H20a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7.200a2 2 0 0 1 2-2z" fill="currentColor"/><circle cx="12" cy="12.500" r="4.700" fill="#ffc20e"/><circle cx="12" cy="12.500" r="2.500" fill="currentColor"/></svg><span>Camera</span></button>
-      <button class="rb" id="bDrift"><svg viewBox="0 0 24 24"><path d="M5 23c-.5-8 2.500-14 10.500-17.500M12 23c-.5-6 1.500-10 7.500-13" fill="none" stroke="#fff" stroke-width="3.200" stroke-dasharray="4 1.800"/></svg><span>Drift</span></button>
-      <button class="rb" id="bBoost"><i id="ring0"></i><svg viewBox="0 0 24 24"><path d="m5 12.500 7-8 7 8M5 20.500l7-8 7 8" fill="none" stroke="#fff" stroke-width="3.800"/></svg><span>Boost</span></button>
+      <button class="rb" id="bVid"><svg viewBox="0 0 24 24"><path d="M2.500 7.500a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2z" fill="currentColor"/><path d="m16.800 10.600 4.700-3.100v9l-4.700-3.100z" fill="currentColor"/><circle cx="9" cy="12" r="2.500" fill="#e3251b"/></svg><span class="lb">Video</span><kbd>V</kbd></button>
+      <button class="rb" id="bCam"><svg viewBox="0 0 24 24"><path d="M8.200 5.200 9.700 3h4.600l1.500 2.200H20a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7.200a2 2 0 0 1 2-2z" fill="currentColor"/><circle cx="12" cy="12.500" r="4.700" fill="#ffc20e"/><circle cx="12" cy="12.500" r="2.500" fill="currentColor"/></svg><span class="lb">Camera</span><kbd>C</kbd></button>
+      <button class="rb" id="bDrift"><svg viewBox="0 0 24 24"><path d="M5 23c-.5-8 2.500-14 10.500-17.500M12 23c-.5-6 1.500-10 7.500-13" fill="none" stroke="#fff" stroke-width="3.200" stroke-dasharray="4 1.800"/></svg><span>Drift</span><kbd>Space</kbd></button>
+      <button class="rb" id="bBoost"><i id="ring0"></i><svg viewBox="0 0 24 24"><path d="m5 12.500 7-8 7 8M5 20.500l7-8 7 8" fill="none" stroke="#fff" stroke-width="3.800"/></svg><span>Boost</span><kbd>Shift</kbd></button>
     </div>
   </div>
 </div>
@@ -238,7 +247,7 @@ h1{font-weight:900;font-size:clamp(58px,18vw,104px);line-height:.95;letter-spaci
 #shut:active{transform:scale(.95);filter:brightness(.82) drop-shadow(0 2px 3px #000)}
 #bCamX{justify-self:start;font-family:Overpass,Arial,sans-serif}
 @media (max-height:620px) and (orientation:portrait){.cbar{gap:10px;padding-top:12px}.lens{height:66px}#shut{width:92px;height:92px}}
-@media (max-height:520px){.cbar{gap:15px;padding:18px 18px 14px;align-content:space-between}.meter{grid-template-columns:1fr auto}.meter i{grid-column:1/3;grid-row:2}#aim{display:none}.cbtn{grid-template-columns:auto auto;justify-content:space-between}#shut{width:104px;height:104px}}
+@media (orientation:landscape){.cbar{gap:15px;padding:18px 18px 14px;align-content:space-between}.meter{grid-template-columns:1fr auto}.meter i{grid-column:1/3;grid-row:2}#aim{display:none}.cbtn{grid-template-columns:auto auto;justify-content:space-between}#shut{width:104px;height:104px}}
 /* the shot comes back as a glossy print */
 #air{position:fixed;inset:0;display:none;place-items:center;align-content:center;gap:16px;padding:16px;background:radial-gradient(ellipse at 50% 38%,#0c1113d0,#05080af7 80%)}
 #air.on{display:grid}
@@ -254,11 +263,15 @@ h1{font-weight:900;font-size:clamp(58px,18vw,104px);line-height:.95;letter-spaci
 .pol .ln b{font-size:30px;font-weight:900;line-height:1;padding-top:4px;white-space:nowrap}.pol .stars svg{width:29px;height:29px}
 .pol ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:9px 8px;justify-content:center}
 .pol li{border-radius:7px;font-weight:700;font-size:15px;line-height:1.1;padding:8px 13px 5px}
+/* a first of the day stands out; a repeat fades back */
+.pol li.new{--tex:var(--hexl);--c:var(--yel);--c1:#ffd445;--c2:#f0ae00;--line:var(--ink);color:var(--ink)}
+.pol li.dull{--c:#59615f;--c1:#6b7371;--c2:#474e4c;--line:#aab0ac;color:#e4e7e4}
+#clip{display:none;position:absolute;z-index:1;left:10px;top:10px;align-items:center;gap:6px;font:700 14px/1 var(--gear);color:#fff;background:#0a0d0ed0;border-radius:4px;padding:6px 9px 5px 8px}#clip::before{content:"";border:5px solid #0000;border-left:8px solid #fff;border-right:0}#air.clip #clip{display:flex}
 .pol .say{display:grid;grid-template-columns:60px 1fr;gap:13px;align-items:center;padding:8px 17px 8px 8px;font-weight:700;font-size:17px;line-height:1.24;--c:var(--paper);--tex:var(--hexl);--c1:#fffdf5;--c2:#dfdbcc;--line:var(--ink);color:var(--ink)}
 .pol .say .face{width:60px;height:60px;border-radius:7px;box-shadow:0 0 0 2px var(--ink)}.pol .say p{padding-top:3px}
 #fl{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none}
 #fl.on{animation:fl .32s}@keyframes fl{0%{opacity:1}30%{opacity:.9}100%{opacity:0}}
-@media (max-height:520px){.pol{grid-template-columns:1.250fr 1fr;width:min(760px,100%);gap:14px 26px;align-items:center}.pol .print{grid-row:1/3}.pol ul{align-self:end;justify-content:flex-start}.pol .say{align-self:start}}
+@media (orientation:landscape){.pol{grid-template-columns:1.250fr 1fr;width:min(760px,100%);gap:14px 26px;align-items:center}.pol .print{grid-row:1/3}.pol ul{align-self:end;justify-content:flex-start}.pol .say{align-self:start}}
 </style>
 <div id="cam">
   <div id="fr"><i id="foc"></i><span id="hint"></span><span id="subj"></span></div>
@@ -269,8 +282,30 @@ h1{font-weight:900;font-size:clamp(58px,18vw,104px);line-height:.95;letter-spaci
     <div class="cbtn"><button class="alt" id="bCamX">Drive</button><button id="shut" aria-label="Take the shot"></button><span id="aim">Drag to aim</span></div>
   </div>
 </div>
+
+<style>
+/* recording: a light frame over the road. The dash controls stay live underneath; Stop takes the camera's place. */
+#rec{position:fixed;inset:0;display:none;pointer-events:none;font-family:var(--gear);--ft:calc(192px + var(--st));--fb:calc(242px*var(--k) + var(--sb))}
+#rec.on{display:block}
+body:has(#rec.on) #bCam,body:has(#rec.on) #bVid{visibility:hidden}
+#recF{position:absolute;left:calc(12px + var(--sl));right:calc(12px + var(--sr));top:var(--ft);bottom:var(--fb);--l:#fff 0 0;background:linear-gradient(var(--l)) 0 0/26px 2.500px,linear-gradient(var(--l)) 0 0/2.500px 26px,linear-gradient(var(--l)) 100% 0/26px 2.500px,linear-gradient(var(--l)) 100% 0/2.500px 26px,linear-gradient(var(--l)) 0 100%/26px 2.500px,linear-gradient(var(--l)) 0 100%/2.500px 26px,linear-gradient(var(--l)) 100% 100%/26px 2.500px,linear-gradient(var(--l)) 100% 100%/2.500px 26px;background-repeat:no-repeat;filter:drop-shadow(0 0 1.500px #000c)}
+.recbar{position:absolute;left:10px;right:10px;top:10px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:14.500px;line-height:1;color:#fff;white-space:nowrap}
+.recbar>*{height:28px;display:flex;align-items:center;gap:8px;background:#0a0d0eb0;border-radius:4px;padding:2px 9px 0}
+.recbar .lamp::before{content:"";width:12px;height:12px;margin-top:-2px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#ffb0a6,#ff2a1a 50%,#b80d00);box-shadow:0 0 9px #ff2a1a;animation:lamp 1.100s infinite steps(2,jump-none)}@keyframes lamp{to{opacity:.25}}
+#recT{font-variant-numeric:tabular-nums}#recS{overflow:hidden;text-overflow:ellipsis;display:block;line-height:27px}#recS:empty{display:none}
+.recbar .rq{flex:0 1 92px;margin-left:auto;padding:0 7px}.rq i{flex:1;position:relative;height:10px;border-radius:3px;background:#000;overflow:hidden}.rq i::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,#0000 0 6px,#0a0d0e 6px 8px)}
+#recQ{display:block;height:100%;width:0;background:#59e36a;transition:width .15s}
+#recX{pointer-events:auto;position:absolute;right:calc(12px + 5px*var(--k) + var(--sr));bottom:calc(14px + 122px*var(--k) + var(--sb));width:calc(100px*var(--k));height:calc(100px*var(--k));border-radius:50%;display:grid;place-items:center;align-content:center;gap:6px;color:#fff;font:700 14px/1 Overpass,Arial,sans-serif;background:radial-gradient(circle at 40% 32%,#f2554a,#c91c13 48%,#8e120b 66%,#111 67% 71%,#b9bfc1 72% 97%,#0000 98%);filter:drop-shadow(0 6px 7px #0008);transition:transform .07s,filter .07s}
+#recX::before{content:"";width:calc(24px*var(--k));height:calc(24px*var(--k));border-radius:4px;background:#fff}#recX:active{transform:scale(.95);filter:brightness(.85)}
+@media (orientation:landscape){#rec{--ft:calc(12px + var(--st));--fb:calc(14px + var(--sb))}#recF{left:calc(252px + var(--sl));right:calc(318px + var(--sr))}.recbar{flex-wrap:wrap}.recbar .rq{margin-left:0}}
+@media (orientation:landscape) and (max-width:700px){#recF{left:calc(232px + var(--sl));right:calc(252px + var(--sr))}}
+</style>
+<div id="rec">
+  <div id="recF"><div class="recbar"><span class="lamp"><span id="recT">0:00</span></span><span id="recS"></span><span class="rq"><i><u id="recQ"></u></i></span></div></div>
+  <button id="recX"><span>Stop</span></button>
+</div>
 <div id="fl"></div>
-<div id="air"><div class="pol"><div class="print"><div class="paper"><span class="gloss"><canvas id="ph" width="640" height="400"></canvas></span><div class="ln"><div class="stars" id="phS"></div><b id="phH"></b></div></div></div><ul id="phT"></ul><div class="say sign"><span id="phF"></span><p id="phL"></p></div></div></div>
+<div id="air"><div class="pol"><div class="print"><div class="paper"><span class="gloss"><canvas id="ph" width="640" height="400"></canvas><span id="clip">Clip</span></span><div class="ln"><div class="stars" id="phS"></div><b id="phH"></b></div></div></div><ul id="phT"></ul><div class="say sign"><span id="phF"></span><p id="phL"></p></div></div></div>
 
 <style>
 .sheet{align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,#0c1113b8,#070a0bf0);flex-direction:column;gap:16px}
@@ -288,14 +323,14 @@ h1{font-weight:900;font-size:clamp(58px,18vw,104px);line-height:.95;letter-spaci
 #cells em{font-style:normal;background:var(--paper);color:var(--ink);width:38px;height:38px;display:grid;place-items:center;border-radius:6px;font-weight:900;font-size:21px;line-height:1;padding-top:4px;box-shadow:inset 0 0 0 2px var(--ink)}
 #cells button[aria-pressed=true]{--c:var(--yel);--tex:var(--hexl);--c1:#ffd445;--c2:#f0ae00;--line:var(--ink);color:var(--ink)}
 @media (max-height:700px) and (orientation:portrait){#radar{gap:14px}#bigBox{width:min(372px,calc(100% - 14px),40vh)}#radar h2{font-size:23px}#cells{gap:9px}#cells button{min-height:50px;padding-top:6px;padding-bottom:5px}.rcol{gap:10px}}
-@media (max-height:520px){#radar{flex-direction:row;gap:30px}#radar h2{display:none}#bigBox{width:min(84vh,46vw)}.rcol{width:min(350px,44vw)}}
+@media (orientation:landscape){#radar{flex-direction:row;gap:30px}#radar h2{display:none}#bigBox{width:min(84vh,46vw)}.rcol{width:min(350px,44vw)}}
 /* parked: a blue service sign */
 #pause .menu{display:grid;gap:15px;width:min(330px,100%)}
 .lot{--c:var(--blue);--c1:#2f6bb4;--c2:#123a6e;display:flex;align-items:center;gap:15px;padding:13px 26px 11px 14px;margin-bottom:8px}
 .lot em{font-style:normal;display:grid;place-items:center;width:54px;height:54px;border-radius:7px;background:var(--paper);color:var(--blue);font-weight:900;font-size:42px;line-height:1;padding-top:6px}
 #pause h2{font-size:35px;padding-top:6px}
 #pause .keys{font-size:15px;line-height:1.4;text-align:center;max-width:42ch;padding-top:4px}
-@media (max-height:520px){#pause{flex-flow:row wrap;gap:14px 34px;align-content:center}.lot{margin:0}#pause .keys{flex-basis:100%;max-width:none}#pause .menu{gap:11px}#pause .menu>*{min-height:48px}}
+@media (orientation:landscape){#pause{flex-flow:row wrap;gap:14px 34px;align-content:center}.lot{margin:0}#pause .keys{flex-basis:100%;max-width:none}#pause .menu{gap:11px}#pause .menu>*{min-height:48px}}
 /* the end of the day: prints spread on the studio desk */
 #end{justify-content:safe center;overflow-y:auto;touch-action:pan-y;gap:14px;padding-left:0;padding-right:0;background:linear-gradient(#0a0706a6,#0a070626 30%,#0a070659 70%,#0a0706b8),#3a2618;background:linear-gradient(#0a0706b0,#0a07061a 34%,#0a07064d 70%,#0a0706b8),var(--desk,none) center/cover,#3a2618}
 #end>*{flex:none}
@@ -310,7 +345,7 @@ h1{font-weight:900;font-size:clamp(58px,18vw,104px);line-height:.95;letter-spaci
 #endSay{display:grid;grid-template-columns:72px 1fr;gap:14px;align-items:center;width:min(460px,calc(100% - 36px));font-weight:700;font-size:17px;line-height:1.26;padding:11px 18px 11px 11px}
 #endSay .face{width:72px;height:72px;box-shadow:0 0 0 2px var(--paper)}
 #end .row{padding:0 18px;width:min(496px,100%)}
-@media (max-height:520px){#end.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:10px 18px;align-content:safe center;justify-items:center;padding-right:18px}#end h2{grid-column:2;grid-row:1;padding:0;font-size:26px}#end .tot{grid-column:2;grid-row:2;font-size:38px}#endSay{grid-column:2;grid-row:3;width:100%}#end .row{grid-column:2;grid-row:4;padding:0}#bCrew{grid-column:2;grid-row:5}#reel{grid-column:1;grid-row:1/6;align-self:center;padding:14px max(18px,calc(50% - 176px)) 28px}#reel figure{flex-basis:min(352px,88%)}}
+@media (orientation:landscape){#end.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:10px 18px;align-content:safe center;justify-items:center;padding-right:18px}#end h2{grid-column:2;grid-row:1;padding:0;font-size:26px}#end .tot{grid-column:2;grid-row:2;font-size:38px}#endSay{grid-column:2;grid-row:3;width:100%}#end .row{grid-column:2;grid-row:4;padding:0}#bCrew{grid-column:2;grid-row:5}#reel{grid-column:1;grid-row:1/6;align-self:center;padding:14px max(18px,calc(50% - 176px)) 28px}#reel figure{flex-basis:min(352px,88%)}}
 </style>
 <section id="radar" class="scr sheet">
   <h2>Pick a storm to chase</h2>
@@ -324,7 +359,7 @@ h1{font-weight:900;font-size:clamp(58px,18vw,104px);line-height:.95;letter-spaci
 <section id="pause" class="scr sheet">
   <div class="sign lot"><em aria-hidden="true">P</em><h2>Parked</h2></div>
   <div class="menu"><button class="go" id="bRes">Keep chasing</button><button class="alt" id="bSnd"></button><button class="alt" id="bMus"></button><button class="alt" id="bQuit">Quit to crew</button></div>
-  <p class="keys">Keyboard: arrows steer, Space drifts, Shift boosts, C is the camera, R is the radar, P parks.</p>
+  <p class="keys">Keyboard: arrows steer, Space drifts, Shift boosts, C is the camera, V is video, R is the radar, P parks.</p>
 </section>
 <section id="end" class="scr sheet">
   <h2 id="endH"></h2>
@@ -334,6 +369,26 @@ h1{font-weight:900;font-size:clamp(58px,18vw,104px);line-height:.95;letter-spaci
   <div class="row"><button class="alt arr" id="rP" aria-label="Previous shot"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="4"/></svg></button><button class="go" id="bAgain">Next day</button><button class="alt arr" id="rN" aria-label="Next shot"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8" fill="none" stroke="currentColor" stroke-width="4"/></svg></button></div>
   <button class="alt" id="bCrew">Change chaser or day</button>
 </section>
+
+<style>
+@media (orientation:landscape) and (min-height:521px){
+.art #title .gantry{width:min(50vw,62vh*1.923,760px)}#title{padding:26px 36px 30px}#title .go{min-height:74px;font-size:26px}#rank{font-size:20px}#title small{font-size:16px}
+#crew{padding:28px 36px}#crew .card,#crew .row{width:470px}#crew .card{padding:20px 20px 16px}#crew .who{grid-template-columns:132px 1fr}#crew .who .face{width:132px;height:132px}#crew .stats{margin-top:14px;line-height:1.4}#crew .stats i{height:18px}#crew .perk{margin-top:12px}
+.top{left:36px;right:36px;top:28px}.top h2{font-size:32px}
+#days{padding:112px max(36px,calc(50% - 560px)) 40px;gap:40px;align-items:start}#days .top{left:max(36px,calc(50% - 560px));right:max(36px,calc(50% - 560px))}#mapBox{height:min(100%,560px);flex-basis:50%}.day{min-height:92px;padding:13px 20px 12px 15px}.day em{width:62px;height:62px;font-size:26px}.day strong{font-size:21px}.day span span{font-size:16px}
+.head{--r:148px;left:calc(25px + var(--sl));right:18px;top:25px;grid-template-columns:var(--r) 128px minmax(20px,1fr) 300px 52px}#nav{height:158px;width:128px;font-size:16px}#nav svg{width:56px;height:56px}#nav b{font-size:26px}#nav span{max-width:112px}#side,#bPause{height:62px}#side{font-size:15px}#side b{font-size:24px}#side .clk b{font-size:18px}#dot{width:361px;font-size:17px;min-height:62px;grid-template-columns:56px minmax(0,1fr) auto}#dot .face{width:56px;height:56px}
+.foot{left:20px;right:20px;bottom:20px}#rec{--fb:20px}#recF{left:330px;right:400px;top:22px}#recX{right:25px;bottom:142px}
+#air{padding:24px}.pol{width:min(1020px,100%)}.pol .ln b{font-size:38px}.pol .stars svg{width:38px;height:38px}.pol li{font-size:17px}.pol .say{font-size:19px}
+.cbar{padding:30px 26px 26px}.lens{height:96px}
+#bigBox{width:min(74vh,44vw)}#radar{gap:44px}#radar h2{display:block;position:absolute;left:36px;top:24px;font-size:28px}
+#pause{flex-flow:column;gap:18px}#pause .keys{flex-basis:auto;font-size:16px;max-width:52ch}
+#end.on{grid-template-columns:minmax(0,1fr) 440px;gap:16px 40px;padding-right:max(48px,calc(50% - 620px))}#end h2{font-size:36px}#end .tot{font-size:52px}#reel figure{flex-basis:min(560px,86%)}#reel{padding-left:max(18px,calc(50% - 280px));padding-right:max(18px,calc(50% - 280px))}#reel .cap{font-size:19px}}
+@media (hover:hover) and (pointer:fine){kbd{display:grid}
+/* with arrow keys to steer, the pad is a small readout and mouse target */
+#pad{width:calc(132px*var(--k));height:calc(69px*var(--k))}#pad i{width:calc(48px*var(--k));height:calc(48px*var(--k));margin:calc(-24px*var(--k))}#pad>svg{display:none}#pad .kl{left:calc(12px*var(--k));top:50%;margin-top:-11px}#pad .kr{right:calc(12px*var(--k));top:50%;margin-top:-11px}
+#bRadar kbd{left:5px;bottom:5px}#bPause kbd{right:-5px;bottom:-7px}.rb>kbd{bottom:calc(3px*var(--k));left:50%;transform:translateX(-50%)}#bCam>kbd{bottom:calc(6px*var(--k))}
+.go:hover,.alt:hover,.day:not([disabled]):hover,#cells button:hover{filter:brightness(1.06)}.rb:hover,#bPause:hover{filter:brightness(1.18) drop-shadow(0 6px 7px #0008)}}
+</style>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <!--DATA-->

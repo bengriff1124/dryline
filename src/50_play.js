@@ -9,7 +9,7 @@ function resize(){W=innerWidth;H=innerHeight;if(!R)return;DPR=Math.min(devicePix
   // viewfinder and camera body: the body sits below the picture on a tall screen and to its right on a wide one
   const f=K.fr,b=$('cbar').style,L=$('lcd').style;
   if(portrait()){const ph=H<=620?250:H<740?306:330,top=H-ph;f.w=Math.min(W-20,(top-64)*1.6);f.h=f.w/1.6;f.x=(W-f.w)/2;f.y=Math.max(14,(top-34-f.h)*.56);b.left='0';b.right='0';b.top=top+'px';b.bottom='0';b.width='auto'}
-  else{const pw=Math.min(262,W*.34);f.h=Math.min(H-54,(W-pw-34)/1.6);f.w=f.h*1.6;f.x=Math.max(14,(W-pw-f.w)/2);f.y=Math.max(10,(H-30-f.h)/2);b.left='auto';b.right='0';b.top='0';b.bottom='0';b.width=pw+'px'}
+  else{const pw=H>520?Math.min(340,W*.28):Math.min(262,W*.34);f.h=Math.min(H-54,(W-pw-34)/1.6);f.w=f.h*1.6;f.x=Math.max(14,(W-pw-f.w)/2);f.y=Math.max(10,(H-30-f.h)/2);b.left='auto';b.right='0';b.top='0';b.bottom='0';b.width=pw+'px'}
   L.left=f.x+'px';L.width=f.w+'px';L.top=f.y+f.h+3+'px';K.ring=-1;
   f.cx=f.x+f.w/2;f.cy=f.y+f.h/2;Object.assign($('fr').style,{left:f.x+'px',top:f.y+'px',width:f.w+'px',height:f.h+'px'});if(G.mode==='pause'&&rig)render()}
 const zoomFov=z=>{const a=portrait()?108:84,b=portrait()?13:6;return a*Math.pow(b/a,z)}, fovZoom=f=>{const a=portrait()?108:84,b=portrait()?13:6;return cl(Math.log(f/a)/Math.log(b/a))};

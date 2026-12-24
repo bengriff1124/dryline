@@ -6,27 +6,17 @@ const angd=(a,b)=>{let d=(b-a)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const HS=(a,b,c=0)=>{let h=(a*374761393+b*668265263+c*2147483647)|0;h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;h=Math.imul(h,1103515245)+12345|0;return((h>>>8)&0xffff)/65536};
 
-// ===== The land: a wavy grid of roads over rolling plains. The same maths runs here and in the shaders. =====
-const S=420, CLOUD=340;
+// ===== The land: section roads laid over rolling plains. Which roads exist, their class, bends and names come from the
+// map of the day (11_roads.js). The same maths runs here and in the shaders. =====
+const S=420, CLOUD=340;           // S: one section, a real mile, in game metres
 let AMP=1;
-const wv=(t,k)=>46*Math.sin(t*.0042+k*1.7)+12*Math.sin(t*.0125+k*3.1);
-const dwv=(t,k)=>46*.0042*Math.cos(t*.0042+k*1.7)+12*.0125*Math.cos(t*.0125+k*3.1);
-const rz=(i,x)=>i*S+wv(x,i), rx=(j,z)=>j*S+wv(z,j+.5);           // z of east-west road i, x of north-south road j
-const hgt=(x,z)=>AMP*(7*Math.sin(x*.0043+1.3)*Math.cos(z*.0037)+3.2*Math.sin(x*.011+z*.009)+1.1*Math.sin(z*.021-x*.013));
-const isHi=k=>((k%3)+3)%3===0, hw=k=>isHi(k)?8.5:6.5;
-const cross=(i,j)=>{let x=j*S,z=i*S;for(let n=0;n<6;n++){x=rx(j,z);z=rz(i,x)}return{x,z}};
-// nearest road that also points roughly the way we are heading
-function roadAt(x,z,yaw){
-  const i=Math.round(z/S),j=Math.round(x/S),d1=z-rz(i,x),d2=x-rx(j,z);
-  const a1=Math.atan2(1,-dwv(x,i)), a2=Math.atan2(dwv(z,j+.5),-1);
-  const f=(ax,k,d,a)=>{let e=angd(yaw,a);if(Math.abs(e)>Math.PI/2){a+=Math.PI;e=angd(yaw,a)}return{ax,k,d,a,e,hw:hw(k),hi:isHi(k),on:Math.abs(d)<hw(k)+.5}};
-  const A=f('x',i,d1,a1),B=f('z',j,d2,a2);
-  const s=r=>Math.max(0,Math.abs(r.d)-r.hw)+Math.abs(r.e)*14;
-  const best=s(A)<=s(B)?A:B;best.onAny=A.on||B.on;best.gravel=!(A.on&&A.hi||B.on&&B.hi);
-  // sideways offset measured to the driver's right
-  best.lat=best.ax==='x'?(Math.sin(best.a)>0?best.d:-best.d):(-Math.cos(best.a)<0?best.d:-best.d);
-  return best;
-}
+const rz=(i,x)=>i*S+Roads.off(0,i,x), rx=(j,z)=>j*S+Roads.off(1,j,z);   // z of east-west road i, x of north-south road j
+const hgt=(x,z)=>AMP*(7*Math.sin(x*.0043+1.3)*Math.cos(z*.0037)+3.2*Math.sin(x*.011+z*.009)+1.1*Math.sin(z*.021-x*.013))+Roads.alt(x,z);
+// Highway? and half width. Give the axis ('x' east-west, 'z' north-south) and the place t along the road for the true answer;
+// with the line number alone it means "somewhere along line k, in either direction".
+const isHi=(k,ax,t)=>ax?Roads.cls(ax,k,t)>3:Roads.anyHi(k), hw=(k,ax,t)=>ax?Roads.wid(Roads.cls(ax,k,t)):isHi(k)?8.5:6.5;
+const cross=(i,j)=>Roads.cross(i,j);
+const roadAt=(x,z,yaw)=>Roads.at(x,z,yaw); // nearest road that also points roughly the way we are heading
 
 // ===== Chase days =====
 const DAYS=[
@@ -87,15 +77,31 @@ const U={uT:{value:0},uN:{value:noiseTex},uAmp:{value:1},uTop:{value:C(0)},uMid:
   uSt:{value:[0,1,2].map(()=>new T.Vector4())},uFl:{value:new T.Vector4(0,0,0,0)},uCar:{value:new T.Vector4()},uEye:{value:V()},uWet:{value:0},
   uShT:{value:noShadow},uShF:{value:noShadow},uShD:{value:noiseTex},uShM:{value:new T.Matrix4()},uShG:{value:new T.Matrix4()},uShP:{value:V(1,1,1)},uShQ:{value:V(1,1,1)},uShN:{value:0},uBeam:{value:0},
   uSH:{value:[...Array(9)].map(()=>V())},uFlk:{value:1},uHl:{value:V(1,.93,.8)},uEnvI:{value:1},uDusty:{value:.3},uDustL:{value:C(0)},uTw:{value:[0,1,2].map(()=>new T.Vector4(0,0,0,1))},
-  uLmp:{value:V()},uLmD:{value:V(0,0,-1)},uTail:{value:new T.Vector4()},uZ:{value:noiseTex},uRes:{value:new T.Vector2(1,1)},uZOn:{value:0}};
+  uLmp:{value:V()},uLmD:{value:V(0,0,-1)},uTail:{value:new T.Vector4()},uZ:{value:noiseTex},uRes:{value:new T.Vector2(1,1)},uZOn:{value:0},
+  uRd:{value:null},uFt:{value:null},uMap:{value:new T.Vector4(1,1,1,1)}}; // roads, land features and size of the map, see 11_roads.js
 const COMMON=`
 #define S ${S}.
 uniform float uT,uAmp,uNight,uWet,uBeam,uFlk,uEnvI,uDusty;uniform sampler2D uN;uniform vec3 uHl,uTop,uMid,uHor,uGlow,uSun,uSunC,uSkyUp,uSkyDn,uCd,uCt,uVerge,uDust,uEye;uniform vec3 uCrop[5];uniform vec4 uSt[3],uFl,uCar,uTw[3],uTail;uniform vec3 uSH[9],uDustL,uLmp,uLmD;
-float wv(float t,float k){return 46.*sin(t*.0042+k*1.7)+12.*sin(t*.0125+k*3.1);}
-float hgt(vec2 p){return uAmp*(7.*sin(p.x*.0043+1.3)*cos(p.y*.0037)+3.2*sin(p.x*.011+p.y*.009)+1.1*sin(p.y*.021-p.x*.013));}
+uniform highp sampler2D uRd,uFt;uniform vec4 uMap;
+// creek, railway and lake as signed distances in metres (a creek's bank is at 4), and how far the ground is raised
+vec4 landAt(vec2 p){return textureLod(uFt,p*uMap.zw,0.);}
+float hgt(vec2 p){return landAt(p).a+uAmp*(7.*sin(p.x*.0043+1.3)*cos(p.y*.0037)+3.2*sin(p.x*.011+p.y*.009)+1.1*sin(p.y*.021-p.x*.013));}
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
-float isHi(float k){return step(abs(mod(k+.5,3.)-.5),.25);}
-vec2 cellOf(vec2 p,out float d1,out float d2,out float i,out float j){i=floor(p.y/S+.5);d1=p.y-i*S-wv(p.x,i);j=floor(p.x/S+.5);d2=p.x-j*S-wv(p.y,j+.5);return vec2(j-step(d2,0.),i-step(d1,0.));}
+// sideways offset of a road from its section line, u along the section: a smooth curve, or an S-bend inside a window
+float rOff(vec4 q,float u){if(q.w>500.){u=clamp((u-.5)/(q.w-1000.)+.5,0.,1.);return mix(q.x,q.z,u*u*(3.-2.*u));}float v=1.-u;return q.x*v*v*(1.+2.*u)+q.z*u*u*(1.+2.*v)+(q.y*v-q.w*u)*u*v;}
+// The field (cell) at p, and the nearest road each way: d1 to east-west road i, d2 to north-south road j (huge where there is none, rounded off where it ends).
+// Also sets the class of both (0 none, 1 dirt, 2 gravel, 3 paved, 4 highway), their half widths, the distance to the bare section lines,
+// and gS, 1 in the quarter south-east of the nearest crossing.
+float gC1,gC2,gW1,gW2,gR1,gR2,gS;
+vec2 cellOf(vec2 p,out float d1,out float d2,out float i,out float j){vec2 f=p/S,g=floor(f);i=floor(f.y+.5);j=floor(f.x+.5);
+ float mi=mod(i+.5,uMap.y),mj=mod(j+.5,uMap.x);
+ d1=p.y-i*S-rOff(texelFetch(uRd,ivec2(mod(g.x+.5,uMap.x),mi),0),f.x-g.x);d2=p.x-j*S-rOff(texelFetch(uRd,ivec2(mj,mod(g.y+.5,uMap.y)+uMap.y),0),f.y-g.y);
+ vec2 c=vec2(j-step(d2,0.),i-step(d1,0.));gR1=abs(d1);gR2=abs(d2);gS=step(0.,d1)*step(0.,d2);
+ vec4 n=texelFetch(uRd,ivec2(mj,mi+uMap.y*2.),0);vec2 q=p-vec2(j,i)*S-n.yz;vec4 k=floor(mod(n.x/vec4(1.,8.,64.,512.),8.)+.01);
+ float o1,o2;if(q.x>0.){gC1=k.x;o1=k.y;}else{gC1=k.y;o1=k.x;}if(q.y>0.){gC2=k.w;o2=k.z;}else{gC2=k.z;o2=k.w;}
+ if(gC1<.5){float s=d1<0.?-1.:1.;gC1=o1;d1=o1>.5?s*length(vec2(d1,q.x*1.6)):s*1e3;}
+ if(gC2<.5){float s=d2<0.?-1.:1.;gC2=o2;d2=o2>.5?s*length(vec2(d2,q.y*1.6)):s*1e3;}
+ gW1=gC1>3.5?8.5:6.5;gW2=gC2>3.5?8.5:6.5;return c;}
 float cropId(vec2 c,vec2 p){vec2 s=step((c+.5)*S,p);float k=h1(c+7.3);if(k<.35)s.x=0.;else if(k<.7)s.y=0.;return h1(c*2.+s+.5);}
 // haze colour toward the horizon in direction d, and how much of it covers something at ground level at distance D
 vec3 hz(vec3 d){float s=max(dot(normalize(d.xz+1e-4),normalize(uSun.xz)),0.);vec3 c=mix(uHor,uGlow,pow(s,5.)*.75)*(1.-.28*(1.-s)*(1.-uNight));return mix(c,vec3(.9,1.,1.04)*dot(c,vec3(.17,.33,.11)),uWet*.8);}

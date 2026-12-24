@@ -54,7 +54,8 @@ function ev(k,s){
 
 // ===== Driving =====
 function place(day,way=0){ // way: 0 east, 1 west, 2 north, 3 south
-  const d=DAYS[day];G.day=day;AMP=d.amp;U.uAmp.value=AMP;const z0=day*3780+(G.runs|0)*2520,x0=day*2520+140;P0.x=x0;P0.z=rz(z0/S,x0)+4;if(way===1)P0.z-=8;else if(way>1){P0.z=z0+140;P0.x=rx(Math.round((x0-140)/S),P0.z)+(way===2?4:-4)}P0.yaw=roadAt(P0.x,P0.z,[1,-1,0,2][way]*Math.PI/2).a;Object.assign(P0,{park:0,tn:null,cap:1e9,braking:0,hold:0,calm:0,rough:0,bump:0,inDitch:0,sp:0,vx:0,vz:0,steer:0,hp:1,roll:0,pitch:0,air:0,drift:0,shopT:0,tw:0});P0.y=hgt(P0.x,P0.z);
+  const d=DAYS[day];G.day=day;AMP=d.amp;U.uAmp.value=AMP;Roads.load(day);
+  const o=Roads.start(way,(G.runs|0)+day*3),X=o.ax==='x',dir=X?(way%2?-1:1):way===3||way===1?1:-1;P0.x=X?o.t:rx(o.k,o.t)-4*dir;P0.z=X?rz(o.k,o.t)+4*dir:o.t;P0.yaw=Roads.yaw(o.ax,o.k,o.t,dir);Object.assign(P0,{park:0,tn:null,cap:1e9,braking:0,hold:0,calm:0,rough:0,bump:0,inDitch:0,sp:0,vx:0,vz:0,steer:0,hp:1,roll:0,pitch:0,air:0,drift:0,shopT:0,tw:0});P0.y=hgt(P0.x,P0.z);P0.endCap=1e9;P0.pref=null;
   applyLook(day);
   storms.length=0;for(let k=0;k<3;k++)storms[k]=null;gone.clear();populate(P0.x,P0.z);cars.forEach(c=>scene.remove(c.m));cars=[];
 }
@@ -63,8 +64,8 @@ function setRig(){if(rig)scene.remove(rig);rig=makeRig(crew().id)}
 const gripOf=(c,r)=>(r.onAny?(r.gravel?13.5:18):8.5)*mix(.88,1.14,cl((c.turn-1.05)/.4))*(c.gx||1)*(1-.16*(P0.core||0)); // sideways grip in m/s2
 // The next crossing road ahead, and the leg we would take by turning to side sd (-1 left, 1 right)
 function turnAhead(k,sd,look){
-  const r=k.road,X=r.ax==='x',dir=X?(Math.sin(r.a)>0?1:-1):(Math.cos(r.a)>0?-1:1),b=Math.round((X?k.x:k.z)/S);let t=null;
-  for(let q=b-1;q<=b+1;q++){const c=X?cross(r.k,q):cross(q,r.k),a=((X?c.x-k.x:c.z-k.z))*dir;if(a>-7&&a<look&&(!t||a<t.a))t={a,q,c}}
+  const r=k.road,X=r.ax==='x',h=Roads.heading(r),dir=h<2?1:-1,b=Math.round((X?k.x:k.z)/S);let t=null;
+  for(let q=b-1;q<=b+1;q++){const i=X?r.k:q,j=X?q:r.k;if(!Roads.exit(i,j,(h+(sd>0?1:3))%4))continue;const c=cross(i,j),a=(X?c.x-k.x:c.z-k.z)*dir;if(a>-7&&a<look&&(!t||a<t.a))t={a,q,c}}
   return t&&{ax:X?'z':'x',k:t.q,s:X?dir*sd:-dir*sd,c:t.c,sd,go:false,t:0,ahead:t.a}}
 const slide=()=>inp.drift&&G.mode==='drive';
 function steer(dt,c,k,r,st,f){ // returns the new forward speed
@@ -74,23 +75,31 @@ function steer(dt,c,k,r,st,f){ // returns the new forward speed
   // keep to the road: the wheel shifts you across it, bends are read a moment ahead, and the edges push back
   const lane=(st,s2)=>{const m=mix(.3,.1,cl(af/60)),th=angd(r.a,k.yaw),lim=r.hw-1.6,nxt=r.lat+(th*af+k.slip*.6)*(Math.abs(th)/(2*ym)+.16);
     let o=Math.abs(st)<.12?cl((r.hw*.48-r.lat)*.03,-.2,.2):s2*m;const over=Math.max(Math.abs(r.lat),nxt*Math.sign(r.lat))-lim;if(over>0){const b=-Math.sign(r.lat)*cl(.02+over*.06,0,.24);o=r.lat>0?Math.min(o,b):Math.max(o,b)}
-    const q=af*.22,an=r.ax==='x'?Math.atan2(1,-dwv(k.x+Math.sin(r.a)*q,r.k)):Math.atan2(dwv(k.z-Math.cos(r.a)*q,r.k+.5),-1);toward(r.a+angd(2*r.a,2*an)/2+o,5.5,1.2);k.settle=1};
+    const q=af*.22,an=Roads.yaw(r.ax,r.k,r.ax==='x'?k.x+Math.sin(r.a)*q:k.z-Math.cos(r.a)*q,1);toward(r.a+angd(2*r.a,2*an)/2+o,5.5,1.2);k.settle=1};
   k.hold=Math.abs(st)>.7&&st*(k.hs0||st)>0?(k.hold||0)+dt:0;k.hs0=st;k.calm=Math.max(0,(k.calm||0)-dt);
+  // the road itself bends or ends at the crossing ahead: take the only way on, or the side the player or the guide wants, without being asked
+  if(Math.abs(st)>.4)k.pref={sd:Math.sign(st),t:1.6};else if(k.pref&&(k.pref.t-=dt)<0)k.pref=null;
+  k.endCap=1e9;if(inLane&&!(k.calm>0)&&(!k.tn||!k.tn.auto&&!k.tn.go&&!k.tn.u)){const n=Roads.ahead(r,k.x,k.z,0);
+    if(n&&!n.on&&n.a<45+af*2.1){const g=route.turn&&route.turn.d<n.a+60?route.turn.k:'';
+      if(!n.l&&!n.r){k.endCap=Math.sqrt(60+30*Math.max(0,n.a-22));if(n.a<24&&af<12)k.tn={u:1,auto:1,sd:k.pref?k.pref.sd:r.lat>0?-1:1,a0:r.a,t:0}} // a dead end: turn around
+      else{const s0=storms[G.target],sd=!n.l?1:!n.r?-1:k.pref?k.pref.sd:g==='r'?1:g==='l'?-1:s0&&Math.sin(angd(r.a,Math.atan2(s0.x-k.x,-(s0.z-k.z))))<0?-1:1,t=turnAhead(k,sd,60+af*2.1);if(t){t.auto=n.l&&n.r?2:1;k.tn=t}}}}
   // 1. a corner: hold the wheel over near a crossing and the rig brakes, turns in and lines up with the new road
   if(!k.tn&&Math.abs(st)>.5&&inLane&&!(k.calm>0)){const rt=route.turn&&route.turn.k===(st>0?'r':'l')&&route.turn.d<90+af*2.4;k.tn=turnAhead(k,Math.sign(st),rt?70+af*2.2:22+af*1.15)}
   // coming in off a field at an angle: pick up the road instead of shooting across it
   if(!k.tn&&!inLane&&f>5&&k.drift<.5&&Math.abs(r.e)<1.05&&Math.abs(r.d)<r.hw+4+af*Math.sin(Math.abs(r.e))*.7){const e=angd(k.yaw,r.a),closing=r.lat*Math.sin(angd(r.a,k.yaw))<0||Math.abs(r.d)<r.hw+1;if(closing&&(Math.abs(st)<.15||e*st>0)){const X=r.ax==='x';k.tn={ax:r.ax,k:r.k,s:X?(Math.sin(r.a)>0?1:-1):(Math.cos(r.a)>0?-1:1),c:{x:k.x,z:k.z},sd:0,go:true,t:0,join:Math.abs(e)}}}
   if(!k.tn&&route.turn&&route.turn.k==='u'&&Math.abs(st)>.6&&inLane&&!(k.calm>0))k.tn={u:1,sd:Math.sign(st),a0:r.a,t:0};
   const T=k.tn;if(T&&T.u){ // the guide wants you to turn around: slow right down and swing it within the road
-    T.t+=dt;k.cap=8.5;if(af<14)k.yaw+=T.sd*ym*1.3*dt;else lane(0,0);const left=Math.abs(angd(k.yaw,T.a0+Math.PI));if(left<.4||T.t>7||st*T.sd<-.5||Math.abs(st)<.2&&left>2.2){k.tn=null;k.cap=1e9;k.calm=.7;k.hold=0}return f}
+    T.t+=dt;k.cap=8.5;if(af<14)k.yaw+=T.sd*ym*1.3*dt;else lane(0,0);const left=Math.abs(angd(k.yaw,T.a0+Math.PI));if(left<.4||T.t>7||!T.auto&&(st*T.sd<-.5||Math.abs(st)<.2&&left>2.2)){k.tn=null;k.cap=1e9;k.calm=.7;k.hold=0}return f}
   if(T){T.t+=dt;const X=T.ax==='x',vc=Math.sqrt(T.join?G0*r.hw*1.5/(1-Math.cos(Math.max(.2,T.join))):G0*(r.gravel?25:27))*(slide()?1.3:1),dv=[Math.sin(r.a),-Math.cos(r.a)];
     if(!T.go){const a=(T.c.x-k.x)*dv[0]+(T.c.z-k.z)*dv[1],Rc=vc*vc/G0,room=Math.max(4,a-Rc);T.ahead=a;k.cap=Math.sqrt(vc*vc+2*20*Math.max(0,room-4));if(a<Rc*.92+2+Math.max(0,af-vc)*.35)T.go=true;
       // far too fast and already there: carry on straight rather than fly into the field
       if(T.go&&a<Rc*.55&&af>vc*1.75){k.tn=null;k.cap=1e9;k.calm=.9;k.hold=0;if(inLane)lane(0,0);return f}
-      if(Math.abs(st)<.2||st*T.sd<0)T.off=(T.off||0)+dt;else T.off=0;if(T.off>.12&&!T.go){k.tn=null}}
-    if(k.tn&&T.go){k.cap=vc;const hw1=hw(T.k),al=Math.max(0,(X?k.x-T.c.x:k.z-T.c.z)*T.s)+11+af*.34,u=(X?T.c.x:T.c.z)+T.s*al,ln=hw1*.46*T.s,tx=X?u:rx(T.k,u)-ln,tz=X?rz(T.k,u)+ln:u;
-      toward(Math.atan2(tx-k.x,-(tz-k.z)),6,1.55);const ta=X?Math.atan2(T.s,-dwv(u,T.k)*T.s):Math.atan2(dwv(u,T.k+.5)*T.s,-T.s);
-      if(Math.abs(angd(k.yaw,ta))<.14||T.t>5||st*T.sd<-.5){k.tn=null;k.calm=.7;k.hold=0}}
+      
+      if(T.auto?st*T.sd<-.4:Math.abs(st)<.2||st*T.sd<0)T.off=(T.off||0)+dt;else T.off=0;
+      if(!T.go&&T.off>(T.auto===1?.8:.12)){k.tn=null;if(T.auto===1)k.calm=1.2}} // at a T the wheel picks the other side; at a bend it takes a firm hold to drive off
+    if(k.tn&&T.go){k.cap=vc;const hw1=hw(T.k,T.ax,(X?T.c.x:T.c.z)+T.s*20)||r.hw,al=Math.max(0,(X?k.x-T.c.x:k.z-T.c.z)*T.s)+11+af*.34,u=(X?T.c.x:T.c.z)+T.s*al,ln=hw1*.46*T.s,tx=X?u:rx(T.k,u)-ln,tz=X?rz(T.k,u)+ln:u;
+      toward(Math.atan2(tx-k.x,-(tz-k.z)),6,1.55);const ta=Roads.yaw(T.ax,T.k,u,T.s);
+      if(Math.abs(angd(k.yaw,ta))<.14||T.t>9||!T.auto&&(T.t>5||st*T.sd<-.5)){k.tn=null;k.calm=.7;k.hold=0}}
     if(k.tn){if(!T.go&&inLane)lane(0,0);return f}}
   k.cap=1e9;
   // 2. on the road: the wheel picks your place on it, and the edges push back unless you really mean to leave
@@ -116,6 +125,8 @@ function stepCar(dt){
   let vm=c.v*(bed===2?c.off:bed===1?mix(c.off,1,.55):r.gravel?mix(.86,.98,c.off):1);if(G.mode==='cam')vm*=.7;
   // corner speed: set by the turn we are making, or by the guide's next turn
   let cap=k.tn?k.cap||1e9:1e9;if(on&&!k.tn&&G.mode==='drive'&&route.turn&&route.turn.k!=='u'&&route.at){const d=route.turn.d-Math.hypot(k.x-route.at.x,k.z-route.at.z);if(d>-4&&d<190)cap=Math.sqrt((r.gravel?420:640)+2*13*Math.max(0,d-28))}
+  cap=Math.min(cap,k.endCap||1e9);
+  if(on&&!k.tn&&f>18){const X=r.ax==='x',t=X?k.x:k.z,q=(X?Math.sin(r.a):-Math.cos(r.a))>0?1:-1,b=Math.abs(Roads.slope(X?0:1,r.k,t+q*75)-Roads.slope(X?0:1,r.k,t+q*25))/50;if(b>.002)cap=Math.min(cap,Math.sqrt(gripOf(c,r)*.75/b))} // ease off for a tight bend
   if(bed===2&&!k.inDitch){k.inDitch=1;if(f>16){const h=cl(f/60);f*=1-.13*h*(1.25-c.off);k.shake=Math.max(k.shake||0,.35+h*.5);k.bump=1;Snd.crash(.22+.3*h);if(G.on)hurt(.03*h*(1-c.arm))}}else if(bed===0)k.inDitch=0;
   // k.park: the parking brake. The rig stops and stays stopped until the player drives on.
   if(k.park){const b=(on?24:13)*dt;f=Math.abs(f)<=b?0:f-Math.sign(f)*b;if(Math.abs(f)<3)l*=Math.exp(-dt*7);k.braking=1}
@@ -133,6 +144,8 @@ function stepCar(dt){
     if(D<rr){const p=Math.pow(1-D/rr,1.5)*t.str*(1-c.arm*.6);k.vx+=(dx/D*20-dz/D*16)*p*dt;k.vz+=(dz/D*20+dx/D*16)*p*dt;if(D<w*1.6+16)hurt(dt*.05*(1-c.arm))}
     if(D<w*(c.arm>.6?.62:.95)+3&&t.str>.5){k.air=2.6;k.tor=t;k.ta=Math.atan2(k.z-t.z,k.x-t.x);k.tr=D;say(lineOf('toss'),'warn');Snd.crash(1);hurt(.35*(1-c.arm*.5));k.park=0;return}}
   k.x+=k.vx*dt;k.z+=k.vz*dt;k.sp=f;k.slip=l;
+  // water slows the rig down; deep water turns it back to the shore
+  if(!on&&Roads.gap(k.x,k.z)<-1){const g=Roads.gap(k.x,k.z),q=Math.exp(-dt*(g<-9?2.6:1.1));k.vx*=q;k.vz*=q;k.rough=1;if(g<-9){const a=Roads.gap(k.x+22,k.z)-Roads.gap(k.x-22,k.z),b=Roads.gap(k.x,k.z+22)-Roads.gap(k.x,k.z-22),L=Math.hypot(a,b)||1;k.vx+=a/L*24*dt;k.vz+=b/L*24*dt;if(!k.wade){k.wade=1;pop('Too deep')}}}else if(on)k.wade=0;
   // things you can hit
   for(const o of solids){const dx=k.x-o.x,dz=k.z-o.z,q=o.r+1.3;if(dx*dx+dz*dz<q*q){
     if(o.t==='bale'){gone.add(o.id);o.r=-9;for(let i=0;i<14;i++)puff(o.x,hgt(o.x,o.z)+1.2,o.z,k.vx*.6+rnd(-7,7),rnd(3,9),k.vz*.6+rnd(-7,7),.5,2,rnd(.5,1.1),'#d2ad5c',.9);k.vx*=.86;k.vz*=.86;Snd.crash(.4);hurt(.015);populate(k.x,k.z);break}
@@ -159,41 +172,42 @@ function brakeDown(n){ // n is when the finger or key landed, so slow frames can
   if(n-brakeAt<340&&Math.abs(inp.r-inp.l+inp.ana)<.25){brakeAt=0;parkAt=n;inp.drift=0;setPark(1);if(P0.park)pop('Parking brake on');return}brakeAt=n;inp.drift=1}
 function setPark(v){if(G.mode!=='drive'||P0.air>0||!!P0.park===!!v)return;P0.park=v?1:0;P0.tn=null;P0.cap=1e9;Snd.tick2()}
 function hurt(v){if(!G.on||G.mode==='air')return;P0.hp-=v;if(v>.03&&!calm)P0.shake=Math.max(P0.shake||0,.7);if(P0.hp<=0){P0.hp=.6;G.t+=20;G.tows=(G.tows||0)+1;say(lineOf('tow'),'warn',4.5);Snd.bad();pop('Towed: 20 seconds lost');P0.tow=1}}
-function toRoad(){const r=roadAt(P0.x,P0.z,P0.yaw);if(r.ax==='x')P0.z=rz(r.k,P0.x)+(Math.sin(r.a)>0?4:-4);else P0.x=rx(r.k,P0.z)+(Math.cos(r.a)>0?4:-4);P0.yaw=roadAt(P0.x,P0.z,P0.yaw).a;P0.vx=Math.sin(P0.yaw)*14;P0.vz=-Math.cos(P0.yaw)*14}
+function toRoad(){const o=Roads.nearest(P0.x,P0.z);if(!o)return;const X=o.ax==='x',a=Roads.yaw(o.ax,o.k,o.t,1),dir=Math.abs(angd(P0.yaw,a))<Math.PI/2?1:-1;if(X)P0.z=rz(o.k,P0.x)+4*dir;else P0.x=rx(o.k,P0.z)-4*dir;P0.yaw=Roads.yaw(o.ax,o.k,o.t,dir);P0.vx=Math.sin(P0.yaw)*14;P0.vz=-Math.cos(P0.yaw)*14}
 function toss(dt){const k=P0,t=k.tor;k.air-=dt;const p=1-k.air/2.6;k.ta+=dt*(4.2-p*2.2);const R0=mix(k.tr,(t.o.f[0]+9)*2.4+80,p*p);k.x=t.x+Math.cos(k.ta)*R0;k.z=t.z+Math.sin(k.ta)*R0;k.y=hgt(k.x,k.z)+Math.sin(Math.min(1,p*1.02)*Math.PI)*34;k.yaw+=dt*5;k.roll=Math.sin(p*9)*1.2;k.pitch=Math.sin(p*7)*.8;k.gp=k.gr=0;k.sp=20;if(k.air<=0){k.air=0;k.roll=k.pitch=0;toRoad();k.shake=1;Snd.crash(1);hype(100);pop('You flew! +100');for(let i=0;i<20;i++)puff(k.x,hgt(k.x,k.z)+.5,k.z,rnd(-9,9),rnd(1,6),rnd(-9,9),1,5,1.2,DAYS[G.day].dust,.6)}}
 function poseRig(){const k=P0,g=rig,u=g.userData;g.position.set(k.x,k.y,k.z);g.rotation.set(0,0,0);g.rotation.order='YXZ';g.rotation.y=-k.yaw;g.rotation.x=(k.gp||0)+(k.air>0?k.pitch*3:0);g.rotation.z=(k.gr||0)+(k.air>0?k.roll*3:0);u.b.rotation.z=k.air>0?0:k.roll;u.b.rotation.x=k.air>0?0:k.pitch;
   for(const w of u.wh){w.p.rotation.y=w.front?-k.steer*.42-(k.drift*k.steer*-.5):0;w.m.rotation.x=-k.tw}
   RigKit.lights(u,(k.park||inp.drift&&G.mode==='drive')?1:0,0)}
 
 // ===== Traffic =====
+// Moves a car d metres along its road. At a crossing it goes straight on, now and then turns, and always turns where the road does. Returns its heading.
+function driveOn(c,d){
+  if(c.arc){const o=c.arc,p=o.p;o.u+=d*.6/o.L;const u=Math.min(1,o.u),v=1-u,f=i=>v*v*v*p[0][i]+3*v*v*u*p[1][i]+3*v*u*u*p[2][i]+u*u*u*p[3][i],g=i=>v*v*(p[1][i]-p[0][i])+2*v*u*(p[2][i]-p[1][i])+u*u*(p[3][i]-p[2][i]);c.x=f(0);c.z=f(1);
+    if(u>=1){Object.assign(c,o.to);c.arc=null}return Math.atan2(g(0),-g(1))}
+  c.s+=c.dir*d;const X=c.ax==='x',at=(ax,k,s,dir,l)=>ax==='x'?[s,rz(k,s)+dir*l]:[rx(k,s)-dir*l,s],a=Roads.yaw(c.ax,c.k,c.s,c.dir);[c.x,c.z]=at(c.ax,c.k,c.s,c.dir,c.lane);
+  const h=X?(c.dir>0?0:2):(c.dir>0?1:3),q=Math.round(c.s/S),i=X?c.k:q,j=X?q:c.k,o=cross(i,j),far=((X?o.x:o.z)-c.s)*c.dir;
+  if(far>0&&far<14&&c.nd!==i*4096+j){c.nd=i*4096+j;const E=e=>Roads.exit(i,j,(h+e)%4),t=[1,3].filter(E);if(!E(0)||t.length&&Math.random()<.12){const e=t.length?pick(t):2,n=(h+e)%4,ax=n%2?'z':'x',dir=n<2?1:-1,k=ax==='x'?i:j,s=e===2?c.s:(ax==='x'?o.x:o.z)+dir*15,lane=hw(k,ax,s)*.48,B=at(ax,k,s,dir,lane),b=Roads.yaw(ax,k,s,dir),L=Math.max(9,Math.hypot(B[0]-c.x,B[1]-c.z)),m=L*.45;
+    c.arc={u:0,L:L*1.1,p:[[c.x,c.z],[c.x+Math.sin(a)*m,c.z-Math.cos(a)*m],[B[0]-Math.sin(b)*m,B[1]+Math.cos(b)*m],B],to:{ax,k,s,dir,lane}}}}
+  return a}
 function stepTraffic(dt){
-  if(G.on&&cars.length<9)for(let n=0;n<2;n++){const f=P0.sp>5?1:pick([-1,1]),a=P0.yaw+rnd(-.9,.9),r=rnd(380,760),x=P0.x+Math.sin(a)*r*f,z=P0.z-Math.cos(a)*r*f,ax=Math.random()<.5?'x':'z',k=Math.round((ax==='x'?z:x)/S);if(!isHi(k)&&Math.random()<.7)continue;const m=makeTraffic();cars.push({m,ax,k,s:ax==='x'?x:z,dir:pick([-1,1]),v:rnd(20,30)*(isHi(k)?1:.7),hit:0,x:0,z:0,yaw:0,lane:hw(k)*.48})}
+  if(G.on&&cars.length<9)for(let n=0;n<2;n++){const f=P0.sp>5?1:pick([-1,1]),a=P0.yaw+rnd(-.9,.9),r=rnd(380,760),x=P0.x+Math.sin(a)*r*f,z=P0.z-Math.cos(a)*r*f,ax=Math.random()<.5?'x':'z',k=Math.round((ax==='x'?z:x)/S),s=ax==='x'?x:z,q=Roads.cls(ax,k,s);if(Math.random()>[0,.04,.22,.7,1][q])continue;const m=makeTraffic();cars.push({m,ax,k,s,dir:pick([-1,1]),v:rnd(20,30)*[0,.55,.7,.9,1][q],hit:0,x:0,z:0,yaw:0,lane:hw(k,ax,s)*.48})}
   for(let i=cars.length-1;i>=0;i--){const c=cars[i];let w=c.hit>0?.25:1;
     {const ux=Math.sin(c.yaw),uz=-Math.cos(c.yaw),dx=P0.x-c.x,dz=P0.z-c.z,al=dx*ux+dz*uz,sp=P0.vx*ux+P0.vz*uz;if(c.x&&al>0&&al<70&&Math.abs(dx*-uz+dz*ux)<3&&sp<c.v)w=Math.min(w,Math.max(cl((al-c.m.userData.len-9)/38),0))} // drivers behind you slow down and wait
-    c.s+=c.dir*c.v*w*dt;let a;if(c.ax==='x'){a=Math.atan2(c.dir,-dwv(c.s,c.k)*c.dir);c.x=c.s;c.z=rz(c.k,c.s)+c.dir*c.lane}else{a=Math.atan2(dwv(c.s,c.k+.5)*c.dir,-c.dir);c.z=c.s;c.x=rx(c.k,c.s)-c.dir*c.lane}
+    const a=driveOn(c,c.v*w*dt);
     c.yaw=a;const D=Math.hypot(c.x-P0.x,c.z-P0.z);if(D>950){scene.remove(c.m);cars.splice(i,1);continue}
     c.m.position.set(c.x,hgt(c.x,c.z),c.z);c.m.rotation.order='YXZ';c.m.rotation.y=-a+(c.hit>0?Math.sin(c.hit*14)*.12*c.hit:0);c.m.rotation.x=Math.atan((hgt(c.x+Math.sin(a)*2,c.z-Math.cos(a)*2)-hgt(c.x-Math.sin(a)*2,c.z+Math.cos(a)*2))/4)}
 }
 
-// ===== Guide: a simple route on the road grid to the storm you picked =====
+// ===== Guide: the way along the roads to the storm you picked =====
 let route={pts:[],turn:null,d:0};
 function chooseTarget(){const s=storms[G.target];if(G.userTarget&&s&&s.st!=='die'&&s.cy===G.tcy)return;G.userTarget=false;let b=null;for(const o of storms){if(!o)continue;const D=Math.hypot(o.x-P0.x,o.z-P0.z);const v=D+(o.st==='tor'?(o.dur-o.t<14?1500:0):o.st==='rot'?700:o.st==='die'?6000:1500)-(o.k===G.target?300:0);if(!b||v<b.v)b={v,o}}if(b)G.target=b.o.k}
 function plan(){
   if(P0.tn&&!P0.tn.join&&route.pts.length)return; // keep the arrows steady while turning
   chooseTarget();const s=storms[G.target];route.pts=[];route.turn=null;route.at={x:P0.x,z:P0.z};if(!s)return;
   const c=s.tor||s,D=Math.hypot(c.x-P0.x,c.z-P0.z);route.d=D;const eta=cl(D/48,0,40)*s.v,tx=c.x+s.vx*eta,tz=c.z+s.vz*eta;
-  const R0=P0.road||roadAt(P0.x,P0.z,P0.yaw),gi=Math.round((tz-wv(tx,Math.round(tz/S)))/S),gj=Math.round((tx-wv(tz,Math.round(tx/S)+.5))/S);
   if(D<330)return;
-  const legs=[];if(R0.ax==='x'){const i=R0.k,dir=Math.sin(R0.a)>0?1:-1,to=cross(i,gj).x;
-      if(gi===i)legs.push(['x',i,P0.x,to]);else if((to-P0.x)*dir>4)legs.push(['x',i,P0.x,to],['z',gj,cross(i,gj).z,cross(gi,gj).z]);
-      else{let j=dir>0?Math.floor(P0.x/S):Math.ceil(P0.x/S);while((cross(i,j).x-P0.x)*dir<24)j+=dir;legs.push(['x',i,P0.x,cross(i,j).x],['z',j,cross(i,j).z,cross(gi,j).z],['x',gi,cross(gi,j).x,cross(gi,gj).x])}}
-  else{const j=R0.k,dir=Math.cos(R0.a)>0?-1:1,to=cross(gi,j).z;
-      if(gj===j)legs.push(['z',j,P0.z,to]);else if((to-P0.z)*dir>4)legs.push(['z',j,P0.z,to],['x',gi,cross(gi,j).x,cross(gi,gj).x]);
-      else{let i=dir>0?Math.floor(P0.z/S):Math.ceil(P0.z/S);while((cross(i,j).z-P0.z)*dir<24)i+=dir;legs.push(['z',j,P0.z,cross(i,j).z],['x',i,cross(i,j).x,cross(i,gj).x],['z',gj,cross(i,gj).z,cross(gi,gj).z])}}
-  const dv=l=>{const s=Math.sign(l[3]-l[2])||1;return l[0]==='x'?[s,0]:[0,s]};
-  const fw=[Math.sin(P0.yaw),-Math.cos(P0.yaw)],d0=dv(legs[0]);if(Math.abs(legs[0][3]-legs[0][2])>30&&d0[0]*fw[0]+d0[1]*fw[1]<-.35)route.turn={k:'u',d:0};
-  else if(legs[1]&&Math.abs(legs[1][3]-legs[1][2])>20){const a=dv(legs[0]),b=dv(legs[1]);route.turn={k:a[0]*b[1]-a[1]*b[0]>0?'r':'l',d:Math.abs(legs[0][3]-legs[0][2])}}
-  let left=CN;for(const l of legs){const q=Math.sign(l[3]-l[2])||1;let t=q>0?Math.ceil((l[2]+(l===legs[0]?14:4))/17)*17:Math.floor((l[2]-(l===legs[0]?14:4))/17)*17;for(;(l[3]-t)*q>5&&left>0;t+=17*q,left--){if(l[0]==='x')route.pts.push([t,rz(l[1],t),Math.atan2(q,-dwv(t,l[1])*q)]);else route.pts.push([rx(l[1],t),t,Math.atan2(dwv(t,l[1]+.5)*q,-q)])}if(left<=0)break}
+  const way=Roads.find(P0.road||roadAt(P0.x,P0.z,P0.yaw),P0.x,P0.z,tx,tz,Math.abs(P0.sp));if(!way)return;
+  const legs=way.legs;route.turn=way.turn&&(way.turn.k==='u'||legs[1]&&Math.abs(legs[1][3]-legs[1][2])>20)?way.turn:null;
+  let left=CN;for(const l of legs){const q=Math.sign(l[3]-l[2])||1;let t=q>0?Math.ceil((l[2]+(l===legs[0]?14:4))/17)*17:Math.floor((l[2]-(l===legs[0]?14:4))/17)*17;for(;(l[3]-t)*q>5&&left>0;t+=17*q,left--){if(l[0]==='x')route.pts.push([t,rz(l[1],t),Roads.yaw('x',l[1],t,q)]);else route.pts.push([rx(l[1],t),t,Roads.yaw('z',l[1],t,q)])}if(left<=0)break}
 }
 function drawRoute(){const n=G.mode==='drive'?route.pts.length:0;for(let i=0;i<n;i++){const p=route.pts[i],D=Math.hypot(p[0]-P0.x,p[1]-P0.z);_e.set(0,-p[2],0);const s=.8+.22*Math.sin(U.uT.value*7-i*.8);_m.compose(_v.set(p[0],hgt(p[0],p[1])+.16+D*.0022,p[1]),_q.setFromEuler(_e),_s.set(s,1,s));chev.setMatrixAt(i,_m)}chev.count=n;chev.instanceMatrix.needsUpdate=true}
 

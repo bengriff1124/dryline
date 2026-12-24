@@ -67,7 +67,7 @@ const Env=(()=>{
   // the sky mesh is added by 14_sky.js; this shell adds the lit ground with its road below, and the dark mass of the storms above
   const shell=new T.Mesh(new T.SphereGeometry(700,32,24),mat('varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',`
   varying vec3 vD;void main(){vec3 d=normalize(vD);float l=length(d.xz)+1e-4;
-   if(d.y<0.){vec2 p=uCar.xy+d.xz*(1.1/max(-d.y,.003));float d1,d2,i,j;vec2 cc=cellOf(p,d1,d2,i,j);float e=min(abs(d1)-mix(6.5,8.5,isHi(i)),abs(d2)-mix(6.5,8.5,isHi(j)));
+   if(d.y<0.){vec2 p=uCar.xy+d.xz*(1.1/max(-d.y,.003));float d1,d2,i,j;vec2 cc=cellOf(p,d1,d2,i,j);float e=min(abs(d1)-gW1,abs(d2)-gW2);
     vec3 a=mix(vec3(.07),mix(uVerge,(uCrop[0]+uCrop[1]+uCrop[2]+uCrop[3]+uCrop[4])*.2,smoothstep(8.,16.,e))*.75,smoothstep(-1.,1.5,e));
     gl_FragColor=vec4(mix(a*(uSunC*uSun.y*sunVis(p)+ambient(vec3(0.,1.,0.))*mix(.5,1.,stormShade(p))/uEnvI),hz(d),exp(d.y*26.)),1.);return;}
    vec4 o=vec4(0.);for(int k=0;k<3;k++){vec4 s=uSt[k];if(s.z<=0.)continue;vec2 q=s.xy-uEye.xz;float D=length(q),t=dot(q,d.xz)/l,lat=abs(q.x*d.z-q.y*d.x)/l,y=t*d.y/l;

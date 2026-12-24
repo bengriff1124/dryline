@@ -38,30 +38,44 @@ const Fields=(()=>{
   const CARD=['wheat','stub','corn','stub','short','milo','tall','cotton'];
   const u={uCM:{value:tq},uFM:{value:tc},uKind:{value:[0,1,2,3,4].map(()=>new T.Vector4())},uTint:{value:[0,1,2,3,4].map(()=>V(1,1,1))},uTintV:{value:V(1,1,1)},uSoil:{value:C(0)},uGrav:{value:C(0)},uDry:{value:C(0)},uLq:{value:2}};
   let day=-1;const own=new Float64Array(N*N);
-  const farm=t=>t<.34,at4=(cx,cz)=>{const t=HS(cx,cz,1),z=(cz+.3+.4*HS(cx,cz,2))*S;return t<.34?[rx(cx,z)+44+HS(cx,cz,3)*12,z,1]:t<.5?[0,0,2]:t<.62?[(cx+.5+.2*(HS(cx,cz,6)-.5))*S,(cz+.5+.2*(HS(cx,cz,7)-.5))*S,3]:t<.76?[(cx+.3+.4*HS(cx,cz,9))*S,(cz+.3+.4*HS(cx,cz,10))*S,4]:t<.79?[rx(cx,(cz+.5)*S)+60,(cz+.5)*S,5]:[0,0,0]};
+  // a place inside a cell, u and v from its west and north road to its east and south road
+  const spot=(cx,cz,u,v)=>{let x=(cx+u)*S,z=(cz+v)*S;for(let n=0;n<2;n++){z=mix(rz(cz,x),rz(cz+1,x),v);x=mix(rx(cx,z),rx(cx+1,z),u)}return[x,z]};
+  // what stands in a cell: 1 farm, 2 bales, 3 wind turbine, 4 cattle, 6 town, 7 wood, 0 nothing. Everything keeps clear of water, rails and missing roads.
+  const PIV=[.2,.34,.16,.0],free=(l,r)=>l.every(([x,z])=>Roads.gap(x,z)>r);let tyC=new Map();
+  function type(cx,cz){const key=cz*65536+cx;let v=tyC.get(key);if(v!==undefined)return v;const o=Roads.cellThing(cx,cz),t=HS(cx,cz,1);v=0;
+    if(o)v=o===1?7:6;
+    else if(t<.34){const z=(cz+.3+.4*HS(cx,cz,2))*S,x=rx(cx,z)+44;if(Roads.cls('z',cx,z)>1&&free([[x+16,z-24],[x+16,z],[x+4,z+34],[x+30,z+66]],24)&&z-rz(cz,x+20)>50&&rz(cz+1,x+20)-z>88)v=1}
+    else if(t<.5)v=2;else if(t<.68){if(Math.max(day,0)!==2&&HS(cx>>2,cz>>2,207)<.36&&free([spot(cx,cz,.5,.5)],60))v=3}else if(t<.82)v=4;
+    if(tyC.size>9000)tyC=new Map();tyC.set(key,v);return v}
+  // centre-pivot irrigation: four round fields in a flat, dry, square cell
+  const pivot=(cx,cz)=>{if(HS(cx>>1,cz>>1,211)*.6+HS(cx,cz,210)*.4>PIV[Math.max(day,0)]*1.35||Roads.cellThing(cx,cz)||type(cx,cz)===1||type(cx,cz)===3)return false;for(const[u,v]of[[0,0],[1,0],[0,1],[1,1]]){const c=cross(cz+v,cx+u);if(Math.abs(c.x-(cx+u)*S)>9||Math.abs(c.z-(cz+v)*S)>9)return false}for(let q=0;q<9;q++)if(Roads.gap((cx+.12+.38*(q%3))*S,(cz+.12+.38*(q/3|0))*S)<60)return false;return true};
+  const at4=(cx,cz)=>{const y=type(cx,cz);if(y===1){const z=(cz+.3+.4*HS(cx,cz,2))*S;return[rx(cx,z)+44+HS(cx,cz,3)*12,z,1]}if(y===3){const[x,z]=spot(cx,cz,.5+.2*(HS(cx,cz,6)-.5),.5+.2*(HS(cx,cz,7)-.5));return[x,z,3]}if(y===6){const c=cross(cz,cx);return[c.x,c.z,6]}return[0,0,y]};
   // crop slot of a quarter cell; bales lie on stubble and cows graze on grass
-  function slot(cx,cz,sx,sz){const m=HS(cx,cz,201);if(m<.35)sx=0;else if(m<.7)sz=0;const D=DAY[Math.max(day,0)].k,t=HS(cx,cz,1),want=t>=.34&&t<.5?1:t>=.62&&t<.76?4:-1;
-    if(want>=0){const s=D.findIndex(k=>k[0]===want);if(s>=0&&!(sx&&sz))return s}
+  function slot(cx,cz,sx,sz){const m=HS(cx,cz,201);if(m<.35)sx=0;else if(m<.7)sz=0;const D=DAY[Math.max(day,0)].k,y=type(cx,cz),want=y===2?1:y===4||y===7?4:-1;
+    if(want>=0){const s=D.findIndex(k=>k[0]===want);if(s>=0&&(y===7||!(sx&&sz)))return s}
     let r=HS(cx*2+sx,cz*2+sz,202);for(let s=0;s<5;s++){r-=D[s][1];if(r<0)return s}return 0}
-  const cell=(x,z)=>{const i=Math.round(z/S),j=Math.round(x/S),d1=z-rz(i,x),d2=x-rx(j,z);return{cx:d2>0?j:j-1,cz:d1>0?i:i-1,e:Math.min(Math.abs(d1)-hw(i),Math.abs(d2)-hw(j)),d1,d2,i,j}};
-  const kind=(cx,cz,sx,sz)=>DAY[Math.max(day,0)].k[slot(cx,cz,sx,sz)][0];
-  const kindAt=(x,z)=>{const c=cell(x,z),s=slot(c.cx,c.cz,x>(c.cx+.5)*S?1:0,z>(c.cz+.5)*S?1:0);return DAY[Math.max(day,0)].k[s][0]};
+  const grass=()=>{const D=DAY[Math.max(day,0)].k,s=D.findIndex(k=>k[0]===4);return s<0?D.findIndex(k=>k[0]===6):s};
+  const cell=(x,z)=>{const i=Math.round(z/S),j=Math.round(x/S),d1=z-rz(i,x),d2=x-rx(j,z);return{cx:d2>0?j:j-1,cz:d1>0?i:i-1,e:Math.min(Math.abs(d1)-hw(i,'x',x),Math.abs(d2)-hw(j,'z',z)),d1,d2,i,j}};
+  const kind=(cx,cz,sx,sz)=>DAY[Math.max(day,0)].k[pivot(cx,cz)?grass():slot(cx,cz,sx,sz)][0]; // along the edge of a cell
+  const kindAt=(x,z)=>{const c=cell(x,z);return kind(c.cx,c.cz,x>(c.cx+.5)*S?1:0,z>(c.cz+.5)*S?1:0)};
   // tint that takes a card's mean colour m to the field colour c; hue moves only part of the way so that heads and leaves keep their own colours
   const tone=(o,c,m,k)=>{const L=(a,b,c)=>a*.25+b*.65+c*.1,g=cl(L(c.r,c.g,c.b)/L(...m),.35,2.4);o.set(...[c.r/m[0],c.g/m[1],c.b/m[2]].map(v=>g*mix(1,cl(v/g,.4,2),k)))};
   function update(px,pz){
-    if(G.day!==day){day=G.day;const D=DAY[day],cr=DAYS[day].crop.map(C);D.k.forEach(([k],s)=>{u.uKind.value[s].set(k,H[k],ROW[k],0);tone(u.uTint.value[s],cr[s],MEAN[CARD[k]],k===2||k===5?.35:.75)});
+    if(G.day!==day){day=G.day;tyC=new Map();const D=DAY[day],cr=DAYS[day].crop.map(C);D.k.forEach(([k],s)=>{u.uKind.value[s].set(k,H[k],ROW[k],0);tone(u.uTint.value[s],cr[s],MEAN[CARD[k]],k===2||k===5?.35:.75)});
       tone(u.uTintV.value,C(DAYS[day].verge),MEAN.tall,.75);u.uSoil.value.set(D.soil);u.uGrav.value.set(D.grav);u.uDry.value.set(D.dry)}
     const ci=Math.floor(px/S),cj=Math.floor(pz/S),w=(a,n)=>((a%n)+n)%n,tag=day*1e8;let fresh=0;
-    for(let b=-20;b<=20;b++)for(let a=-20;a<=20;a++){const cx=ci+a,cz=cj+b,m=HS(cx,cz,201),o=(w(cz,N)*N+w(cx,N))*4,id=tag+(cz+4000)*10000+cx+4000;if(own[o>>2]===id)continue;own[o>>2]=id;fresh=1;const f=at4(cx,cz);c[o]=f[0];c[o+1]=f[1];c[o+2]=f[2];c[o+3]=HS(cz,cx,77)<.17&&(isHi(cz)||isHi(cx))?1:0;
-      for(let y=0;y<2;y++)for(let x=0;x<2;x++){const p=(w(cz*2+y,M)*M+w(cx*2+x,M))*4,rx_=m<.35?0:x,rz_=m>=.35&&m<.7?0:y;q[p]=slot(cx,cz,x,y);q[p+1]=HS(cx*2+rx_,cz*2+rz_,203)*255;q[p+2]=(HS(cx*2+rx_,cz*2+rz_,204)<.5?1:0)+(m>=.35?2:0)+(m<.35||m>=.7?4:0);q[p+3]=HS(cx*2+rx_,cz*2+rz_,205)*255}}
+    for(let b=-20;b<=20;b++)for(let a=-20;a<=20;a++){const cx=ci+a,cz=cj+b,m=HS(cx,cz,201),o=(w(cz,N)*N+w(cx,N))*4,id=tag+(cz+4000)*10000+cx+4000;if(own[o>>2]===id)continue;own[o>>2]=id;fresh=1;const f=at4(cx,cz);c[o]=f[0];c[o+1]=f[1];c[o+2]=f[2];c[o+3]=Roads.station(cz,cx)?1:0;const pv=pivot(cx,cz);
+      for(let y=0;y<2;y++)for(let x=0;x<2;x++){const p=(w(cz*2+y,M)*M+w(cx*2+x,M))*4,rx_=m<.35?0:x,rz_=m>=.35&&m<.7?0:y;q[p]=slot(cx,cz,pv?x:x,y);if(pv&&HS(cx*2+x,cz*2+y,212)<.85)q[p]+=64+8*grass();q[p+1]=HS(cx*2+rx_,cz*2+rz_,203)*255;q[p+2]=(HS(cx*2+rx_,cz*2+rz_,204)<.5?1:0)+(pv||m>=.35?2:0)+(pv||m<.35||m>=.7?4:0);q[p+3]=HS(cx*2+rx_,cz*2+rz_,205)*255}}
     if(fresh)tq.needsUpdate=tc.needsUpdate=true}
   Q.on.push(n=>u.uLq.value=n);
-  return{u,update,cell,kindAt,kind,slot,H,MEAN}})();
+  return{u,update,cell,kindAt,kind,slot,type,spot,pivot,H,MEAN}})();
 
 // shader code shared by the ground, the plants and the trees
 const LANDLIB=`
 uniform highp sampler2D uCM,uFM;uniform vec4 uKind[5];uniform vec3 uTint[5],uTintV,uSoil,uGrav,uDry;uniform float uLq;
-vec4 fieldAt(vec2 c,vec2 p){return texelFetch(uCM,ivec2(mod(c*2.+step((c+.5)*S,p)+.5,128.)),0)*255.;}
+// under a centre pivot the crop is round (98 m) and the corners are grass
+vec4 fieldAt(vec2 c,vec2 p){vec2 h=step((c+.5)*S,p);vec4 f=floor(texelFetch(uCM,ivec2(mod(c*2.+h+.5,128.)),0)*255.+.5);
+ if(f.r>63.5){f.r-=64.;float g=floor(f.r/8.);vec2 q=p-(c+.25+.5*h)*S;f.r=dot(q,q)<9604.?f.r-g*8.:g;}return f;}
 vec4 thingAt(vec2 c){return texelFetch(uFM,ivec2(mod(c+.5,64.)),0);}
 // distance to the line where two fields of one cell meet
 float seam(vec2 c,vec2 p,float fl){vec2 q=abs(p-(c+.5)*S);float sx=mod(floor(fl/2.+.01),2.),sz=mod(floor(fl/4.+.01),2.);return min(sx>.5?q.x:1e3,sz>.5?q.y:1e3);}
@@ -70,12 +84,14 @@ vec3 yardAt(vec2 p,vec4 f,float d1,float d2){vec3 o=vec3(0.);float n=(texture2D(
  if(abs(f.z-1.)<.3){vec2 q=p-f.xy;vec2 b=abs(q-vec2(17.,17.))-vec2(27.,37.);o.x=1.-smoothstep(-2.,2.,max(b.x,b.y)+n*3.);
   float g=min(length((q-vec2(20.,18.5))*vec2(1.,1.15))-9.5,max(abs(q.y-18.)-2.3,q.x-20.));g=min(g,max(abs(q.x-26.8)-2.2,abs(q.y-2.)-16.));o.y=(1.-smoothstep(-.5,.5,g+n*.9));}
  else if(abs(f.z-3.)<.3){vec2 q=p-f.xy;o.y=1.-smoothstep(-.6,.6,length(q)-9.+n);}
- else if(abs(f.z-5.)<.3){vec2 q=p-f.xy;o.x=1.-smoothstep(12.,15.,length(q)+n*2.);o.y=1.-smoothstep(-.5,.5,max(abs(q.y)-2.,q.x)+n*.6);}
- if(f.w>.5&&d1>0.&&d2>0.){vec2 b=abs(vec2(d2,d1)-vec2(27.,29.))-vec2(19.,23.);float e=max(b.x,b.y);o.z=1.-smoothstep(-.05,.05,e);o.x=max(o.x,1.-smoothstep(3.,5.,e+n*2.));}
+ else if(abs(f.z-6.)<.3){vec2 q=p-f.xy,a=abs(mod(q+35.,70.)-35.);if(min(q.x,q.y)>0.&&q.x<289.6&&q.y<219.6){float st=1e3;if(q.x>30.)st=a.x;if(q.y>30.)st=min(st,a.y); // small-town streets, 70 m blocks, and a paved front along the main road
+  if(q.x>76.&&q.x<204.)st=min(st,max(abs(q.y-15.)-8.,0.)*3.);o.x=1.;o.z=1.-smoothstep(-.12,.12,st-3.4+n*.12);}}
+ if(f.w>.5&&gS>.5){vec2 b=abs(vec2(gR2,gR1)-vec2(27.,29.))-vec2(19.,23.);float e=max(b.x,b.y);o.z=1.-smoothstep(-.05,.05,e);o.x=max(o.x,1.-smoothstep(3.,5.,e+n*2.));}
  return o;}
 // pools of lamp light around fuel stops and in farmyards after dark
-vec3 lampAt(vec2 p,vec4 f,float d1,float d2){if(uNight<.3)return vec3(0.);vec3 l=vec3(0.);if(f.w>.5&&d1>0.&&d2>0.){vec2 q=max(abs(vec2(d2,d1)-vec2(27.,26.))-vec2(7.,3.5),0.);l+=vec3(1.,.84,.58)*.55/(1.+dot(q,q)*.045);q=abs(vec2(d2,d1)-vec2(27.,35.5));l+=vec3(1.,.7,.34)*.3*exp(-dot(q*vec2(.12,.25),q));}
- if(abs(f.z-1.)<.3){vec2 q=p-f.xy;vec2 a=q-vec2(27.,17.),b=q-vec2(-2.5,31.);l+=vec3(.72,.86,1.)*.34/(1.+dot(a,a)*.035);l+=vec3(1.,.66,.3)*.14*exp(-dot(b,b)*.02);}return l*uNight;}
+vec3 lampAt(vec2 p,vec4 f,float d1,float d2){if(uNight<.3)return vec3(0.);vec3 l=vec3(0.);if(f.w>.5&&gS>.5){vec2 q=max(abs(vec2(gR2,gR1)-vec2(27.,26.))-vec2(7.,3.5),0.);l+=vec3(1.,.84,.58)*.55/(1.+dot(q,q)*.045);q=abs(vec2(gR2,gR1)-vec2(27.,35.5));l+=vec3(1.,.7,.34)*.3*exp(-dot(q*vec2(.12,.25),q));}
+ if(abs(f.z-1.)<.3){vec2 q=p-f.xy;vec2 a=q-vec2(27.,17.),b=q-vec2(-2.5,31.);l+=vec3(.72,.86,1.)*.34/(1.+dot(a,a)*.035);l+=vec3(1.,.66,.3)*.14*exp(-dot(b,b)*.02);}
+ else if(abs(f.z-6.)<.3){vec2 q=p-f.xy;if(min(q.x,q.y)>-12.&&q.x<290.&&q.y<220.){vec2 a=abs(mod(q-7.,70.)-0.);a=min(a,70.-a);l+=vec3(1.,.72,.38)*.42/(1.+dot(a,a)*.03);}}return l*uNight;}
 // moving gusts, 0 calm to 1 bent over; stronger near the storms
 float gustAt(vec2 p){float w=.35;for(int k=0;k<3;k++)w+=.75*uSt[k].z*exp(-length(p-uSt[k].xy)*.0021);float g=texture2D(uN,p*.0052-vec2(.021,.013)*uT).b*.65+texture2D(uN,p*.019-vec2(.05,.03)*uT).g*.35;return clamp(w,0.,1.3)*(.35+1.1*g);}
 // plants catch light like many small upright leaves: bend the normal toward the viewer, and let the sun glow through when looking into it
@@ -100,7 +116,9 @@ float line(float d,float w,float aa){return clamp((w-d)/aa+.5,0.,1.)*min(1.,w*2.
 void main(){
  vec2 p=vW.xz;X=dFdx(p);Y=dFdy(p);vec3 e=vW-uEye;float D=length(e);vec3 v=e/D;
  float d1,d2,i,j;vec2 cc=cellOf(p,d1,d2,i,j);
- float hi1=isHi(i),hi2=isHi(j),w1=mix(6.5,8.5,hi1),w2=mix(6.5,8.5,hi2),e1=abs(d1)-w1,e2=abs(d2)-w2;
+ float cA=gC1,cB=gC2,hi1=step(3.5,cA),hi2=step(3.5,cB),pv1=step(2.5,cA),pv2=step(2.5,cB),w1=gW1,w2=gW2,e1=abs(d1)-w1,e2=abs(d2)-w2,line_=min(gR1,gR2);
+ vec4 ld=landAt(p);vec2 lx=dFdx(ld.rb),ly=dFdy(ld.rb);float det=X.x*Y.y-X.y*Y.x;det=abs(det)<1e-9?1e-9:det;vec2 cg=vec2(lx.x*Y.y-ly.x*X.y,X.x*ly.x-Y.x*lx.x)/det; // creek, rail, lake; cg points away from the creek's middle line
+ float crk_=dot(cg,cg)<4.?abs(ld.r):99.,rail_=abs(ld.g),wa=0.;
  vec2 ru=max(6.-vec2(e1,e2),0.);float E=max(6.,min(e1,e2))-length(ru); // distance outside the road, with rounded corners
  float fp=max(length(X),length(Y)),fn=min(length(X),length(Y)); // long and short side of the pixel's footprint
  float n=texture2D(uN,p*.0023).r,m=texture2D(uN,p*.019).g,f=texture2D(uN,p*.11).r;
@@ -111,7 +129,7 @@ void main(){
   // ---- fields ----
   vec4 fd=fieldAt(cc,p);int s=int(fd.r+.5);float k=uKind[s].x,ht=uKind[s].y,sp=uKind[s].z,ax=mod(fd.b+.01,2.);ax=step(.5,ax);
   float r=mix(p.x,p.y,ax),al=mix(p.y,p.x,ax),fr=mix(abs(X.x)+abs(Y.x),abs(X.y)+abs(Y.y),ax);vec3 can=uCrop[s];
-  float edge=seam(cc,p,fd.b);float vg=max(1.-smoothstep(8.5,11.,E+(f-.5)*4.),1.-smoothstep(1.6,2.8,edge+(f-.5)*2.));vg=max(vg,yd.x);
+  float edge=min(seam(cc,p,fd.b),line_);float vg=max(1.-smoothstep(8.5,11.,E+(f-.5)*4.),1.-smoothstep(1.6,2.8,edge+(f-.5)*2.));vg=max(vg,yd.x);vg=max(vg,1.-smoothstep(10.,18.,min(min(crk_,ld.b+4.),rail_*1.5)+(m-.5)*7.));
   bool turf=k>3.5&&k<4.5||k>5.5&&k<6.5;float soily=(k>1.5&&k<3.5||k>4.5&&k<5.5||k>6.5)?1.:0.;
   float lay=turf?3.:soily>.5?2.:4.;
   vec4 g=G(p,soily>.5?.29:.385,lay),g2=uLq>.5?G(p.yx+31.,.057,lay):vec4(.5);
@@ -143,18 +161,23 @@ void main(){
    c=mix(c,vc,vg);veg=mix(veg,1.,vg);nn=mix(nn,(t.ba-.5)*2.,vg);
    float dz=(E-5.4)/2.3;nn-=gE*.62*dz*exp(-dz*dz)*(1.-max(yd.y,yd.z))*(1.-smoothstep(120.,260.,D))*-1.;}
   // ---- gravel shoulder, drives, yards, field entrances ----
-  float isP=(hi1>.5&&e1<e2+.5||hi2>.5&&e2<e1+.5)?1.:0.,sw=mix(.5,1.7,isP);vec4 q=G(p,.385,1.);
+  float isP=max(pv1*step(e1,e2+.5)*(.45+.55*hi1),pv2*step(e2,e1+.5)*(.45+.55*hi2)),sw=mix(.5,1.7,isP);vec4 q=G(p,.385,1.);
   float gs=1.-smoothstep(-.28,.28,E-sw+(f-.5)*2.2-(q.r-.5)*1.1);gs=max(gs,yd.y*smoothstep(.1,.6,yd.y+q.r-.4));
   if(gs>.003){vec3 gc=mix(uGrav*.8,uGrav*vec3(1.18,1.14,1.1),q.g)*(q.r*2.)*(.78+.34*m);gc=mix(gc,uSoil*(.7+.6*q.r),.25*f+.12);c=mix(c,gc,gs);veg*=1.-gs;nn=mix(nn,(q.ba-.5)*2.,gs);film=gs*.5;}
   if(yd.z>.01){vec2 jt=abs(fract(p/4.6)-.5)*4.6;float jl=max(line(2.3-jt.x,.012,fp),line(2.3-jt.y,.012,fp));vec4 a=G(p,.385,0.);vec3 cq=vec3(.36,.345,.32)*(.75+.5*a.r)*(.8+.4*m)*(1.-.5*jl);cq*=1.-.2*smoothstep(.6,.85,texture2D(uN,p*.045).b);c=mix(c,cq,yd.z);veg*=1.-yd.z;nn=mix(nn,(a.ba-.5)*.6,yd.z);film=mix(film,1.,yd.z);}
+  // creeks, lakes and the railway bed
+  if(crk_<16.){float a=crk_+(f-.5)*2.4+(m-.5)*2.2;vec4 t=G(p,.29,2.);float bk=1.-smoothstep(5.6,9.5,a);c=mix(c,uSoil*(t.r*2.)*(.5+.45*m),bk*.85);veg*=1.-bk;vec2 up=cg*sign(ld.r);nn-=up*.95*smoothstep(3.6,5.,a)*(1.-smoothstep(7.5,14.,a));wa=1.-smoothstep(3.9-fp*.6,4.2+fp*.6,a);}
+  if(ld.b<16.){float a=ld.b+(f-.5)*3.+(m-.5)*6.;vec4 t=G(p,.29,2.);float bk=1.-smoothstep(1.5,7.5,a);c=mix(c,mix(uSoil,uDry,.45)*(t.r*2.)*(.55+.6*smoothstep(0.,4.,a)),bk*.9);veg*=1.-bk;wa=max(wa,1.-smoothstep(-.3-fp*.6,.3+fp*.6,a));}
+  if(rail_<5.){vec4 t=G(p,.385,1.);float a=rail_+(f-.5)*.9,b=1.-smoothstep(2.2,3.2,a);c=mix(c,vec3(.23,.215,.2)*(t.r*2.)*(.7+.6*t.g),b);veg*=1.-b;nn=mix(nn,(t.ba-.5)*2.4,b);c=mix(c,vec3(.05,.042,.036),line(abs(rail_-.74),.06,fp)*b*.9);}
   // tall crops throw their shadow over the verge
-  if(uLq>1.5&&E>-.5&&E<13.&&D<220.){vec2 sd=normalize(uSun.xz),q2=p+sd*5.;float a1,a2,b1,b2;vec2 c2=cellOf(q2,a1,a2,b1,b2);float ee=min(abs(a1)-mix(6.5,8.5,isHi(b1)),abs(a2)-mix(6.5,8.5,isHi(b2)));vec4 f2=fieldAt(c2,q2);float h2=uKind[int(f2.r+.5)].y;sh*=1.-.75*smoothstep(1.,2.,h2)*smoothstep(9.5,12.,ee)*(1.-smoothstep(150.,220.,D));}
+  if(uLq>1.5&&E>-.5&&E<13.&&D<220.){vec2 sd=normalize(uSun.xz),q2=p+sd*5.;float a1,a2,b1,b2;vec2 c2=cellOf(q2,a1,a2,b1,b2);float ee=min(abs(a1)-gW1,abs(a2)-gW2);ee=min(ee,1e2);vec4 f2=fieldAt(c2,q2);float h2=uKind[int(f2.r+.5)].y;sh*=1.-.75*smoothstep(1.,2.,h2)*smoothstep(9.5,12.,ee)*(1.-smoothstep(150.,220.,D));}
  }
  if(E<.25){
   // ---- roads ----
-  bool pav=hi1>.5&&e1<.12||hi2>.5&&e2<.12||hi1+hi2>1.5;
-  bool one=pav?(hi1>.5&&(hi2<.5||abs(d1)<abs(d2))):e1<e2;
-  float d=one?d1:d2,t=one?p.x:p.y,w=one?w1:w2,oe=one?e2:e1,rk=one?i:j+37.,a=abs(d),dt=one?abs(X.x)+abs(Y.x):abs(X.y)+abs(Y.y),da=one?abs(X.y)+abs(Y.y):abs(X.x)+abs(Y.x);
+  bool on1=e1<.12,on2=e2<.12,pav=pv1>.5&&on1||pv2>.5&&on2||pv1+pv2>1.5;
+  bool one=pav?(on1&&on2||!on1&&!on2?(abs(cA-cB)<.5?abs(d1)<abs(d2):cA>cB):on1&&pv1>.5||pv2<.5):e1<e2; // where two roads meet the bigger one goes through
+  float d=one?d1:d2,t=one?p.x:p.y,w=one?w1:w2,oe=one?e2:e1,rk=one?i:j+37.,cR=one?cA:cB,a=abs(d),dt=one?abs(X.x)+abs(Y.x):abs(X.y)+abs(Y.y),da=one?abs(X.y)+abs(Y.y):abs(X.x)+abs(Y.x);
+  float hiR=step(3.5,cR),el=mix(5.95,7.,hiR); // where the edge line runs
   vec2 ta=one?vec2(1.,0.):vec2(0.,1.);vec3 rc;vec2 rn;float rg,on;
   if(pav){
    vec4 g=G(p,.385,0.);vec2 uv=vec2(t/24.,d/17.+.5);vec2 ux=one?vec2(X.x/24.,X.y/17.):vec2(X.y/24.,X.x/17.),uy=one?vec2(Y.x/24.,Y.y/17.):vec2(Y.y/24.,Y.x/17.);vec4 o=textureGrad(uG,vec3(uv,5.),ux,uy);
@@ -162,22 +185,22 @@ void main(){
    rc=vec3(.205,.196,.183)*(.5+1.*g.r)*(.8+.4*m)*(.9+.24*f)*(.86+.3*age2);
    float tw=abs(a-w*.48),tk=exp(-pow((tw-.87)*2.1,2.))*x;                                   // two tyre tracks in each lane
    rc*=1.-.26*tk*(.7+.6*m);rc*=1.-.3*exp(-tw*tw*4.)*(.5+.7*f)*x;gloss=.25+.5*tk;                         // polished tracks, oil between them
-   rc*=1.+.16*smoothstep(7.05,7.15,a);                                                      // paler shoulder
+   rc*=1.+.16*smoothstep(el+.05,el+.15,a);                                                      // paler shoulder
    float pt=o.b;rc*=mix(1.,.74,smoothstep(.6,.68,pt)*smoothstep(.46,.56,age));rc*=mix(1.,1.18,smoothstep(.4,.32,pt)*smoothstep(.48,.56,age2));
-   float ra=line(abs(a-7.62),.2,da)*x*step(.28,age2);rc*=1.-ra*.4*clamp(sin(t*20.94)*3.*(1.-smoothstep(.05,.13,dt))+.55,0.,1.);      // rumble strip
+   float ra=line(abs(a-7.62),.2,da)*x*step(.28,age2)*hiR;rc*=1.-ra*.4*clamp(sin(t*20.94)*3.*(1.-smoothstep(.05,.13,dt))+.55,0.,1.);      // rumble strip
    float px=clamp(fn*2.6,.05,1.),crk=clamp((o.g-.8)/px+.5,0.,1.)*min(1.,.3/px)*smoothstep(.36,.52,age);rc*=1.-.5*crk;
    float tar=clamp((o.r-.86)/px+.5,0.,1.)*min(1.,.35/px)*smoothstep(.44,.54,age2+(f-.5)*.25);rc=mix(rc,vec3(.034,.033,.033),tar*.85);gloss=mix(gloss,1.,tar);
    rn=(g.ba-.5)*(1.6-tk*.8)*(1.-tar);
    // paint: worn through on the high stones, chipped, dirty
    float gap=smoothstep(5.6,6.2,oe),aa=max(da,.012),wear=g.r*.7+f*.55+(m-.5)*.7-(tk*.12);float keep=smoothstep(.34,.56,wear+.12+min(D*.004,.2));
-   float ed=line(abs(a-7.),.075,aa)*gap,nz=texture2D(uN,vec2(t*.0009+.2,rk*.53)).g;
+   float ed=line(abs(a-el),.075,aa)*gap*step(.5,hiR+step(.45,fract(rk*.618))),nz=texture2D(uN,vec2(t*.0009+.2,rk*.53)).g;
    float dash=smoothstep(0.,.02+dt/12.,.5*.26-abs(fract(t/12.2)-.5)*1.)*gap,cl_=line(abs(a-.13),.065,aa),mid=hi1+hi2>1.5&&oe<60.?1.:step(.62,nz);
    float yl=mid>.5?cl_*gap:line(a,.075,aa)*dash;
    float sb=(hi1+hi2>1.5)?line(abs(oe-7.),.3,max(dt,.012))*step(.4,a)*step(a,6.8)*step(0.,(one?d1*sign(d2):-d2*sign(d1))):0.;       // stop bar at highway crossings
    float wp=max(ed,sb);rc=mix(rc,vec3(.6,.59,.55)*(.7+.5*g.r)*(.85+.3*m),wp*keep*.94);rc=mix(rc,vec3(.62,.36,.045)*(.7+.5*g.r),yl*keep*.94);retro=max(wp,yl)*keep;rn*=1.-.6*retro;gloss*=1.-.5*retro;
    on=1.-smoothstep(-.02,.1+fn,E+(f-.5)*.22+(g.r-.5)*.1);film=1.;
    float low=tk*.55+smoothstep(7.4,8.3,a)*.5+(texture2D(uN,p*.05).b-.5)*1.5+(o.b-.5)*.4;pud=smoothstep(1.02,1.2,low*.62+uWet*.98)*step(.02,uWet);
-  }else{
+  }else if(cR>1.5){
    // gravel: packed wheel tracks, loose stone between them, washboard, a little grass along the crown
    vec4 g=G(p,.385,1.),g2=G(p.yx+17.,.12,1.);float x=smoothstep(2.,6.,oe),wob=(texture2D(uN,vec2(t*.006,rk*.7)).r-.5)*1.6,b=d+wob*.7,tw=abs(abs(b)-w*.48);
    float tk=exp(-pow((tw-.85)*1.75,2.))*x,ck=exp(-b*b*1.1)*x,eg=smoothstep(w-1.9,w-.2,a+(f-.5)*2.);
@@ -190,8 +213,17 @@ void main(){
    rc=mix(rc,mix(uVerge,uDry,.55)*(.35+1.3*G(p,.385,3.).r)*.8,gr);veg=gr*.8;
    on=1.-smoothstep(-.5,.35,E+(f-.5)*1.6+(g.r-.5)*.8);film=.75;
    float low=tk*.75+(texture2D(uN,p*.05).b-.5)*1.7-ck*.3;pud=smoothstep(1.02,1.14,low*.7+uWet*.95)*step(.02,uWet)*(1.-gr);
-   retro=0.;gloss=0.;}
-  c=mix(c,rc,on);nn=mix(nn,rn,on);veg*=pav?1.-on:1.;gloss*=on;pud*=on;film*=pav?on:1.;}
+   retro=0.;gloss=0.;
+  }else{
+   // dirt: two bare tracks in the grass, rutted, holding water
+   vec4 g=G(p,.29,2.),g2=G(p,.385,3.);float x=smoothstep(2.,6.,oe),wob=(texture2D(uN,vec2(t*.008,rk*.7)).r-.5)*1.8,b=d+wob,tw=abs(abs(b)-.95),tk=exp(-pow(tw*1.7,2.)),wide=1.-smoothstep(3.6,5.4,a+(f-.5)*2.2);
+   float bare=clamp(max(tk*1.25,wide*(.55+.7*(m-.35)))+(1.-x),0.,1.);vec3 so=mix(uSoil,uDust,.45)*(g.r*2.)*(.75+.5*m)*(1.-.22*tk);vec3 gr=mix(uVerge,uDry,.45+.4*m)*(.3+1.4*g2.r)*.85;
+   rc=mix(gr,so,smoothstep(.3,.62,bare+(g2.g-.5)*.35));rn=mix((g2.ba-.5)*2.,(g.ba-.5)*2.2,bare);rn+=(one?vec2(0.,1.):vec2(1.,0.))*sign(b)*sign(abs(b)-.95)*tk*.34;veg=(1.-bare)*.9;
+   on=1.-smoothstep(-1.6,.2,E+(f-.5)*2.4);film=.8;pud=smoothstep(1.,1.12,tk*.72+(texture2D(uN,p*.05).b-.5)*1.7+uWet*.95)*step(.02,uWet);retro=0.;gloss=0.;}
+  // rails and panels where the railway crosses
+  if(rail_<2.9){float pn=(1.-smoothstep(2.15,2.25+fp,rail_))*on;vec4 g=G(p,.385,0.);rc=mix(rc,vec3(.17,.16,.15)*(.5+g.r)*(1.-.45*line(abs(abs(rail_-.74)-.1),.03,fp)),pn);rc=mix(rc,vec3(.34,.31,.29),line(abs(rail_-.74),.04,fp)*on);retro*=1.-pn;}
+  c=mix(c,rc,on);nn=mix(nn,rn,on);veg*=pav?1.-on:1.;gloss*=on;pud*=on;film*=pav?on:1.;wa*=1.-on;}
+ if(wa>.001){c=mix(c,mix(vec3(.03,.036,.024),vec3(.07,.062,.042),m)*.8,wa);veg*=1.-wa;nn*=1.-wa;pud=max(pud,wa);retro=0.;}
  // ---- light ----
  vec3 N=normalize(vN2);float nf=1.-smoothstep(90.,260.,D);N=normalize(vec3(N.x+nn.x*nf,N.y,N.z+nn.y*nf));
  float wt=uWet*film;c*=1.-.52*max(wt,pud*.9)*(1.-retro*.4);c*=1.-uWet*.25*veg;
@@ -201,6 +233,7 @@ void main(){
  float sheen=max(gloss*.3,max(wt*.75,pud));
  if(sheen>.01){vec3 Nr=normalize(mix(N,normalize(vN2),max(pud,.35)));
   if(uLq>1.5&&uWet>.05&&D<34.){vec2 rq=p*2.6,ic=floor(rq);float h=h1(ic),ph=fract(uT*1.6+h*7.);vec2 rd=fract(rq)-.3-.4*vec2(h,fract(h*17.));float rl=length(rd),wv_=sin((rl-ph*.55)*34.)*exp(-abs(rl-ph*.55)*16.)*(1.-ph);Nr.xz+=rd/max(rl,.02)*wv_*.3*uWet*(1.-smoothstep(16.,34.,D));Nr=normalize(Nr);}
+  if(wa>.01){vec2 q=(texture2D(uN,p*.21+uT*vec2(.018,.011)).rg-.5)+(texture2D(uN,p.yx*.47-uT*vec2(.02,.026)).rg-.5)*.6;Nr=normalize(mix(Nr,normalize(vec3(q.x,mix(8.,22.,smoothstep(20.,300.,D)),q.y)),wa));}
   float nv=max(dot(-v,Nr),0.),F=.03+.97*pow(1.-nv,5.);vec3 rv=reflect(v,Nr);rv.y=abs(rv.y);vec3 sk=skyR(rv,p);
   float dry=(1.-max(wt,pud))*gloss;col=mix(col,sk,F*clamp(max(wt*.72,pud*.97),0.,1.));col+=sk*F*dry*.3;
   float st=stormShade(p);vec3 H=normalize(uSun-v);float nh=max(dot(Nr,H),0.);col+=uSunC*sh*st*st*F*(pow(nh,mix(40.,700.,pud))*mix(.5,14.,pud)*max(wt,pud)+pow(nh,24.)*dry*1.4);
@@ -226,10 +259,11 @@ void main(){
  float d1,d2,i,j;vec2 cc=cellOf(w,d1,d2,i,j);vec4 fd=fieldAt(cc,w);int s=int(fd.r+.5);float k=uKind[s].x,ht=uKind[s].y,sp=uKind[s].z,ax=step(.5,mod(fd.b+.01,2.));
  // rows
  if(sp>0.&&k!=3.){float g=sp*max(1.,floor(uR.w));if(ax>.5)w.y=(floor(w.y/g)+.5)*g+(r-.5)*.08;else w.x=(floor(w.x/g)+.5)*g+(r-.5)*.08;cc=cellOf(w,d1,d2,i,j);}
- float e1=abs(d1)-mix(6.5,8.5,isHi(i)),e2=abs(d2)-mix(6.5,8.5,isHi(j));vec2 ru=max(6.-vec2(e1,e2),0.);float E=max(6.,min(e1,e2))-length(ru);
- vec4 th=thingAt(cc);vec3 yd=yardAt(w,th,d1,d2);float nz=texture2D(uN,w*.052).b,ng=texture2D(uN,w*.0061).r,edge=seam(cc,w,fd.b);
+ vec4 ld=landAt(w);float cr_=abs(ld.r),rl_=abs(ld.g);if(cr_<5.||ld.b<1.||rl_<3.3)return;
+ float e1=abs(d1)-gW1,e2=abs(d2)-gW2;vec2 ru=max(6.-vec2(e1,e2),0.);float E=max(6.,min(e1,e2))-length(ru);
+ vec4 th=thingAt(cc);vec3 yd=yardAt(w,th,d1,d2);float nz=texture2D(uN,w*.052).b,ng=texture2D(uN,w*.0061).r,edge=min(seam(cc,w,fd.b),min(gR1,gR2)),wet_=min(min(cr_-1.,ld.b+3.),rl_*1.3);if(wet_<12.)E=min(E,mix(8.,5.,step(rl_,9.)));
  vec4 ce=vec4(0.);vec2 sz=vec2(1.);vec3 ti=vec3(1.);float h=0.,dens=1.,sway=1.,ruff=1.,lean=.45,soft=0.;
- float paved=(isHi(i)>.5&&e1<=e2+3.||isHi(j)>.5&&e2<=e1+3.)?1.:0.;
+ float paved=(gC1>2.5&&e1<=e2+3.||gC2>2.5&&e2<=e1+3.)?1.:0.;
  if(E<11.+(nz-.5)*3.||edge<2.+nz){ // verge
   float lo=mix(.9,2.,paved);if(E<lo+(r2-.5)*.9)return;
   float tallz=smoothstep(2.6,4.6,E+(nz-.5)*3.);if(edge<3.&&E>11.)tallz=.8;

@@ -30,13 +30,13 @@ else if(k==='cam'){near(+x,+y,n(z));d.openCam();go(8)}
 else if(k==='shot'){near(+x,+y,n(z));d.openCam();go(8);d.snap();d.step(.03)}
 else if(k==='wide'){G.crew=a.crew;d.begin(+x);const s=d.storms[0],P=d.P0;s.g=1;s.x=P.x+1300;s.z=P.z-500;go(30);d.openCam();go(8);d.U.uFl.value.w=0}
 else if(k==='hail'||k==='rain'){G.crew=a.crew;d.begin(+x);const s=d.storms[0],P=d.P0,q=k==='hail'?0:270;s.g=1;s.x=P.x-430+60-q;s.z=P.z+330;go(60);s.x=P.x-430+20-q;s.z=P.z+330;go(6);d.U.uFl.value.w=0}
-else if(k==='dirt'||k==='farm'){near(+x,1,k==='dirt'?420:900,.25);const P=d.P0;let j=Math.round(P.x/420);while(((j%3)+3)%3===0)j++;P.z+=k==='farm'?0:150;
+else if(k==='dirt'||k==='farm'){near(+x,1,k==='dirt'?420:900,.25);const P=d.P0;let j=Math.round(P.x/420);P.z+=k==='farm'?0:150;for(let q=0;q<30&&![1,2].includes(d.Roads.cls('z',j,P.z));q++)j++;
   if(k==='farm'){let b=null;for(let q=0;q<40&&!b;q++)for(const m of d.marks())if(m.t==='barn'){const D=Math.hypot(m.x-P.x,m.z-P.z);if(!b||D<b.D)b={D,m}}if(b){P.x=b.m.x-46;P.z=b.m.z+38;P.yaw=.35;j=null}}
   if(j!==null){P.x=d.rx(j,P.z);P.yaw=d.roadAt(P.x,P.z,0).a;}P.vx=Math.sin(P.yaw)*(k==='farm'?1:34);P.vz=-Math.cos(P.yaw)*(k==='farm'?1:34);d.K.yaw=P.yaw;d.populate(P.x,P.z);const s=d.storms[0];s.x=P.x+Math.sin(P.yaw+.25)*520;s.z=P.z-Math.cos(P.yaw+.25)*520;s.tor.x=s.x;s.tor.z=s.z;go(k==='farm'?2:26);d.U.uFl.value.w=0}
 else if(k==='side')view(+x,+y,-7.2,1.7,-.6,0,.75,40);
 else if(k==='front')view(+x,+y,-3.6,1.6,6.6,0,.75,40);
 else if(k==='rear')view(+x,+y,-3.4,1.9,-6.6,0,.8,40);
-else if(k==='traffic'){near(+x,1,700,-.5);const P=d.P0;P.vx*=.2;P.vz*=.2;go(20);let q=0;for(const c of d.cars.slice(0,3)){c.ax='x';c.k=Math.round(P.z/420);c.s=P.x+16+q*13;c.dir=q%2?-1:1;c.v=0;c.lane=8.5*.48;q++}d.step(.016);d.U.uFl.value.w=0}
+else if(k==='traffic'){near(+x,1,700,-.5);const P=d.P0;P.vx*=.2;P.vz*=.2;go(20);let q=0;for(const c of d.cars.slice(0,3)){c.ax='x';c.arc=null;c.k=Math.round(P.z/420);c.s=P.x+16+q*13;c.dir=q%2?-1:1;c.v=0;c.lane=8.5*.48;q++}d.step(.016);d.U.uFl.value.w=0}
 else if(k==='toss'){near(+x,1);const P=d.P0,s=d.storms[0];P.air=1.6;P.tor=s.tor;P.ta=2;P.tr=20;go(5)}
 else if(k==='boost'){near(+x,1);go(30)}
 else if(k==='bolt'){near(+x,1,900);const P=d.P0;d.strike(P.x+Math.sin(P.yaw+.12)*620,P.z-Math.cos(P.yaw+.12)*620,true);d.step(.016)}

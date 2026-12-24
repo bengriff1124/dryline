@@ -26,7 +26,7 @@ async function fetch(url,opts){
 }
 const hooks={},events={};
 const ctx={window:{addEventListener:(name,fn)=>events[name]=fn},Mods:{add:m=>{Object.assign(hooks,m);m.init?.()}},$,document:{createElement:element},fetch,confirm:()=>true,
-  PLAYERS:{cur:'',list:{}},G:{mode:'who'},Family:{pack:()=> 'DRYSAVE QQ==~a',unpack:s=>{restored=s;return 'Done'}},
+  PLAYERS:{cur:'',list:{}},G:{mode:'fam'},Family:{pack:()=> 'DRYSAVE QQ==~a',unpack:s=>{restored=s;return 'Done'}},
   AbortController,setTimeout,clearTimeout};
 vm.runInNewContext(source.replace(/const url=.*?; \/\/ Set/,"const url='', key=''; // Set"),ctx);
 assert.equal(Object.keys(nodes).length,0);

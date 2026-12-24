@@ -6,7 +6,7 @@
     Family.useCloud?.({url,key});
     $('mvH').insertAdjacentHTML('beforebegin',`
       <style>#cloudList{flex:1 0 100%;display:grid;gap:14px}#cloudList p{margin:0;white-space:pre-line;line-height:1.5}#cloudList .alt{display:inline-block;margin:6px 10px 0 0}</style>
-      <fieldset id="cloudBox" style="display:grid;gap:10px;border:1px solid #ffffff55;border-radius:12px;padding:14px;min-width:0">
+      <fieldset id="cloudBox" style="display:grid;gap:10px;border:1px solid #ffffff55;border-radius:12px;padding:14px;min-width:0;margin:0 0 14px">
         <legend>Family link and backups</legend>
         <p>For grown-ups. Sign in to get your family link, or to save a private copy of this player’s progress. Sign out on shared devices.</p>
         <form class="famF" id="cloudLogin" method="post" style="display:grid;grid-template-columns:minmax(0,1fr);gap:8px">
@@ -95,7 +95,7 @@
         button('Restore',async()=>{
           const [copy]=await request(path+'&select=payload');
           if(!copy){await refresh();return}
-          if(G.mode!=='who'||!confirm('Restore '+label+' on this device? Guest backups replace the current player. Named backups load under their saved nickname.')){status('Restore canceled.');return}
+          if(G.mode!=='fam'||!confirm('Restore '+label+' on this device? Guest backups replace the current player. Named backups load under their saved nickname.')){status('Restore canceled.');return}
           const result=Family.unpack(copy.payload);
           status(result.replace('Tap Load again','Tap Restore again'));
         });
@@ -134,7 +134,7 @@
       if(Family.family!==code){status(said);return}
       const text=Family.link();let copied=false;
       try{await navigator.clipboard.writeText(text);copied=true}catch{}
-      status((copied?'Family link copied. Send it to your family only. ':'Send this link to your family only: '+text+' ')+'Or type this code on the family board: '+Family.pretty());
+      status((copied?'Family link copied. Send it to your family only. ':'Send this link to your family only: '+text+' ')+'Or tap Log in on the other device and type this family code: '+Family.pretty());
     });
     $('cloudRefresh').onclick=()=>run(refresh);
     $('cloudExit').onclick=()=>run(async()=>{

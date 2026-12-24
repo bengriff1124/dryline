@@ -27,7 +27,7 @@ const Family=(()=>{
   async function login(id){
     if(P.cur&&P.cur!==id){save();push()}
     let o=local(id);const first=!o&&!Object.keys(P.list).some(k=>local(k));$('whoS').textContent='Getting your progress';
-    if(fam&&P.list[id]){await Promise.race([sync(id),new Promise(r=>setTimeout(r,6000))]);if(!P.list[id])return people();o=local(id)}
+    if(fam&&P.list[id]){await Promise.race([sync(id),new Promise(r=>setTimeout(r,6000))]);if(!P.list[id])return board();o=local(id)}
     if(db){try{const s=await Promise.race([db.doc('saves/'+id).get(),new Promise(r=>setTimeout(r,6000))]);if(s&&s.exists){const d=s.data(),r=wash(JSON.parse(d.j));if(r&&typeof r==='object'&&(!o||(+r.hype||0)>(+o.hype||0)))o=r}}catch(e){}}
     if(P.cur!==id){sure='';Mods.run('playerChanged')}
     P.cur=id;keep();load(o||(first?SAVE:{}));save();push();$('whoS').textContent='';Snd.win(3);if(back==='end'){post();goBoard('title')}else home()}
@@ -47,7 +47,7 @@ const Family=(()=>{
   // device was first, the server keeps what it has and sends it back, and the career with more hype wins.
   let net=null,fam='',line=Promise.resolve();
   const metaKey=id=>'dryline.sync.'+id,meta=id=>{try{return JSON.parse(localStorage.getItem(metaKey(id)))||{rev:0,h:''}}catch(e){return{rev:0,h:''}}},setMeta=(id,m)=>{try{localStorage.setItem(metaKey(id),JSON.stringify(m))}catch(e){}};
-  const slim=o=>JSON.stringify(Object.fromEntries(Object.entries(o).filter(([k])=>!DEV.includes(k)))),mark=j=>j.length+'.'+sum(j),MENU=['title','who','fam'];
+  const slim=o=>JSON.stringify(Object.fromEntries(Object.entries(o).filter(([k])=>!DEV.includes(k)))),mark=j=>j.length+'.'+sum(j),MENU=['title','fam'];
   async function rpc(fn,b){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);try{const r=await fetch(net.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:net.key,'Content-Type':'application/json'},body:JSON.stringify(b),signal:c.signal});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}}
   const sync=id=>line=line.then(()=>syncOne(id)).catch(()=>{state='off';isDirty=true}).then(paint);
   async function syncOne(id){
@@ -72,7 +72,7 @@ const Family=(()=>{
   async function join(t){const c=tidy(t);if(c.length!==12)return 'A family code has 12 letters and numbers. Check it and try again.';
     let L;try{L=await rpc('dryline_family_board',{p_code:c})}catch(e){return e.message==='404'?'The family board is not switched on yet.':'No connection. Try again in a moment.'}
     if(!L)return 'No family has that code. Check it and try again.';
-    if(fam!==c){if(fam)leave();fam=c;try{localStorage.setItem('dryline.family',c)}catch(e){}}take(L);state='live';await pulse(true);return 'You’re in! Scores and careers now sync by themselves.'}
+    if(fam!==c){if(fam)leave();fam=c;try{localStorage.setItem('dryline.family',c)}catch(e){}}take(L);state='live';await pulse(true);return P.cur?'You’re in! Scores and careers now sync by themselves.':'You’re in! Now tap your name above, or add it.'}
   const pretty=()=>fam.replace(/(.{4})(?=.)/g,'$1-');
   const link=()=>location.origin+location.pathname+'#family='+fam;
   function useCloud(c){if(window.claude)return;net=c; // the claude.ai page cannot reach Supabase
@@ -86,17 +86,20 @@ const Family=(()=>{
     try{const u=await claude.use('user');if(u&&await u.can('data.write')===false)state='read'}catch(e){}
     db.collection('players').onSnapshot(q=>{clearTimeout(slow);if(state!=='read'&&!q.metadata.fromCache)state='live';for(const c of q.docChanges()){const id=c.doc.id;if(!okId(id))continue;if(c.type==='removed'){if(id!==P.cur&&seen[id])delete P.list[id]}else{seen[id]=1;mix(id,c.doc.data())}}
       keep();paint();if(P.cur&&state==='live'&&!seen[P.cur]){isDirty=true;push()}},()=>{clearTimeout(slow);state='off';paint()})}
-  const paint=()=>{chip();if(G.mode==='fam')board();if(G.mode==='who')people()};
+  const paint=()=>{chip();if(G.mode==='fam')board()};
   const chip=()=>{const p=cur();$('bWho').textContent=p?'Logged in as '+p.n:'Log in'};
-  function goWho(b){back=b||'title';G.mode='who';show('who');$('whoN').value='';$('mvN').value='';$('mvX').textContent='';sure='';people()}
-  function people(){$('whoL').innerHTML=Object.entries(P.list).map(([id,p])=>`<button class="sign" data-id="${esc(id)}" aria-pressed="${id===P.cur}"><em>${esc(p.n[0].toUpperCase())}</em><span>${esc(p.n)}</span><small>${id===P.cur?'Playing now':total(p)?total(p).toLocaleString('en-US')+' hype':'New'}</small></button>`).join('');$('whoOut').hidden=!P.cur;$('whoH2').textContent=Object.keys(P.list).length?'Who’s playing?':'What’s your name?'}
-  function goBoard(b){$('famX').textContent='';if(fam)pulse();back=b||'title';G.mode='fam';show('fam');$('fam').scrollTop=0;board()}
-  function board(){const t=tab,L=rows(t),un=t===5?'star power':'hype';for(const b of $('famT').children)b.setAttribute('aria-selected',+b.dataset.t===t);
-    $('famL').innerHTML=L.length?L.map(([id,p],i)=>`<div class="${id===P.cur?'me':''}"><em class="r${i+1}">${i+1}</em><span>${esc(p.n)}</span><b>${val(p,t).toLocaleString('en-US')}</b></div>`).join(''):`<p>${P.cur?'No scores here yet. Go get the first one!':'Nobody has a score here yet. Log in, then finish a chase.'}</p>`;
-    $('famU').textContent=t===0?'Best show on each day, added up':t===5?'Star power earned in career':'Best single show: '+DAYS[t-1].name;
+  // one screen for everything: each player's row is their score and also how they log in
+  function goBoard(b){for(const i of['whoN','famK','mvN'])$(i).value='';for(const i of['famX','mvX','whoS'])$(i).textContent='';sure='';$('grown').open=false;if(fam)pulse();back=b||'title';G.mode='fam';show('fam');$('fam').scrollTop=0;board()}
+  const goWho=goBoard;
+  let drawn='';
+  function board(){const any=Object.values(P.list).some(p=>total(p)||p.star),t=any?tab:0,L=Object.entries(P.list).sort((a,b)=>val(b[1],t)-val(a[1],t));for(const b of $('famT').children)b.setAttribute('aria-selected',+b.dataset.t===t);
+    $('famT').hidden=!any;const h=L.map(([id,p],i)=>{const v=val(p,t);return `<button class="${id===P.cur?'me':''}" data-id="${esc(id)}" aria-pressed="${id===P.cur}"><em class="${v?'r'+(i+1):''}">${v?i+1:esc(p.n[0].toUpperCase())}</em><span>${esc(p.n)}${id===P.cur?'<small>Playing now</small>':''}</span><b>${v?v.toLocaleString('en-US'):any?'-':'New'}</b></button>`}).join('');
+    if(h!==drawn||!$('whoL').children.length)$('whoL').innerHTML=drawn=h; // left alone when nothing changed, so that a tap is never lost
+    $('famU').textContent=!L.length?'What’s your name? Add it to keep your career and scores.':(L.length>1||!P.cur?'Tap your name to play. ':'')+(!any?'':t===0?'Best show on each day, added up.':t===5?'Star power earned in career.':'Best single show: '+DAYS[t-1].name+'.');
     $('famS').textContent=state==='live'?'Shared live with your family.':state==='read'?'You can see the board, but your scores stay on this device. Send your score code to whoever shared the game.':state==='wait'?'Connecting to the family board.':(window.claude?'Showing scores from this device. To join the shared board, sign in to Claude or send your score code.':'Showing scores from this device. You can trade scores with a code.');
-    if(net)$('famS').textContent=!fam?'Showing scores from this device. Join your family and everyone’s scores and careers show up by themselves. The first time, a grown-up sets it up.':state==='wait'?'Connecting to the family board.':state==='live'?'Shared live with your family. Careers follow each player to any device.':'No connection right now. This device will catch up by itself.';
-    $('famJ').hidden=$('famG').hidden=!net||!!fam;$('famO').hidden=!fam;$('famF').hidden=!!net;$('famC').hidden=!!net||!P.cur||!total(cur())}
+    if(net)$('famS').textContent=!fam?'':(state==='wait'?'Connecting to your family.':state==='live'?'Shared with your family.':'No connection right now. This device will catch up by itself.')+' Family code: '+pretty();
+    $('famS').hidden=!$('famS').textContent;$('famJ').hidden=$('famJH').hidden=!net||!!fam;$('famU2').hidden=$('famQ').hidden=!fam;$('famF').hidden=!!net;$('famC').hidden=!!net||!P.cur||!total(cur());
+    $('whoOut').hidden=!P.cur;$('grownS').textContent=net?'Grown-ups: setup and backups':'Backups and more'}
   // a score as a short text, for people who cannot post
   const sum=s=>{let h=7;for(const c of s)h=(h*31+c.codePointAt(0))%99991;return h.toString(36)};
   const code=()=>{const p=cur(),b=[p.n,...p.best,p.star||0].join('~');return 'DRY '+b+'~'+sum(b)};
@@ -133,46 +136,42 @@ const Family=(()=>{
     if(!checkedBackup(o))return bad;
     const n=clean(o.n),f=n&&Object.entries(P.list).find(([,p])=>p.n.toLowerCase()===n.toLowerCase()),id=n?f?f[0]:'p'+Math.random().toString(36).slice(2,11):P.cur,old=id===P.cur?SAVE:local(id);
     if(old&&(old.hype||old.career||old.looks||old.designs)&&sure!==m[0]){sure=m[0];return `This replaces the progress ${id?P.list[id].n+' has':'you have'} on this device. Tap Load again to do it.`}
-    sure='';if(id!==P.cur){Mods.run('playerChanged');save();push()}if(n)mix(id,{n,best:o.best,star:o.star});P.cur=id;keep();load(o.s);save();push();chip();people();$('mvN').value='';return 'Done. Your progress is on this device.'}
+    sure='';if(id!==P.cur){Mods.run('playerChanged');save();push()}if(n)mix(id,{n,best:o.best,star:o.star});P.cur=id;keep();load(o.s);save();push();chip();board();$('mvN').value='';return 'Done. Your progress is on this device.'}
   Mods.html(`<style>
-#title footer .fam{width:100%;min-height:48px;font-size:16px;line-height:1.1;padding:6px 6px 3px;overflow:hidden}#title footer #bWho{font-size:15px}
-#title footer #bWho{grid-column:1}#title footer #bFam{grid-column:2}
-@media (orientation:landscape){#title footer #bWho{grid-column:2;grid-row:3}#title footer #bFam{grid-column:3;grid-row:3}}
-#who,#fam{flex-direction:column;align-items:center;gap:14px;background:linear-gradient(#ffffff0a,#fff0 300px),var(--leather) 0 0/96px,#181c1e}
-:is(#who,#fam)>*{width:min(484px,100%);flex:none}:is(#who,#fam) .bar2{display:flex;justify-content:space-between;align-items:center}
-#whoL{display:grid;gap:11px}#whoL .sign{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;width:100%;min-height:58px;padding:8px 14px;text-align:left;font-weight:800;font-size:20px}
-#whoL em{font-style:normal;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--yel);color:var(--ink);font-size:21px;padding-top:3px}#whoL small{font-size:14px;font-weight:600}
+#title footer .fam{width:100%;min-height:52px;font-size:18px;line-height:1.1;padding:7px 8px 4px;overflow:hidden;flex-direction:column;gap:0}#title footer .fam::after{content:'Family and scores';font-weight:600;font-size:14px}
+@media (orientation:landscape){#title footer #bWho{grid-column:2/4;grid-row:3}}@media (orientation:landscape) and (max-height:520px){#title footer #bWho{font-size:16px;padding:4px 8px 3px!important}#title footer .fam::after{font-size:12px}}
+#fam{flex-direction:column;align-items:center;gap:14px;background:linear-gradient(#ffffff0a,#fff0 300px),var(--leather) 0 0/96px,#181c1e}
+:is(#fam,#grown)>*{width:min(484px,100%);flex:none}#grown>*{box-sizing:border-box}#grown>:not(summary){margin:0 0 14px}#grown>.alt{width:100%}#fam>*{width:min(484px,100%);flex:none}#fam .bar2{display:flex;justify-content:space-between;align-items:center}
+#whoL{display:grid;gap:7px}#whoL:empty{display:none}#grown summary{cursor:pointer;font-weight:700;font-size:17px;min-height:48px;padding:14px 0 8px}
 .famF{display:flex;gap:10px}.famF input{flex:1;min-width:0;font:700 18px Overpass,Arial,sans-serif;min-height:52px;border-radius:9px;border:2px solid #cfd4cd;background:#f4f1e6;color:#1b1f20;padding:4px 14px;user-select:text;-webkit-user-select:text}.famF .alt{padding-left:20px;padding-right:20px}
 #famT{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}#famT button{font:inherit;font-weight:800;font-size:15px;min-height:46px;border-radius:9px;background:#0c0f10;color:#d9dcd4;box-shadow:inset 0 0 0 1px #ffffff2e;padding:4px 2px 1px}@media (max-width:380px){#famT{gap:4px}#famT button{font-size:13px;white-space:nowrap;padding:4px 0 1px}}#famT [aria-selected=true]{background:var(--yel);color:var(--ink)}
-#famU{font-weight:700;margin:0}#famL{display:grid;gap:7px}#famL div{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;background:#0c0f10;border-radius:10px;padding:9px 16px 7px 10px;font-size:20px;font-weight:800;box-shadow:inset 0 0 0 1px #ffffff1c}
-#famL .me{box-shadow:inset 0 0 0 2px var(--yel)}#famL em{font-style:normal;display:grid;place-items:center;height:36px;width:36px;border-radius:50%;background:#39424a;padding-top:3px;font-size:18px}#famL .r1{background:#e9b52b;color:#1b1f20}#famL .r2{background:#c3cad0;color:#1b1f20}#famL .r3{background:#b87a45;color:#1b1f20}#famL p{margin:10px 0}
-#famS,#famX,#whoS,#whoP,#mvP,#mvX{font-size:15px;margin:0;color:#d5d8cf}#famX,#mvX{color:#ffd76a;font-weight:700;min-height:20px;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
-#mvH{margin:10px 0 0;font-size:20px}
+#famU{font-weight:700;margin:0}#whoL button{font:inherit;text-align:left;width:100%;color:inherit;display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;min-height:56px;background:#0c0f10;border-radius:10px;padding:9px 16px 7px 10px;font-size:20px;font-weight:800;box-shadow:inset 0 0 0 1px #ffffff40}
+#whoL .me{box-shadow:inset 0 0 0 2px var(--yel)}#whoL small{display:block;font-size:14px;font-weight:600;color:var(--yel)}#whoL em{font-style:normal;display:grid;place-items:center;height:36px;width:36px;border-radius:50%;background:#39424a;padding-top:3px;font-size:18px}#whoL .r1{background:#e9b52b;color:#1b1f20}#whoL .r2{background:#c3cad0;color:#1b1f20}#whoL .r3{background:#b87a45;color:#1b1f20}
+#famS,#famX,#whoS,#mvP,#mvX{font-size:15px;margin:0;color:#d5d8cf}#famX:empty,#whoS:empty,#mvX:empty{display:none}#famS{user-select:text;-webkit-user-select:text}#famX,#mvX{color:#ffd76a;font-weight:700;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
+#famJH{margin:10px 0 0}#mvH,#famJH{font-size:20px}
 #endFam{min-height:48px;font-size:16px}
 </style>
-<section id="who" class="scr"><div class="bar2"><h2 id="whoH2"></h2><button class="alt" id="whoB">Back</button></div><div id="whoL"></div>
-<form class="famF" id="whoF"><input id="whoN" type="text" maxlength="12" autocomplete="off" spellcheck="false" placeholder="New player" aria-label="New player’s first name or nickname"><button class="alt" type="submit">Add</button></form><p id="whoS" role="status"></p>
-<p id="whoP">Use a first name or nickname. There is no password, so anyone in the family can pick any player.</p><button class="alt" id="whoOut">Log out</button>
+<section id="fam" class="scr"><div class="bar2"><h2>Family</h2><button class="alt" id="famB">Back</button></div><div id="famT" role="tablist">${['All','Day 1','Day 2','Day 3','Day 4','Star'].map((n,i)=>`<button role="tab" data-t="${i}">${n}</button>`).join('')}</div><p id="famU"></p><div id="whoL"></div>
+<form class="famF" id="whoF"><input id="whoN" type="text" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Add a nickname" aria-label="New player’s first name or nickname"><button class="alt" type="submit">Add</button></form><p id="whoS" role="status"></p>
+<p id="famX" role="status"></p><h3 id="famJH" hidden>Have a family code?</h3><form class="famF" id="famJ" hidden><input id="famK" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Family code" aria-label="Family code"><button class="alt" type="submit">Join</button></form><p id="famS" role="status"></p><button class="alt" id="famU2" hidden>Copy family link</button>
+<button class="alt" id="famC">Copy my score code</button><form class="famF" id="famF"><input id="famN" type="text" autocomplete="off" spellcheck="false" placeholder="Paste a score code" aria-label="Paste a score code"><button class="alt" type="submit">Add</button></form>
+<details id="grown"><summary id="grownS"></summary>
 <h3 id="mvH">Move or back up progress</h3><p id="mvP">Copy your progress here, then paste it into Dryline on the other phone or browser. Keep the text somewhere safe as a backup.</p><button class="alt" id="mvC">Copy my progress</button>
-<form class="famF" id="mvF"><input id="mvN" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste progress" aria-label="Paste progress"><button class="alt" type="submit">Load</button></form><p id="mvX" role="status"></p></section>
-<section id="fam" class="scr"><div class="bar2"><h2>Family board</h2><button class="alt" id="famB">Back</button></div><div id="famT" role="tablist">${['All','Day 1','Day 2','Day 3','Day 4','Star'].map((n,i)=>`<button role="tab" data-t="${i}">${n}</button>`).join('')}</div><p id="famU"></p><div id="famL"></div><p id="famS" role="status"></p>
-<form class="famF" id="famJ" hidden><input id="famK" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Family code" aria-label="Family code"><button class="alt" type="submit">Join</button></form><button class="alt" id="famG" hidden>Grown-ups: set up the family</button><div class="famF" id="famO" hidden><button class="alt" id="famU2">Copy family link</button><button class="alt" id="famQ">Leave</button></div>
-<button class="alt" id="famC">Copy my score code</button><form class="famF" id="famF"><input id="famN" type="text" autocomplete="off" spellcheck="false" placeholder="Paste a score code" aria-label="Paste a score code"><button class="alt" type="submit">Add</button></form><p id="famX" role="status"></p></section>`);
+<form class="famF" id="mvF"><input id="mvN" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste progress" aria-label="Paste progress"><button class="alt" type="submit">Load</button></form><p id="mvX" role="status"></p><button class="alt" id="whoOut">Log out</button><button class="alt" id="famQ" hidden>Leave family</button></details></section>`);
   Mods.add({
-    init(){const f=$('title').querySelector('footer'),sm=f.querySelector('small');for(const[id,t]of[['bWho','Log in'],['bFam','Family board']]){const b=document.createElement('button');b.className='alt fam';b.id=id;b.textContent=t;f.insertBefore(b,sm)}
+    init(){const f=$('title').querySelector('footer'),sm=f.querySelector('small');const w=document.createElement('button');w.className='alt fam';w.id='bWho';f.insertBefore(w,sm);
       const e=document.createElement('button');e.className='alt';e.id='endFam';$('end').append(e);
-      tap('bWho',()=>goWho('title'));tap('bFam',()=>goBoard('title'));tap('whoB',()=>back==='end'?again():home());tap('famB',()=>back==='end'?again():home());tap('whoOut',logout);tap('endFam',()=>P.cur?goBoard('end'):goWho('end'));
+      tap('bWho',()=>goBoard('title'));tap('famB',()=>back==='end'?again():home());tap('whoOut',logout);tap('endFam',()=>goBoard('end'));
       $('whoL').addEventListener('click',e=>{const b=e.target.closest('button');if(b)login(b.dataset.id)});$('whoF').addEventListener('submit',e=>{e.preventDefault();$('whoN').blur();add($('whoN').value)});
       $('famT').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tab=+b.dataset.t;board();Snd.tick2()}});$('famF').addEventListener('submit',e=>{e.preventDefault();$('famN').blur();const m=useCode($('famN').value);$('famX').textContent=m;$('famN').value=''});
       $('famJ').addEventListener('submit',async e=>{e.preventDefault();$('famK').blur();$('famX').textContent='Joining';const m=await join($('famK').value);board();$('famX').textContent=m;if(fam)$('famK').value=''});
-      tap('famG',()=>{goWho('title');$('cloudBox')?.scrollIntoView({block:'start'})});
       tap('famU2',async()=>{try{await navigator.clipboard.writeText(link());$('famX').textContent='Copied. Send it to your family only. The code is '+pretty()+'.'}catch(e){$('famX').textContent=link()}});
-      tap('famQ',()=>{const q=$('famQ');if(q.textContent==='Leave'){q.textContent='Tap again to leave';setTimeout(()=>q.textContent='Leave',4000);return}q.textContent='Leave';leave();$('famX').textContent='This device left the family. Its own progress is still here.'});
+      tap('famQ',()=>{const q=$('famQ');if(q.textContent==='Leave family'){q.textContent='Tap again to leave';setTimeout(()=>q.textContent='Leave family',4000);return}q.textContent='Leave family';leave();$('famX').textContent='This device left the family. Its own progress is still here.'});
       tap('famC',async()=>{const c=code();try{await navigator.clipboard.writeText(c);$('famX').textContent='Copied. Now send it.'}catch(e){$('famX').textContent=c}});
       tap('mvC',async()=>{const c=pack();try{await navigator.clipboard.writeText(c);$('mvX').textContent='Copied. Paste it on the other device.'}catch(e){$('mvN').value=c;$('mvN').focus();$('mvN').select();$('mvX').textContent='Copy the text in the box.'}});
       $('mvF').addEventListener('submit',e=>{e.preventDefault();$('mvN').blur();$('mvX').textContent=unpack($('mvN').value)});
       chip();connect();setInterval(()=>{if(isDirty&&G.mode!=='drive'&&G.mode!=='cam')push()},20000);document.addEventListener('visibilitychange',()=>{if(document.hidden)push()})},
-    ended(){last={d:G.day,h:Math.round(G.hype)};post();endChip()},key(k,e,m){if((m==='who'||m==='fam')&&k==='Escape'){$(m==='who'?'whoB':'famB').click();return true}return false}});
+    ended(){last={d:G.day,h:Math.round(G.hype)};post();endChip()},key(k,e,m){if(m==='fam'&&k==='Escape'){$('famB').click();return true}return false}});
   const endChip=()=>{const i=rows(1+G.day).findIndex(([id])=>id===P.cur);$('endFam').textContent=!P.cur?'Put this score on the family board':i<0?'Family board':`${cur().n} is ${['1st','2nd','3rd'][i]||i+1+'th'} in the family`};
   const again=()=>{G.mode='end';show('end');endChip()};
   return{useCloud,join,link,pretty,pulse,get family(){return fam},chip,dirty(){isDirty=true},login,add,logout,useCode,code,pack,unpack,goBoard,goWho,push,get state(){return state},get db(){return db}}})();

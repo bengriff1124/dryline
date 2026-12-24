@@ -392,6 +392,9 @@ body:has(#rec.on) #bCam,body:has(#rec.on) #bVid{visibility:hidden}
 </section>
 <style>
 [hidden]{display:none!important}
+/* wide screens: the two start buttons take a row each */
+@media (orientation:landscape){#title #bCareer:not([hidden]){grid-row:1;margin-bottom:12px}#title #bCareer:not([hidden])+.go{grid-row:2}}
+@media (orientation:landscape) and (max-height:520px){#title #bCareer:not([hidden]){min-height:54px}}
 #title #bCareer:not([hidden])+.go{--c:var(--paper);--tex:var(--hexl);--c1:#fffdf5;--c2:#dfdbcc;font-size:17px;min-height:50px}
 #hub,#shop{flex-direction:column;align-items:center;gap:16px;overflow-y:auto;touch-action:pan-y;background:linear-gradient(#ffffff0a,#fff0 300px),var(--leather) 0 0/96px,#181c1e}
 #hub>*,#shop>*{width:min(560px,100%);flex:none}

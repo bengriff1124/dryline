@@ -1,0 +1,6 @@
+# Mobile review brief
+Main target: a Samsung Galaxy S25 Ultra in Chrome and in the Claude Android app's web view (screen about 412x915 CSS px, device pixel ratio 2.8 to 3.5, 60 to 120 Hz), held upright and sideways. Also a mid-range Android phone, and recent iPhones (Safari: 375x667 to 440x956, notch and home bar). Players: a dad and sons (one is 9).
+The page runs inside an iframe on claude.ai: assume fullscreen, orientation lock, vibration, motion sensors and storage may each be refused, and check for support before using them.
+Work by reading code and with small emulated tests (`tools/shot.py --w --h --dpr 1`, Playwright with has_touch/is_mobile). Two CPU cores and no GPU here: frame rates measured here mean nothing, so reason from pixel counts, passes, draw calls, allocations and script time (step without drawing).
+Your job is to INVESTIGATE: do not change any file in the repository. Save output only under /tmp/<your name>/.
+Report under 700 words: a ranked list. For each: what is wrong (with proof: file and line, number, or picture), who it affects, the exact change you recommend (selectors, values, code), effort (S/M/L), and risk. Put things that are already good in one line at the end. No padding.

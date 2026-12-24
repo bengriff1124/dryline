@@ -18,9 +18,10 @@ const Family=(()=>{
     if(P.cur&&P.cur!==id){save();push()}
     let o=local(id);const first=!o&&!Object.keys(P.list).some(k=>local(k));$('whoS').textContent='Getting your progress';
     if(db){try{const s=await Promise.race([db.doc('saves/'+id).get(),new Promise(r=>setTimeout(r,6000))]);if(s&&s.exists){const d=s.data(),r=wash(JSON.parse(d.j));if(r&&typeof r==='object'&&(!o||(+r.hype||0)>(+o.hype||0)))o=r}}catch(e){}}
+    if(P.cur!==id){sure='';Mods.run('playerChanged')}
     P.cur=id;keep();load(o||(first?SAVE:{}));save();push();$('whoS').textContent='';Snd.win(3);if(back==='end'){post();goBoard('title')}else home()}
   const home=()=>{poster(1);title();chip()};
-  function logout(){save();push();P.cur='';keep();let o=null;try{o=JSON.parse(localStorage.getItem('dryline.v1')||'null')}catch(e){}load(o||{});home()}
+  function logout(){sure='';Mods.run('playerChanged');save();push();P.cur='';keep();let o=null;try{o=JSON.parse(localStorage.getItem('dryline.v1')||'null')}catch(e){}load(o||{});home()}
   function add(name){name=clean(name);if(!name){$('whoN').focus();return}const f=Object.entries(P.list).find(([,p])=>p.n.toLowerCase()===name.toLowerCase());if(f)return login(f[0]);
     const id='p'+Math.random().toString(36).slice(2,11);P.list[id]={n:name,best:[0,0,0,0],star:0};login(id)}
   // the show that just ended
@@ -59,7 +60,7 @@ const Family=(()=>{
     if(!o||!o.s||typeof o.s!=='object'||Array.isArray(o.s))return bad;
     const n=clean(o.n),f=n&&Object.entries(P.list).find(([,p])=>p.n.toLowerCase()===n.toLowerCase()),id=n?f?f[0]:'p'+Math.random().toString(36).slice(2,11):P.cur,old=id===P.cur?SAVE:local(id);
     if(old&&(old.hype||old.career||old.looks||old.designs)&&sure!==m[0]){sure=m[0];return `This replaces the progress ${id?P.list[id].n+' has':'you have'} on this device. Tap Load again to do it.`}
-    sure='';if(id!==P.cur){save();push()}if(n)mix(id,{n,best:o.best,star:o.star});P.cur=id;keep();load(o.s);save();push();chip();people();$('mvN').value='';return 'Done. Your progress is on this device.'}
+    sure='';if(id!==P.cur){Mods.run('playerChanged');save();push()}if(n)mix(id,{n,best:o.best,star:o.star});P.cur=id;keep();load(o.s);save();push();chip();people();$('mvN').value='';return 'Done. Your progress is on this device.'}
   Mods.html(`<style>
 #title footer .fam{width:100%;min-height:48px;font-size:16px;padding:8px 6px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #title footer #bWho{grid-column:1}#title footer #bFam{grid-column:2}

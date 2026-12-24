@@ -1,4 +1,4 @@
-// Optional passwordless backups for the public site. No credentials in local storage.
+// Optional password-based backups for the public site. No credentials in local storage.
 (()=>{
   const url='https://qhhswsumiapjnrittlgb.supabase.co', key='sb_publishable_8PoPpPKu_9ycUVNV6jURDw__b3tFXUM'; // Set only a public project URL and sb_publishable_ key.
   if(!url || !key.startsWith('sb_publishable_'))return;
@@ -7,12 +7,9 @@
       <fieldset id="cloudBox" style="display:grid;gap:10px;border:1px solid #ffffff55;border-radius:12px;padding:14px;min-width:0">
         <legend>Cloud backups</legend>
         <p>Adult account only. Save the current player’s nickname, scores and progress privately. Sign out on shared devices.</p>
-        <form class="famF" id="cloudLogin">
-          <input aria-label="Adult email" placeholder="Adult email" type="email" required autocomplete="email">
-          <button class="alt">Send code</button>
-        </form>
-        <form class="famF" id="cloudVerify" hidden>
-          <input aria-label="Email code" placeholder="Email code" required inputmode="numeric" autocomplete="one-time-code" type="text">
+        <form class="famF" id="cloudLogin" method="post" style="display:grid;grid-template-columns:minmax(0,1fr);gap:8px">
+          <input aria-label="Adult email" placeholder="Adult email" type="email" required autocomplete="username">
+          <input aria-label="Dryline password" placeholder="Dryline password" type="password" required autocomplete="current-password">
           <button class="alt">Sign in</button>
         </form>
         <div id="cloudActions" hidden>
@@ -23,35 +20,53 @@
         </div>
         <p id="cloudStatus" role="status"></p>
       </fieldset>`);
-    const box=$('cloudBox'),login=$('cloudLogin'),verify=$('cloudVerify'),actions=$('cloudActions');
+    const box=$('cloudBox'),login=$('cloudLogin'),actions=$('cloudActions');
     const status=t=>$('cloudStatus').textContent=t;
-    let token='',email='',rows=[],ready=false;
+    let generation=0,active=null;
+    let token='',rows=[],ready=false;
     const table='/rest/v1/dryline_backups';
     function reset(){
-      token=email='';rows=[];ready=false;
-      login.reset();verify.reset();login.hidden=false;verify.hidden=actions.hidden=true;
+      generation++;active?.abort();
+      token='';rows=[];ready=false;
+      login.reset();login.hidden=false;actions.hidden=true;
       $('cloudList').replaceChildren();status('Signed out on this device.');
     }
+    Mods.add({playerChanged(){
+      // Invalidate pending reads and sign-in before changing local saves.
+      const previous=token;
+      reset();
+      if(previous)fetch(url+'/auth/v1/logout?scope=local',{method:'POST',
+        headers:{apikey:key,Authorization:'Bearer '+previous}}).catch(()=>{});
+    }});
     async function request(path,method='GET',body){
+      const start=generation;
       const headers={apikey:key,'Content-Type':'application/json'};
       if(token)headers.Authorization='Bearer '+token;
       const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),15000);
+      active=ctrl;
       try{
         const r=await fetch(url+path,{method,headers,body:JSON.stringify(body),signal:ctrl.signal});
+        if(start!==generation)throw Error('profile changed');
         if(!r.ok){
-          if(r.status===401&&token)reset();
+          if(r.status===401&&token){reset();status('Session expired. Sign in again.')}
           throw new Error(String(r.status));
         }
-        if(method==='GET'||path==='/auth/v1/verify')return await r.json();
-      }finally{clearTimeout(timer)}
+        if(method==='GET'||path==='/auth/v1/token?grant_type=password'){
+          const data=await r.json();
+          if(start!==generation)throw Error('profile changed');
+          return data;
+        }
+      }finally{clearTimeout(timer);active=null}
     }
     async function run(fn){
       if(box.disabled)return;
+      const start=generation;
       box.disabled=true;status('Working…');
       try{await fn()}catch(e){
+        if(start!==generation)return;
         status(e.message==='409'?'Another device saved first. Refresh and try again.':
           token?'Could not confirm the change. Refresh to check your backups.':
-          'Check your connection, account and code, then sign in again.');
+          'Check your connection, email and password, then sign in again.');
       }finally{box.disabled=false}
     }
     async function refresh(){
@@ -81,16 +96,14 @@
       }
       ready=true;status(rows.length+' of 10 backups. '+(rows.length===10?'Delete one to free a slot.':'Choose Save now to back up this player.'));
     }
+    for(const event of ['keydown','keyup'])login.addEventListener(event,e=>e.stopPropagation());
     login.onsubmit=e=>{e.preventDefault();run(async()=>{
-      email=login.elements[0].value.trim();
-      await request('/auth/v1/otp','POST',{email,create_user:false});
-      verify.hidden=false;status('Check your email for a sign-in code.');
-    })};
-    verify.onsubmit=e=>{e.preventDefault();run(async()=>{
-      const session=await request('/auth/v1/verify','POST',{email,token:verify.elements[0].value.trim(),type:'email'});
-      if(!session.access_token)throw Error('code');
-      token=session.access_token;login.reset();verify.reset();
-      login.hidden=verify.hidden=true;actions.hidden=false;await refresh();
+      const email=login.elements[0].value.trim(),password=login.elements[1].value;
+      login.elements[1].value='';
+      const session=await request('/auth/v1/token?grant_type=password','POST',{email,password});
+      if(!session.access_token)throw Error('login');
+      token=session.access_token;login.reset();
+      login.hidden=true;actions.hidden=false;await refresh();
     })};
     $('cloudSave').onclick=()=>run(async()=>{
       if(!ready){await refresh();return}

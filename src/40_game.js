@@ -170,7 +170,6 @@ function stepTraffic(dt){
   if(G.on&&cars.length<9)for(let n=0;n<2;n++){const f=P0.sp>5?1:pick([-1,1]),a=P0.yaw+rnd(-.9,.9),r=rnd(380,760),x=P0.x+Math.sin(a)*r*f,z=P0.z-Math.cos(a)*r*f,ax=Math.random()<.5?'x':'z',k=Math.round((ax==='x'?z:x)/S);if(!isHi(k)&&Math.random()<.7)continue;const m=makeTraffic();cars.push({m,ax,k,s:ax==='x'?x:z,dir:pick([-1,1]),v:rnd(20,30)*(isHi(k)?1:.7),hit:0,x:0,z:0,yaw:0,lane:hw(k)*.48})}
   for(let i=cars.length-1;i>=0;i--){const c=cars[i];let w=c.hit>0?.25:1;
     {const ux=Math.sin(c.yaw),uz=-Math.cos(c.yaw),dx=P0.x-c.x,dz=P0.z-c.z,al=dx*ux+dz*uz,sp=P0.vx*ux+P0.vz*uz;if(c.x&&al>0&&al<70&&Math.abs(dx*-uz+dz*ux)<3&&sp<c.v)w=Math.min(w,Math.max(cl((al-c.m.userData.len-9)/38),0))} // drivers behind you slow down and wait
-    if(c.x)w=Math.min(w,Pack.hold(c)); // and behind other chasers
     c.s+=c.dir*c.v*w*dt;let a;if(c.ax==='x'){a=Math.atan2(c.dir,-dwv(c.s,c.k)*c.dir);c.x=c.s;c.z=rz(c.k,c.s)+c.dir*c.lane}else{a=Math.atan2(dwv(c.s,c.k+.5)*c.dir,-c.dir);c.z=c.s;c.x=rx(c.k,c.s)-c.dir*c.lane}
     c.yaw=a;const D=Math.hypot(c.x-P0.x,c.z-P0.z);if(D>950){scene.remove(c.m);cars.splice(i,1);continue}
     c.m.position.set(c.x,hgt(c.x,c.z),c.z);c.m.rotation.order='YXZ';c.m.rotation.y=-a+(c.hit>0?Math.sin(c.hit*14)*.12*c.hit:0);c.m.rotation.x=Math.atan((hgt(c.x+Math.sin(a)*2,c.z-Math.cos(a)*2)-hgt(c.x-Math.sin(a)*2,c.z+Math.cos(a)*2))/4)}

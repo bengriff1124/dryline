@@ -165,7 +165,7 @@ function step(dt){ // dt is real time
 const show=id=>{for(const s of document.querySelectorAll('.scr'))s.classList.toggle('on',s.id===id);$('hud').classList.toggle('away',!!id);K.cover=/^(hub|shop|days|end|guide|quiz|mates|meet|fore|who|fam)$/.test(id)};
 function poster(q){ // the scene behind the menus; q puts the storm behind the parked rig
   const d=Math.min(DAYS.length-1,0);place(d);P0.sp=0;const s=newStorm(0,P0.x+760,P0.z-150,'tor',30);s.dur=1e9;touch(s,1,1e9);Object.assign(s.tor,{d:1,str:1,x:P0.x+715,z:P0.z-150,down:true});if(q){s.x=P0.x+430;s.z=P0.z-600;s.tor.x=s.x-30;s.tor.z=s.z+20}s.t=40;s.g=1;setRig()}
-function title(){Career.on=false;G.on=false;G.mode='title';show('title');$('hud').classList.remove('on');$('cam').classList.remove('on');$('rank').textContent=SAVE.hype?`${rankOf(SAVE.hype)}, ${SAVE.hype.toLocaleString('en-US')} career hype`:'Pick a chaser, race to the storm, get the shot';$('bStart').textContent='Single chase';$('bCareer').hidden=false;$('bCareer').textContent=SAVE.career?(SAVE.career.fav?'Career: Dot’s favorite':`Career: show ${SAVE.career.show+1}`):'Start career'}
+function title(){Career.on=false;G.on=false;G.mode='title';show('title');$('hud').classList.remove('on');$('cam').classList.remove('on');$('rank').textContent=SAVE.hype?`${rankOf(SAVE.hype)}, ${SAVE.hype.toLocaleString('en-US')} career hype`:'Pick a chaser, race to the storm, get the shot';$('bStart').textContent='Single chase';$('bCareer').hidden=false;$('bCareer').textContent=SAVE.career?'Continue career':'Start career';if(SAVE.career)$('rank').textContent=(SAVE.career.fav?'Dot’s favorite':'Show '+(SAVE.career.show+1))+' · '+rankOf(SAVE.hype||0)+' · '+(SAVE.hype||0).toLocaleString('en-US')+' hype'}
 function crewCard(){const c=crew(),v=['Speed','Handling','Armor','Camera'],e=$('crewCard');
   // keep the rating rows in place so that the reflectors light up or go out when the chaser changes
   if(!e.firstElementChild)e.innerHTML=`<div class="who"></div><div class="stats">${v.map(n=>`<span>${n}</span><i><u style="--v:0"></u></i>`).join('')}</div><p class="perk"></p>`;
@@ -173,7 +173,23 @@ function crewCard(){const c=crew(),v=['Speed','Handling','Armor','Camera'],e=$('
 function goCrew(){Snd.init();poster(1);G.on=false;G.mode='crew';show('crew');$('hud').classList.remove('on');crewCard()}
 function turn(n){G.crew=(G.crew+n+CREW.length)%CREW.length;setRig();crewCard();Snd.tick2();save()}
 const open_=i=>Career.on?careerOpen(i):i===0||(SAVE.best[i-1]&&SAVE.best[i-1].s>0);
-function goDays(){G.mode='days';show('days');$('dayList').innerHTML=DAYS.map((d,i)=>{const o=open_(i),b=SAVE.best[i];return`<button class="sign day" data-d="${i}" ${o?'':'disabled'}><em style="--k:${o?d.col:'#a9b0ac'}">${d.n}/5</em><span><strong>${d.name}</strong><span>${o?d.risk+(b?', best '+b.h.toLocaleString('en-US'):''):Career.on?`Opens for a ${DEALS[i][1].toLowerCase()}`:'Earn a star on the day before'}</span></span><span class="stars">${stars(b?b.s:0,3)}</span></button>`}).join('');drawMap()}
+function goDays(){
+  G.mode='days';show('days');
+  const list=$('dayList');
+  list.innerHTML=DAYS.map((d,i)=>{
+    const open=!!open_(i),best=SAVE.best[i],earned=best?.s||0;
+    const next=d.goal[earned];
+    const hint=open
+      ? d.risk+' '+d.n+'/5'+(best?', best '+best.h.toLocaleString('en-US'):'')
+      : Career.on?'Opens for a '+DEALS[i][1].toLowerCase():'Earn a star on day '+i;
+    const goal=open&&next?'Next star at '+next.toLocaleString('en-US')+' hype':'';
+    return `<button class="sign day" data-d="${i}" ${open?'':'disabled'}>
+      <em style="--k:${open?d.col:'#a9b0ac'}" aria-label="Day ${i+1}"><small style="font-size:15px">Day ${i+1}</small></em>
+      <span><strong>${d.name}</strong><span style="display:block">${hint}</span>${goal?'<span style="font-size:13px">'+goal+'</span>':''}</span>
+      <span class="stars" aria-label="${earned} of 3 stars">${stars(earned,3)}</span></button>`;
+  }).join('');
+  list.scrollTop=0;drawMap();
+}
 // The outlook map: the central plains drawn from rough state lines and rivers, one nested risk area per chase day,
 // and a scalloped dryline running down the west. Locked days show only their outline.
 function drawMap(){
@@ -291,7 +307,7 @@ if(!noGL){
   const KEY={ArrowLeft:'l',a:'l',ArrowRight:'r',d:'r',' ':'drift',ArrowDown:'drift',s:'drift',ArrowUp:'go',w:'go'};
   addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key,m=G.mode;if(!(e.target.matches&&e.target.matches('input[type=text],input:not([type]),textarea'))&&Mods.any('key',k,e,m)){e.preventDefault();return}if(m==='drive'){if(KEY[k]){if(document.activeElement)document.activeElement.blur();if(KEY[k]!=='drift')inp[KEY[k]]=1;else if(!e.repeat)brakeDown(e.timeStamp);if(KEY[k]==='go')setPark(0);e.preventDefault()}else if(e.repeat)return;else if(k==='x')cycleDriveGear();else if(k==='c')openCam();else if(k==='v')rollClip();else if(k==='r')openRadar();else if(k==='p'||k==='Escape')park(true)}
     else if(m==='cam'){if(k.startsWith('Arrow')){e.preventDefault();$('zoom').blur()}const s=cam.fov/57.3*.05;if(k==='ArrowLeft')K.ox-=s;else if(k==='ArrowRight')K.ox+=s;else if(k==='ArrowUp')K.oy+=s;else if(k==='ArrowDown')K.oy-=s;else if(k==='+'||k==='=')setZoom(K.zoom+.05);else if(k==='-')setZoom(K.zoom-.05);else if((k===' '||k==='c')&&!e.repeat){e.preventDefault();snap()}else if(k==='Escape')closeCam()}
-    else if(m==='air'&&!e.repeat)endAir();else if(m==='radar'&&(k==='r'||k==='Escape'))closeRadar();else if(m==='pause'&&(k==='p'||k==='Escape'))park(false);else if(m==='garage'){if(e.target.id!=='gPlate')garageKey(k,e)}else if(m==='crew'){if(k==='ArrowLeft')turn(-1);if(k==='ArrowRight')turn(1)}});
+    else if(m==='air'&&!e.repeat)endAir();else if(m==='radar'&&(k==='r'||k==='Escape'))closeRadar();else if(m==='pause'&&(k==='p'||k==='Escape'))park(false);else if(m==='garage'){if(e.target.id!=='gPlate')garageKey(k,e)}else if(k==='Escape'&&!e.repeat&&(m==='crew'||m==='days'))$(m==='crew'?'bBack1':'bBack2').click();else if(m==='crew'){if(k==='ArrowLeft')turn(-1);if(k==='ArrowRight')turn(1)}});
   addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(KEY[k])inp[KEY[k]]=0});
   addEventListener('blur',()=>{for(const k in inp)inp[k]=0;resetPad();pts.clear();pinch=0});addEventListener('contextmenu',e=>e.preventDefault());
   document.addEventListener('visibilitychange',()=>{if(document.hidden){park(true);Snd.pause()}else if(G.on&&G.mode!=='pause'||!G.on&&K.t>1)Snd.init()});

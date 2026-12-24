@@ -17,17 +17,18 @@ const ground=(y=170,c='#a7a565')=>`<path d="M0 ${y}q80-6 160 0t160-1V200H0z" fil
 const PART={
  flank:['#aab9c1',bump([[24,122],[30,108],[46,101],[62,92],[80,82],[92,68],[108,64]])+'L112 122z',[52,82],'Flanking line'],
  tower:['#c3cdd1',bump([[108,120],[104,100],[112,80],[108,60],[122,42],[148,34],[172,36],[196,44],[204,62],[200,84],[208,102],[206,120]])+'z',[152,78],'Updraft tower'],
- anvil:['#d6dcdc','M58 36Q110 18 190 18T318 26Q300 40 262 46Q220 52 196 47L120 47Q84 45 58 36z',[250,34],'Anvil'],
+ anvil:['#d6dcdc','M58 36Q110 18 190 18T318 26Q300 40 262 46Q220 52 196 47L120 47Q84 45 58 36z',[236,34],'Anvil'],
  mammatus:['#b3bfc5',bump([[212,47],[224,47],[237,46],[250,45],[263,43],[276,40]].map(p=>p).reverse(),.52)+'z',[246,70],'Mammatus'],
- rain:['#8b9aa3','M206 112L284 104L300 170L222 171z',[262,142],'Rain core'],
+ ffd:['#a7b5bd',bump([[196,112],[200,92],[204,72],[224,60],[250,58],[274,64],[290,78],[296,94],[290,108]])+'Q246 116 196 112z',[0,0],''],
+ rain:['#8295a1','M212 110Q250 114 286 107L304 170Q262 173 228 170z',[263,161],'Rain core'],
  base:['#4c5a64','M30 121Q70 126 112 123L206 122L206 116L108 114L30 117z',[84,142],'Rain-free base'],
  slot:['#f0e2b8','M120 123Q132 112 146 123Q134 129 120 123z',[118,146],'Clear slot'],
- wall:['#3f4c56','M156 121L196 121L192 133Q184 140 172 138Q160 137 158 130z',[172,156],'Wall cloud'],
- tail:['#46535d','M190 124Q208 124 226 119L227 123Q210 131 191 131z',[232,136],'Tail cloud'],
+ wall:['#3f4c56','M156 121L196 121L192 133Q184 140 172 138Q160 137 158 130z',[172,163],'Wall cloud'],
+ tail:['#46535d','M190 124Q208 124 226 119L227 123Q210 131 191 131z',[244,150],'Tail cloud'],
  striations:[null,'',[156,60],'Striations']};
-const sc=(hi,x='')=>{let b=ground();const o=['flank','rain','tower','anvil','mammatus','base','tail','wall','slot'];
-  for(const k of o){const q=PART[k],on=k===hi;b+=P(q[1],on&&k!=='slot'?`color-mix(in srgb,${q[0]} 62%,${HI})`:q[0],on?'#b87f00':INK,on?1.4:1.2);
-    if(k==='rain')for(let i=0;i<8;i++)b+=`<path d="M${214+i*10} ${113-i}l${7} ${57+i}" stroke="${i%2?'#6d7c86':'#a9b5bb'}" stroke-width="1.3" opacity=".8"/>`;
+const sc=(hi,x='')=>{let b=ground();const o=['flank','rain','ffd','tower','anvil','mammatus','base','tail','wall','slot'];
+  for(const k of o){const q=PART[k],on=k===hi;b+=P(q[1],on&&k!=='slot'?`color-mix(in srgb,${q[0]} 62%,${HI})`:q[0],k==='rain'?'none':on?'#b87f00':INK,on?1.4:1.2,k==='rain'&&!on?'opacity=".88"':'');
+    if(k==='rain')for(let i=0;i<13;i++)b+=`<path d="M${216+i*5.6} 112l${n1(14+i*.4)} ${57+i%3}" stroke="${i%2?'#6a7d8a':'#b3c0c7'}" stroke-width="1.4" opacity=".75"/>`;
     if(k==='tower')b+=`<path d="M116 66q24 12 44 2M168 58q18 8 30 0M118 92q30 12 52 2M170 88q18 8 30-2" stroke="#8d9ca4" stroke-width="1.5" fill="none"/>`}
   if(hi==='striations')for(let i=0;i<5;i++)b+=`<path d="M${108-i%2*2} ${64+i*11}q48 ${17} 96 ${-3}" stroke="${HI}" stroke-width="3.2" fill="none"/><path d="M${108-i%2*2} ${67+i*11}q48 ${17} 96 ${-3}" stroke="${INK}" stroke-width=".9" fill="none"/>`;
   const q=PART[hi];if(q){b+=q[1]?P(q[1],'none',HI,3.2):'';b+=q[1]?P(q[1],'none',INK,.8):'';b+=T(q[2][0],hi==='striations'?146:q[2][1],q[3],{z:14})}
@@ -53,7 +54,7 @@ const house=(x=96)=>P(`M${x} 170V96L${x+64} 58L${x+128} 96V170z`,'#d9cfb4')+P(`M
 
 const E=[
 // ----- storm parts -----
-{k:'tower',g:0,n:'Updraft tower',hint:'Photograph a whole storm from far away.',a:()=>sc('tower',arrow(136,116,136,58,'#d3231a',4)+arrow(180,116,180,58,'#d3231a',4)),
+{k:'tower',g:0,n:'Updraft tower',hint:'Photograph a whole storm from far away.',a:()=>sc('tower',arrow(136,116,136,86,'#d3231a',4)+arrow(180,116,180,86,'#d3231a',4)+arrow(158,64,158,42,'#d3231a',4)),
  t:['That tall, lumpy tower is warm, wet air rushing up. Crisp edges mean it is climbing fast.'],
  how:'Warm, wet air near the ground gets a push upward. If it stays warmer than the air around it, it keeps going. As it cools, its water turns into cloud, and that builds the tower.',
  spot:'Look for sharp, bumpy edges, like a cauliflower. Soft, fuzzy edges mean the rising air is weak.',
@@ -65,25 +66,25 @@ const E=[
  spot:'Look beside the rain, often on the southwest side, for a low, flat, dark edge.',
  real:'It looks calm, but big hail can still fall out of it.',
  deep:'Trained spotters watch here first. Wall clouds and tornadoes form under or close to the updraft, not in the middle of the main rain.'},
-{k:'wall',g:0,n:'Wall cloud',hint:'Photograph the low cloud under a turning storm.',a:()=>sc('wall',curve('M158 150Q176 160 194 149',[194,149],-.6,'#d3231a',3)),
+{k:'wall',g:0,n:'Wall cloud',hint:'Photograph the low cloud under a turning storm.',a:()=>sc('wall',curve('M152 140Q172 154 198 139',[198,139],-.6,'#d3231a',3)),
  t:['That lower block of cloud is a wall cloud. The strongest rising air is right above it, so watch it for a tornado.','A wall cloud hangs below the base. If it keeps turning, a tornado may follow.'],
  how:'The storm pulls in some air that the rain has cooled and dampened. Damp air turns to cloud lower down, so this piece hangs below the rest.',
  spot:'Pick one bit of cloud and watch it. Is the whole thing turning? A wall cloud that turns for ten minutes or more is a serious sign.',
  real:'Not every wall cloud makes a tornado. A turning one is still a good reason to get to shelter.',
  deep:'Real wall clouds are often about two miles across and can last much longer than in this game, where everything is smaller and faster.'},
-{k:'tail',g:0,n:'Tail cloud',hint:'Shoot a wall cloud from fairly close, with the rain beside it.',a:()=>sc('tail',arrow(258,112,232,118,'#d3231a',3)),
+{k:'tail',g:0,n:'Tail cloud',hint:'Shoot a wall cloud from fairly close, with the rain beside it.',a:()=>sc('tail',arrow(262,126,232,126,'#d3231a',3)),
  t:['See the low tail between the wall cloud and the rain? That is a tail cloud, and its cloud bits move toward the wall cloud.'],
  how:'Damp air flows out of the rainy side of the storm and gets pulled toward the rising air. The path it takes fills with cloud.',
  spot:'It is flat and sideways, joined to the wall cloud, at about the same height. It is not a funnel.',
  real:'People often mistake it for a tornado. Report what you see, not what you guess.',
  deep:'Cloud motion runs from the rain toward the wall cloud, and it often shoots upward where the two meet.'},
-{k:'rain',g:0,n:'Rain core',hint:'Get the gray curtain of rain in a photo, or drive into it.',a:()=>sc('rain',arrow(246,118,250,160,'#1c4f8f',4)+arrow(272,116,278,160,'#1c4f8f',4)),
+{k:'rain',g:0,n:'Rain core',hint:'Get the gray curtain of rain in a photo, or drive into it.',a:()=>sc('rain',arrow(240,118,247,146,'#1c4f8f',4)+arrow(272,116,280,146,'#1c4f8f',4)),
  t:['The gray curtain is the rain core. Rain and hail fall here and drag cool air down with them.'],
  how:'Drops grow until the rising air cannot hold them up. They fall, some of the water evaporates, and that cools the air, so it sinks too.',
  spot:'When a storm moves northeast, the heaviest rain and hail is usually just north and east of the rising air.',
  real:'Never drive into the core for a better view. You cannot see, roads can flood, and hail can break windows.',
  deep:'This is the forward flank downdraft. Supercells last so long because the rain falls beside the updraft and does not choke it.'},
-{k:'anvil',g:0,n:'Anvil',hint:'Step back and photograph the flat top of a storm.',a:()=>sc('anvil',arrow(196,32,238,32,'#d3231a',3.4).replace(/^/,'')+''),
+{k:'anvil',g:0,n:'Anvil',hint:'Step back and photograph the flat top of a storm.',a:()=>sc('anvil',arrow(262,29,298,27,'#d3231a',3.4)),
  t:['The flat top is called the anvil. The rising air hits a level it cannot climb past, so the cloud spreads out sideways.'],
  how:'High up, the rising air is no longer warmer than the air around it. It stops climbing, spreads out, and strong winds carry it ahead of the storm.',
  spot:'Look for a wide, thin, icy sheet. The long end usually points the way the high winds blow.',
@@ -181,7 +182,7 @@ const E=[
  spot:'Look for red and pink first. That is the core, and it is not a place to park.',
  real:'A radar picture is a few minutes old. The storm has already moved.',
  deep:'Echo strength is measured in dBZ. About 20 to 40 is light, 40 to 50 moderate, 50 to 65 heavy or some hail. Above 65 often means hail coated with water.'},
-{k:'couplet',g:2,n:'Toward and away',hint:'Open the radar, choose Rotation, and tap the question mark.',a:()=>echo(`<path d="M150 60Q108 96 128 140Q150 152 160 128V72z" fill="#14d64a"/><path d="M160 72Q200 60 206 100Q198 146 160 148z" fill="#e8221e"/>`+arrow(140,112,112,130,'#0a3a16',3.4)+arrow(180,104,208,84,'#5a0808',3.4)+`<path d="M38 176l14-18 14 18z" fill="#e9e5d8"/><circle cx="52" cy="152" r="8" fill="none" stroke="#e9e5d8" stroke-width="3"/>`+tw(98,190,'Radar',{z:12})+tw(100,52,'Toward')+tw(232,128,'Away'),{vel:1}),
+{k:'couplet',g:2,n:'Toward and away',hint:'Open the radar, choose Rotation, and tap the question mark.',a:()=>echo(`<g transform="rotate(40 160 104)"><path d="M160 62Q112 60 112 104Q112 148 160 146z" fill="#14d64a"/><path d="M160 62Q208 60 208 104Q208 148 160 146z" fill="#e8221e"/></g>`+arrow(146,78,122,102,W,3.4)+arrow(176,130,200,106,W,3.4)+`<path d="M38 176l14-18 14 18z" fill="#e9e5d8"/><circle cx="52" cy="152" r="8" fill="none" stroke="#e9e5d8" stroke-width="3"/>`+tw(98,190,'Radar',{z:12})+tw(84,66,'Toward')+tw(238,146,'Away'),{vel:1}),
  t:['Green air moves toward the radar and red air moves away. When they sit side by side, the air is spinning.'],
  how:'The radar hears the pitch of its echo change, like a siren driving past. That tells it if the drops are coming or going.',
  spot:'Find the brightest green right next to the brightest red. The closer together, the tighter the spin.',
@@ -236,7 +237,7 @@ const E=[
  spot:'Flat little clouds that will not grow are a sign that the lid is still on.',
  real:'A quiet sunny day can turn severe within an hour. A calm morning is not a promise.',
  deep:'It is called a cap. Too weak, and messy storms start early. Too strong, and nothing happens at all.'},
-{k:'shear',g:3,n:'Wind shear',hint:'Read a forecast on a 4/5 day or higher.',a:()=>wrap(ground(176)+[[150,62,'#e8a08a'],[112,96,'#d9704f'],[72,140,'#c4442a']].map((q,i)=>arrow(40,q[0],40+q[1],q[0]-i*7,q[2],5+i)).join('')+T(76,170,'Slow, from southeast',{z:11.5})+T(116,42,'Fast, from southwest',{z:11.5})+P('M226 172Q214 120 226 60Q232 44 260 44Q288 44 292 60Q302 120 290 172z','#c3cdd1')+[150,122,94,66].map(y=>curve(`M224 ${y}Q258 ${y+18} 292 ${y-2}`,[292,y-2],-.5,'#d3231a',3)).join('')),
+{k:'shear',g:3,n:'Wind shear',hint:'Read a forecast on a 4/5 day or higher.',a:()=>wrap(ground(176)+arrow(112,152,46,146,'#e8a08a',5)+arrow(46,112,132,106,'#d9704f',6)+arrow(40,72,184,58,'#c4442a',7)+T(76,170,'Slow, from southeast',{z:11.5})+T(116,42,'Fast, from southwest',{z:11.5})+P('M226 172Q214 120 226 60Q232 44 260 44Q288 44 292 60Q302 120 290 172z','#c3cdd1')+[150,122,94,66].map(y=>curve(`M224 ${y}Q258 ${y+18} 292 ${y-2}`,[292,y-2],-.5,'#d3231a',3)).join('')),
  t:['The wind up high is faster and blows from another direction than the wind down here. That makes the storm turn.'],
  how:'Different winds roll the air like a pencil between your hands. The storm’s rising air tips that roll upright, and the whole storm starts to spin.',
  spot:'Watch low clouds and high clouds. If they move in different directions, there is shear.',
@@ -249,7 +250,7 @@ const E=[
  real:'Towns near such a corner should be extra ready on a storm day.',
  deep:'Forecasters call it a triple point. Winds next to a warm front often blow from the east or southeast, which adds turning.'},
 // ----- light and ice -----
-{k:'cg',g:4,n:'Lightning strike',hint:'Catch a bolt that hits the ground.',a:()=>wrap(ground(172)+P(bump([[40,72],[34,50],[60,28],[110,18],[170,16],[226,24],[272,40],[284,62],[276,74]])+'z','#6d7b85')+T(100,42,'+ + + +',{c:'#ffe28a',h:0,z:16})+T(150,66,'\u2212 \u2212 \u2212 \u2212 \u2212',{c:'#bfe0ff',h:0,z:18})+P(boltP(178,74,96),'#fff6c8','#d99a00',1.8)+T(236,150,'5 seconds = 1 mile',{z:12.5}),'dark'),
+{k:'cg',g:4,n:'Lightning strike',hint:'Catch a bolt that hits the ground.',a:()=>wrap(ground(172)+P(bump([[40,72],[34,50],[60,28],[110,18],[170,16],[226,24],[272,40],[284,62],[276,74]])+'z','#6d7b85')+T(100,42,'+ + + +',{c:'#ffe28a',h:0,z:16})+T(150,66,'\u2212 \u2212 \u2212 \u2212 \u2212',{c:'#bfe0ff',h:0,z:18})+P(boltP(178,74,96),'#fff6c8','#d99a00',1.8)+T(252,152,'5 seconds = 1 mile',{z:12.5}),'dark'),
  t:['A strike from cloud to ground! Ice bits bumped together in the cloud until it was full of electric charge.'],
  how:'Charges pull apart inside the cloud, plus at the top and minus lower down. When the pull gets too strong, a giant spark jumps.',
  spot:'Count the seconds from flash to thunder. Five seconds means about one mile.',
@@ -261,13 +262,13 @@ const E=[
  spot:'Look for a sheet of light with no bolt. It is easiest to see at night.',
  real:'The next one may come to the ground. Thunder means go in.',
  deep:'This is called intra-cloud lightning. So-called heat lightning is ordinary lightning too far away for you to hear.'},
-{k:'hail',g:4,n:'Hail',hint:'Drive into the hail, or photograph it from inside.',a:()=>wrap(`<circle cx="104" cy="100" r="70" fill="#dfeaf0" stroke="${INK}" stroke-width="2"/>`+[[56,'#b8cfdc'],[43,'#eef5f8'],[31,'#a9c4d4'],[18,'#f4f9fb'],[8,'#9bb9ca']].map(r=>`<path d="${bump([...Array(10)].map((_,i)=>[n1(104+Math.cos(i*.698)*r[0]),n1(100+Math.sin(i*.698)*r[0])]),.6)}z" fill="${r[1]}" stroke="#7f9aa8" stroke-width="1"/>`).join('')+T(104,190,'Cut in half')+[[214,58,6,'Pea'],[214,96,12,'Quarter: severe'],[214,144,20.500,'Golf ball']].map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="${q[2]}" fill="#eef5f8" stroke="${INK}" stroke-width="1.5"/>`+T(q[0]+27,q[1]+4,q[3],{a:'start',z:11.5})).join(''),'paper'),
+{k:'hail',g:4,n:'Hail',hint:'Drive into the hail, or photograph it from inside.',a:()=>wrap(`<circle cx="104" cy="100" r="70" fill="#dfeaf0" stroke="${INK}" stroke-width="2"/>`+[[56,'#b8cfdc'],[43,'#eef5f8'],[31,'#a9c4d4'],[18,'#f4f9fb'],[8,'#9bb9ca']].map(r=>`<path d="${bump([...Array(10)].map((_,i)=>[n1(104+Math.cos(i*.698)*r[0]),n1(100+Math.sin(i*.698)*r[0])]),.6)}z" fill="${r[1]}" stroke="#7f9aa8" stroke-width="1"/>`).join('')+T(104,190,'Cut in half')+[[214,58,6,'Pea'],[214,96,12,'Quarter'],[214,144,20.500,'Golf ball']].map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="${q[2]}" fill="#eef5f8" stroke="${INK}" stroke-width="1.5"/>`+T(q[0]+27,q[1]+4,q[3],{a:'start',z:11.5})).join(''),'paper'),
  t:['Hail! Strong rising air holds up drops of ice while more water freezes on. When a lump gets too heavy, it falls.'],
  how:'A lump grows as it sweeps through very cold water drops that freeze onto it. Slow freezing makes clear ice and fast freezing makes cloudy ice.',
  spot:'Look for white streaks near the updraft, and listen for a roar or knocking.',
  real:'Go inside, away from windows. In a car, pull into a parking lot and cover up with a coat in case the glass breaks. Never stop on the road.',
  deep:'Hail of one inch or more counts as severe. The biggest found in the U.S. was 8 inches across, in Vivian, South Dakota, in 2010.'},
-{k:'bow',g:4,n:'Rainbow',hint:'Put the sun behind you, face the rain, and take a photo.',a:()=>wrap(ground(172)+sun(34,42)+['#d3231a','#f08a24','#ffd23c','#3f9a4c','#2f6bb4'].map((c,i)=>`<path d="M${206+i*5} 172A${92-i*5} ${112-i*6} 0 0 1 ${320} ${62+i*5.500}" stroke="${c}" stroke-width="5" fill="none"/>`).join('')+kid(118,176)+`<path d="M52 52L112 140" stroke="#e39a00" stroke-width="2" stroke-dasharray="5 5"/><path d="M124 142L226 104" stroke="#fff" stroke-width="2.400" stroke-dasharray="5 5"/><path d="M124 142L236 200" stroke="${INK}" stroke-width="1.600" stroke-dasharray="3 5"/><path d="M160 129Q172 146 163 163" stroke="${INK}" stroke-width="2" fill="none"/>`+T(188,150,'42°',{z:14})+T(66,92,'Sun behind you',{z:11.5}),'sky'),
+{k:'bow',g:4,n:'Rainbow',hint:'Put the sun behind you, face the rain, and take a photo.',a:()=>wrap(ground(172)+sun(30,92)+['#d3231a','#f08a24','#ffd23c','#3f9a4c','#2f6bb4'].map((c,i)=>`<path d="M${206+i*5} 172A${92-i*5} ${112-i*6} 0 0 1 ${320} ${62+i*5.500}" stroke="${c}" stroke-width="5" fill="none"/>`).join('')+kid(118,176)+`<path d="M48 101L110 136" stroke="#e39a00" stroke-width="2" stroke-dasharray="5 5"/><path d="M124 142L226 104" stroke="#fff" stroke-width="2.400" stroke-dasharray="5 5"/><path d="M124 142L236 200" stroke="${INK}" stroke-width="1.600" stroke-dasharray="3 5"/><path d="M160 129Q172 146 163 163" stroke="${INK}" stroke-width="2" fill="none"/>`+T(188,150,'42°',{z:14})+T(62,62,'Sun behind you',{z:11.5}),'sky'),
  t:['A rainbow is always opposite the sun. Sunlight bends into each raindrop, bounces off its back, and comes out split into colors.'],
  how:'Each color bends a little differently, so the drops send red to your eye from the outer edge and blue from the inner edge.',
  spot:'Stand with the sun behind you and rain in front. The sun must be low. Late in the day, look east.',
@@ -310,7 +311,7 @@ const E=[
  spot:'Before bed on a stormy day, turn the phone volume up and leave emergency alerts on.',
  real:'Keep a weather radio or loud phone by the bed, with shoes and a flashlight. When it goes off, get up and go.',
  deep:'The last chase day in this game is at night because it is dramatic. Real spotters are told not to do it.'},
-{k:'spotter',g:5,open:1,n:'How to help for real',a:()=>wrap(ground(172)+P(bump([[190,96],[184,74],[206,50],[244,42],[284,54],[300,78],[296,96]])+'z','#8d9ca4')+P('M206 98L292 96L298 170L216 171z','#8b9aa3')+kid(92,176,'#006a4b')+P('M104 136h26v18h-26z','#fffdf5')+`<path d="M108 141h18M108 146h18M108 150h11" stroke="${INK}" stroke-width="1.400"/>`+T(92,40,'Watch from',{z:14})+T(92,58,'somewhere safe',{z:14})),
+{k:'spotter',g:5,open:1,n:'How to help for real',a:()=>wrap(ground(172)+P(bump([[190,96],[184,74],[206,50],[244,42],[284,54],[300,78],[296,96]])+'z','#8d9ca4')+P('M206 97L290 96L300 171L218 172z','#8b9aa3','none')+kid(92,176,'#006a4b')+P('M104 136h26v18h-26z','#fffdf5')+`<path d="M108 141h18M108 146h18M108 150h11" stroke="${INK}" stroke-width="1.400"/>`+T(92,40,'Watch from',{z:14})+T(92,58,'somewhere safe',{z:14})),
  how:'Trained storm spotters tell the weather service what they see. Classes are free, last about two hours, and anyone interested can sign up.',
  spot:'Search for “Skywarn” and your weather office. Until you are old enough, keep a weather notebook at a window.',
  real:'Do not chase storms. This game is pretend: real tornadoes toss cars, and people get hurt.',

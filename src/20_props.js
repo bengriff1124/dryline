@@ -234,12 +234,14 @@ const Trees=(()=>{
   const q3=n=>{const a=n>0;for(const m of[...near.map(o=>o.material),farM]){m.alphaToCoverage=a;m.uniforms.uA2C.value=a?1:0;m.uniforms.uFar.value=[60,100,R0][n]}};q3(Q.tier);Q.on.push(n=>{q3(n);api.dirty=true});
   const api={KIND,MD,L:Object.fromEntries(KIND.map((k,i)=>[k,items[i]])),dirty:true,clear(){for(const l of items)l.length=0},
     add(k,x,z,ry,s){items[KIND.indexOf(k)].push({x,z,ry,s})},
-    lod(px,pz){const RR=[60,100,R0][Q.tier]+32;let f=0;items.forEach((l,i)=>{const m=near[i];let n=0;for(const o of l){const D=Math.hypot(o.x-px,o.z-pz);if(D<RR&&n<64){_m.makeRotationY(o.ry);_m.scale(_s.set(o.s,o.s,o.s));_m.setPosition(o.x,hgt(o.x,o.z)-.12,o.z);m.setMatrixAt(n++,_m)}if(D>RR*.5&&f<FC){fa.setXYZW(f,o.x,o.s,o.z,o.ry);fb.setXY(f++,i,HS(o.x|0,o.z|0,5))}}m.count=n;m.instanceMatrix.needsUpdate=true});fg.instanceCount=f;fa.needsUpdate=fb.needsUpdate=true}};
+    lod(px,pz){let RR=[60,100,R0][Q.tier]+32;
+      // among many trees (a town, a creek) the detailed ones end closer by, so that the cost stays even
+      const ds=[];for(const l of items)for(const o of l){const D=Math.hypot(o.x-px,o.z-pz);if(D<RR)ds.push(D)}if(ds.length>20){ds.sort((a,b)=>a-b);RR=Math.max(72,ds[20])}for(const m of[...near.map(o=>o.material),farM])m.uniforms.uFar.value=RR-32;let f=0;items.forEach((l,i)=>{const m=near[i];let n=0;for(const o of l){const D=Math.hypot(o.x-px,o.z-pz);if(D<RR&&n<64){_m.makeRotationY(o.ry);_m.scale(_s.set(o.s,o.s,o.s));_m.setPosition(o.x,hgt(o.x,o.z)-.12,o.z);m.setMatrixAt(n++,_m)}if(D>RR*.5&&f<FC){fa.setXYZW(f,o.x,o.s,o.z,o.ry);fb.setXY(f++,i,HS(o.x|0,o.z|0,5))}}m.count=n;m.instanceMatrix.needsUpdate=true});fg.instanceCount=f;fa.needsUpdate=fb.needsUpdate=true}};
   return api})();
 
 // ===== Instances: every kind has a detailed copy near the camera (it throws shadows) and a light one far away =====
 // kind: [detail radius, how many near, how many far, visible radius]
-const PROP={barn:[240,10,80],silo:[220,10,60],bin:[220,18,120],house:[200,14,130],pump:[170,10,80],fan:[170,10,80],bale:[110,60,460],pole:[170,40,240],trafo:[260,30,0,260],tower:[1e9,30,0],rotor:[1e9,30,0],cow:[120,50,160],cow2:[120,50,160],water:[320,6,14],post:[190,160,0,190],mail:[160,12,0,160],fpost:[150,700,0,150],tpost:[150,700,0,150],tank:[200,12,0,200],spost:[260,40,0,260],lamp:[420,40,0,420],shop:[260,5,16],
+const PROP={barn:[240,10,80],silo:[220,10,60],bin:[220,18,120],house:[200,10,130],pump:[170,10,80],fan:[170,10,80],bale:[110,60,460],pole:[170,40,240],trafo:[260,30,0,260],tower:[1e9,30,0],rotor:[1e9,30,0],cow:[120,50,160],cow2:[120,50,160],water:[320,6,14],post:[190,160,0,190],mail:[160,12,0,160],fpost:[150,700,0,150],tpost:[150,700,0,150],tank:[200,12,0,200],spost:[260,40,0,260],lamp:[420,40,0,420],shop:[260,5,16],
   elev:[420,2,6],store:[200,12,60],church:[320,2,6],track:[90,26,150,440],xing:[260,12,0,260],hopper:[170,6,24],pivot:[240,6,40,1100],bridge:[260,14,0,260]};
 const inst={};for(const k in PROP){const[r,a,b,far]=PROP[k],mk=(g0,n,cast)=>{const g=new T.BufferGeometry();for(const q in g0.attributes)g.setAttribute(q,g0.attributes[q]);g.setIndex(g0.index);const tn=new T.InstancedBufferAttribute(new Float32Array(n*4),4);tn.setUsage(T.DynamicDrawUsage);g.setAttribute('tn',tn);const m=new T.InstancedMesh(g,Kit.mat,n);m.count=0;m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.receiveShadow=true;m.castShadow=cast;scene.add(m);return{m,tn,n}};
   inst[k]={r,vis:far||1e9,items:[],near:mk(GEO[k],a,k!=='tpost'&&k!=='track'&&k!=='pivot'),far:b?mk(GEO_FAR[k]||GEO[k],b,false):null}}
@@ -370,7 +372,8 @@ function populate(px,pz){
   // a small town in the section south-east of a crossing: shops on the main road, houses on 70 m blocks, elevator by the tracks
   function town(cx,cz,d){
     const t=Roads.cellThing(cx,cz),o=cross(cz,cx),X0=o.x,Z0=o.z,h=(a,b)=>HS(cx*31+a,cz*17+b,301),far_=d>9,B=70;
-    for(let q=0;q<10;q++){const x=X0+83+q*11.6,z=Z0+33;put('store',x,z,Math.PI,1,0,PAINT.brick[h(q,1)*5|0]);sol(x,z,6.4,'house');sol(x,z+4,6.2,'house')}
+    for(let q=0;q<10;q++){if(h(q,2)<.24)continue;const x=X0+83+q*11.6,z=Z0+33+(h(q,4)-.5)*1.4;put('store',x,z,Math.PI,.9+.16*h(q,3),0,PAINT.brick[h(q,1)*5|0]); // a gap here and there
+      sol(x,z,6.4,'house');sol(x,z+4,6.2,'house')}
     for(let a=0;a<4;a++)for(let b=0;b<3;b++){if(!a&&!b)continue;if(a===3&&b===0){put('water',X0+245,Z0+38,.5,1,0,PAINT.tank[h(3,3)*3|0]);sol(X0+245,Z0+38,6,'water');mk(X0+245,Z0+38,34,'water tower');
           if(!far_){const y=hgt(X0+245,Z0+38)+27.2,r=Faces.label(t.n);for(const f of[Math.PI,-Math.PI/2])for(let k=0;k<7;k++){const g=f+(k-3)*.232;Faces.put({...r,u:r.u+r.w*k/7,w:r.w/7,m:[1.47,2.1]},X0+245+Math.sin(g)*6.32,y,Z0+38+Math.cos(g)*6.32,g)}}continue}
         if(a===3&&b===1){put('church',X0+245,Z0+105,-Math.PI/2);sol(X0+243,Z0+105,6,'house');sol(X0+249,Z0+105,6,'house');mk(X0+245,Z0+105,18,'church');continue}

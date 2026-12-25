@@ -13,13 +13,16 @@ let rig=null,cars=[];
 const crew=()=>geared(CREW[G.crew]);
 
 // ===== Sound, all synthesised =====
-const Snd=(()=>{let A,M,N,eng,o1,o2,lp,wind,windF,roar,rain,mg,sir,sirG,hum0=null,on=false,mt=0,beat=0;
+const Snd=(()=>{let tires,tread,spray,skid;let A,M,N,eng,o1,o2,lp,wind,windF,roar,rain,mg,sir,sirG,hum0=null,on=false,mt=0,beat=0;
   const g=(v,to)=>{const n=A.createGain();n.gain.value=v;n.connect(to);return n};
   const loop=(type,f,q,to)=>{const s=A.createBufferSource();s.buffer=N;s.loop=true;const b=A.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;s.connect(b);const n=g(0,to);b.connect(n);s.start();return[n,b]};
   const init=()=>{if(A)return;try{A=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
     const c=A.createDynamicsCompressor();c.connect(A.destination);M=g(.7,c);N=A.createBuffer(1,A.sampleRate*2,A.sampleRate);const d=N.getChannelData(0);let b=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;b=b*.6+w*.4;d[i]=b*1.6}
     lp=A.createBiquadFilter();lp.type='lowpass';lp.frequency.value=500;eng=g(0,M);lp.connect(eng);o1=A.createOscillator();o2=A.createOscillator();o1.type='sawtooth';o2.type='square';o1.connect(lp);const h=g(.5,lp);o2.connect(h);o1.start();o2.start();
     [wind,windF]=loop('bandpass',700,.6,M);[roar]=loop('lowpass',130,.8,M);[rain]=loop('highpass',2600,.3,M);mg=g(.0,M);
+    [tires,tread]=loop('bandpass',400,.7,M);
+    [spray]=loop('highpass',1700,.6,M);
+    [skid]=loop('bandpass',1150,2,M);
     sir=A.createOscillator();sir.type='triangle';sirG=g(0,M);const sl=A.createBiquadFilter();sl.type='lowpass';sl.frequency.value=900;sir.connect(sl);sl.connect(sirG);sir.start();on=true};
   const note=(f,t,d,v,type='triangle',to=M,f2)=>{if(!on)return;const o=A.createOscillator(),n=g(0,to);o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);n.gain.setValueAtTime(0,t);n.gain.linearRampToValueAtTime(v,t+.008);n.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(n);o.start(t);o.stop(t+d+.02)};
   const hit=(t,d,v,type,f,to=M,f2)=>{if(!on)return;const s=A.createBufferSource();s.buffer=N;s.loop=true;const b=A.createBiquadFilter();b.type=type;b.frequency.setValueAtTime(f,t);if(f2)b.frequency.exponentialRampToValueAtTime(f2,t+d);const n=g(0,to);n.gain.setValueAtTime(v,t);n.gain.exponentialRampToValueAtTime(.0008,t+d);s.connect(b);b.connect(n);s.start(t,Math.random());s.stop(t+d+.02)};
@@ -33,6 +36,14 @@ const Snd=(()=>{let A,M,N,eng,o1,o2,lp,wind,windF,roar,rain,mg,sir,sirG,hum0=nul
     tick(d){if(!on)return;set(M.gain,G.snd?.7:0);if(!G.snd)return;const drive=G.on&&!d.menu;const sp=Math.abs(d.sp);const gr=sp<14?sp/14:((sp-14)%15)/15;const rp=drive?48+gr*62+sp*.35+(d.boost?26:0):40;
       set(o1.frequency,rp,.05);set(o2.frequency,rp*.502,.05);set(lp.frequency,260+gr*500+(d.boost?900:0));set(eng.gain,drive?.085+.03*gr:0);
       set(wind.gain,drive?cl(sp/75)*.13:.03,.2);set(windF.frequency,380+sp*11);set(roar.gain,d.roar*1.5,.3);set(rain.gain,d.rain*.13,.3);set(mg.gain,G.mus?(drive?.34:.24):0,.3);
+      // Reuse three filtered noise loops. Tire sound follows wheel contact,
+      // while the existing weather layer continues when the rig stops.
+      const roll=drive&&P0.air<=0?cl(sp/27):0;
+      const loose=cl(P0.rough||0);
+      set(tires.gain,roll*(.027+.115*loose),.12);
+      set(tread.frequency,240+sp*7+loose*480,.11);
+      set(spray.gain,roll*cl(d.rain||0)*.14*(1-.65*loose),.18);
+      set(skid.gain,roll*cl((Math.abs(P0.slip||0)-1.5)/7)*.095*(1-.7*loose),.06);
       set(sirG.gain,d.siren*.05,.6);set(sir.frequency,420+150*(.5+.5*Math.sin(now()*.75)),.1);music()},
     thunder(D){if(!on)return;const t=now()+cl(D/1600,0,2.2),v=cl(1-D/3600,.1,1);if(D<500)hit(t,.18,v*.6,'highpass',900);hit(t,2.6,v*.95,'lowpass',240,M,60)},
     hum(f,v){if(!on||!(f||hum0))return;if(!hum0){const l=A.createBiquadFilter();l.type='lowpass';l.frequency.value=1500;hum0={g:g(0,M),o:[1,1.012,2.02].map(k=>{const o=A.createOscillator();o.type='sawtooth';o.connect(l);o.start();return[o,k]})};l.connect(hum0.g)}if(f)for(const[o,k]of hum0.o)set(o.frequency,f*k,.06);set(hum0.g.gain,v,.1)}, // drone propellers
@@ -69,7 +80,7 @@ function ev(k,s){
 // ===== Driving =====
 function place(day,way=0){ // way: 0 east, 1 west, 2 north, 3 south
   const d=DAYS[day];G.day=day;AMP=d.amp;U.uAmp.value=AMP;Roads.load(day);
-  const o=Roads.start(way,(G.runs|0)+day*3),X=o.ax==='x',dir=X?(way%2?-1:1):way===3||way===1?1:-1;P0.x=X?o.t:rx(o.k,o.t)-4*dir;P0.z=X?rz(o.k,o.t)+4*dir:o.t;P0.yaw=Roads.yaw(o.ax,o.k,o.t,dir);Object.assign(P0,{park:0,reverse:0,assist:1,tn:null,cap:1e9,braking:0,hold:0,calm:0,rough:0,bump:0,inDitch:0,sp:0,vx:0,vz:0,steer:0,hp:1,roll:0,pitch:0,air:0,drift:0,shopT:0,tw:0});P0.y=hgt(P0.x,P0.z);P0.endCap=1e9;P0.pref=null;
+  const o=Roads.start(way,(G.runs|0)+day*3),X=o.ax==='x',dir=X?(way%2?-1:1):way===3||way===1?1:-1;P0.x=X?o.t:rx(o.k,o.t)-4*dir;P0.z=X?rz(o.k,o.t)+4*dir:o.t;P0.yaw=Roads.yaw(o.ax,o.k,o.t,dir);Object.assign(P0,{park:0,reverse:0,assist:1,tn:null,cap:1e9,braking:0,hold:0,calm:0,rough:0,bump:0,inDitch:0,slip:0,hail:0,hs:0,sp:0,vx:0,vz:0,steer:0,hp:1,roll:0,pitch:0,air:0,drift:0,shopT:0,tw:0});P0.y=hgt(P0.x,P0.z);P0.endCap=1e9;P0.pref=null;
   applyLook(day);
   storms.length=0;for(let k=0;k<3;k++)storms[k]=null;gone.clear();populate(P0.x,P0.z);cars.forEach(c=>scene.remove(c.m));cars.length=0;
 }
@@ -225,7 +236,7 @@ function toRoad(){const o=Roads.nearest(P0.x,P0.z);if(!o)return;const X=o.ax==='
 function toss(dt){const k=P0,t=k.tor;k.air-=dt;const p=1-k.air/2.6;k.ta-=dt*(4.2-p*2.2);const R0=mix(k.tr,(t.o.f[0]+9)*2.4+80,p*p);k.x=t.x+Math.cos(k.ta)*R0;k.z=t.z+Math.sin(k.ta)*R0;k.y=hgt(k.x,k.z)+Math.sin(Math.min(1,p*1.02)*Math.PI)*34;k.yaw-=dt*5;k.roll=Math.sin(p*9)*1.2;k.pitch=Math.sin(p*7)*.8;k.gp=k.gr=0;k.sp=20;if(k.air<=0){k.air=0;k.roll=k.pitch=0;toRoad();k.shake=1;Snd.crash(1);hype(100);pop('You flew! +100');for(let i=0;i<20;i++)puff(k.x,hgt(k.x,k.z)+.5,k.z,rnd(-9,9),rnd(1,6),rnd(-9,9),1,5,1.2,DAYS[G.day].dust,.6)}}
 function poseRig(){const k=P0,g=rig,u=g.userData;g.position.set(k.x,k.y,k.z);g.rotation.set(0,0,0);g.rotation.order='YXZ';g.rotation.y=-k.yaw;g.rotation.x=(k.gp||0)+(k.air>0?k.pitch*3:0);g.rotation.z=(k.gr||0)+(k.air>0?k.roll*3:0);u.b.rotation.z=k.air>0?0:k.roll;u.b.rotation.x=k.air>0?0:k.pitch;
   for(const w of u.wh){w.p.rotation.y=w.front?-k.steer*.42-(k.drift*k.steer*-.5):0;w.m.rotation.x=-k.tw}
-  RigKit.lights(u,(k.park||inp.drift&&G.mode==='drive')?1:0,0)}
+  RigKit.lights(u,(k.braking||k.park||inp.drift&&G.mode==='drive')?1:0,0)}
 
 // ===== Traffic =====
 // Moves a car d metres along its road. At a crossing it goes straight on, now and then turns, and always turns where the road does. Returns its heading.

@@ -75,7 +75,7 @@ const few=l=>{const q=[...l].sort((a,b)=>(b.p||0)-(a.p||0));return q.length<5?l:
 function deliver(o){
   Mods.run('deliver',o); // may change o.pts, o.tags, o.line, o.n, or add o.extra (HTML shown under the chips)
   hype(o.pts);Snd.win(o.n);
-  if(o.n){const s={c:o.still,n:o.n,pts:o.pts,t:o.title};if(o.clip){s.c=document.createElement('canvas');s.c.width=288;s.c.height=180;s.f=o.clip;const old=G.shots.filter(q=>q.f);if(old.length>3){old[0].c.getContext('2d').drawImage(old[0].f[old[0].f.length>>1],0,0);old[0].f=null;old[0].wasClip=1}}G.shots.push(s)}
+  if(o.n){const s={stamp:G.t,c:o.still,n:o.n,pts:o.pts,t:o.title};if(o.clip){s.c=document.createElement('canvas');s.c.width=288;s.c.height=180;s.f=o.clip;const old=G.shots.filter(q=>q.f);if(old.length>3){old[0].c.getContext('2d').drawImage(old[0].f[old[0].f.length>>1],0,0);old[0].f=null;old[0].wasClip=1}}G.shots.push(s)}
   K.clip=o.clip||null;$('air').classList.toggle('clip',!!o.clip);if(o.clip)playClip($('ph'),o.clip);
   $('phS').innerHTML=stars(o.n);$('phH').textContent='+'+o.pts.toLocaleString('en-US')+' hype';$('phT').innerHTML=chipRow(few(o.tags))||'<li class="sign dull">Nothing in the frame</li>';$('phF').innerHTML=DOT;$('phL').textContent=o.line;$('phX').innerHTML=o.extra||'';
   $('air').classList.add('on');G.mode='air';K.air=performance.now();K.airFor=(o.clip?6200:o.tags.length>4?4800:3800)+(o.extraMs||0)}
@@ -87,7 +87,7 @@ function render(){
   const e=cam.position,k=P0,sn=Math.sin(k.yaw),cs=-Math.cos(k.yaw),wet=K.rain||0,L=RIGS[crew().id].ax[0]+1;
   U.uEye.value.copy(e);sky.position.copy(e);U.uCar.value.set(k.x,k.z,sn,cs);U.uWet.value=wet;
   // lamps of the rig, for the road, props, rain and dust
-  const gp=k.gp||0,brake=k.park||inp.drift&&G.mode==='drive'?1:.4;U.uLmp.value.set(k.x+sn*(L-.1),k.y+.95+gp*L,k.z+cs*(L-.1));U.uLmD.value.set(sn*Math.cos(gp),Math.sin(gp)-.012,cs*Math.cos(gp)).normalize();
+  const gp=k.gp||0,brake=k.braking||k.park||inp.drift&&G.mode==='drive'?1:.4;U.uLmp.value.set(k.x+sn*(L-.1),k.y+.95+gp*L,k.z+cs*(L-.1));U.uLmD.value.set(sn*Math.cos(gp),Math.sin(gp)-.012,cs*Math.cos(gp)).normalize();
   U.uTail.value.set(k.x-sn*(L+.35),rig&&rig.visible?k.y+.95:-99,k.z-cs*(L+.35),rig&&rig.visible?brake*(.12+.75*U.uNight.value):0);
   // dust drawn in around each tornado, and what sunlit dust looks like from here
   for(let i=0;i<3;i++){const t=storms[i]&&storms[i].tor,w=U.uTw.value[i];if(t&&t.str>.01)w.set(t.x,t.z,t.str*.6,(t.o.f[0]+9)*2.2+55);else w.z=0}
@@ -220,8 +220,14 @@ function finish(){
   Mods.run('finish'); // before scores are saved: last chance to change G.hype
   G.mode='end';const g=DAYS[G.day].goal,n=g.filter(v=>G.hype>=v).length,b=SAVE.best[G.day],r0=rankOf(SAVE.hype);SAVE.hype+=G.hype;if(!b||G.hype>b.h)SAVE.best[G.day]={h:G.hype,s:Math.max(n,b?b.s:0)};save();const r1=rankOf(SAVE.hype);if(Career.on)paycheck();
   $('hud').classList.remove('on');$('endH').textContent=r1!==r0&&!Career.on?'New rank: '+r1:['Tough day out there','Dot liked that','Dot loved that','Dot can’t stop talking about it'][n];$('endN').textContent=G.hype.toLocaleString('en-US');$('endS').innerHTML=stars(n,3);$('endF').innerHTML=DOT;
-  $('endL').textContent=!G.shots.length?'No photos? Tap the yellow camera when it pulses, honey. That’s the job.':n===0?`${(g[0]-G.hype).toLocaleString('en-US')} more hype earns a star. Get closer and fill the frame.`:n<3?`Great show. ${g[n].toLocaleString('en-US')} hype gets you the next star.`:'Best show we have ever done. I mean that.';
-  const L=[...G.shots].sort((a,b)=>b.pts-a.pts).slice(0,10);$('reel').style.display=L.length?'':'none';$('rP').style.display=$('rN').style.display=L.length>1?'':'none';$('reel').replaceChildren(...L.map(s=>{const f=document.createElement('figure'),q=document.createElement('div'),p=document.createElement('span'),c=document.createElement('p');f.className='print';q.className='paper';p.className='gloss';c.className='cap';p.append(s.c);c.innerHTML=`<span>${s.t}</span><span>+${s.pts.toLocaleString('en-US')}</span>`;q.append(p,c);f.append(q);return f}));$('reel').scrollLeft=0;
+  $('endL').textContent=!G.shots.length?'No photos? Tap the yellow camera when it pulses, honey. That’s the job.':n===0?`${(g[0]-G.hype).toLocaleString('en-US')} more hype earns a star. Try zooming in for a tighter frame.`:n<3?`Great show. ${g[n].toLocaleString('en-US')} hype gets you the next star.`:'Best show we have ever done. I mean that.';
+  const L=[...G.shots].sort((a,b)=>b.pts-a.pts).slice(0,10);$('reel').style.display=L.length?'':'none';$('rP').style.display=$('rN').style.display=L.length>1?'':'none';$('reel').replaceChildren(...L.map(s=>{const f=document.createElement('figure'),q=document.createElement('div'),p=document.createElement('span'),c=document.createElement('p');f.className='print';q.className='paper';p.className='gloss';c.className='cap';p.append(s.c);c.innerHTML=`<span>${s.t}</span><span>+${s.pts.toLocaleString('en-US')}</span>`;if(Number.isFinite(s.stamp)){
+    const stamp=document.createElement('small');
+    stamp.textContent=ChaseJournal.clock(s.stamp)+' · '+(s.f||s.wasClip?'Video':'Photo');
+    stamp.style.cssText='display:block;text-align:left;font:700 13px/1.4 system-ui;color:#3d494b';
+    q.append(p,c,stamp);
+  }else q.append(p,c);
+  f.append(q);return f}));$('reel').scrollLeft=0;
   const nx=G.day+1<DAYS.length&&open_(G.day+1);$('bAgain').textContent=nx&&n?'Next day':'Chase again';G.next=nx&&n?G.day+1:G.day;if(Career.on)$('bAgain').textContent=`See your pay: ${money(Career.s.last.sum)}`;$('bCrew').hidden=Career.on;show('end');Snd.win(n+2);Mods.run('ended',n)}
 let cellKey='';
 function cells(){const l=storms.filter(Boolean).map(s=>({s,D:Math.hypot(s.x-P0.x,s.z-P0.z)})).sort((a,b)=>a.D-b.D),k=l.map(o=>o.s.id+stText(o.s)+mi(o.D)).join()+G.target;if(k===cellKey)return;cellKey=k;$('cells').innerHTML=l.map(({s,D})=>`<button class="sign" data-k="${s.k}" aria-pressed="${G.target===s.k}"><em>${s.id[0]}</em><span>${s.id}: ${stText(s)}</span><span>${mi(D)}</span></button>`).join('')}

@@ -32,12 +32,11 @@ const ChaseJournal=(()=>{
   function init(){
     log=document.createElement('details');
     log.id='chaseLog';
-    log.style.cssText='grid-column:1/-1;min-width:0;width:100%;border-top:1px solid currentColor;font-size:14px';
     const summary=document.createElement('summary');
-    summary.style.cssText='cursor:pointer;padding:12px 0;touch-action:manipulation';
+    summary.style.cssText='cursor:pointer;font-weight:700;padding:14px 0 12px;touch-action:manipulation';
     body=document.createElement('div');
     log.append(summary,body);
-    $('endSay').append(log);
+    $('bCrew').after(log); // below the buttons, so that it never pushes Next day off a small screen
   }
   function ended(){
     if(!log)return;

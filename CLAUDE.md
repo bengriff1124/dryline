@@ -84,7 +84,7 @@ python3 tools/osm/test_convert.py                      # the OpenStreetMap conve
 - `src/47b_drone.js`: `G.mode` 'fly'. The drone can push back up to `air` m/s against the wind; more than that and it is carried off. `KIND` holds the tuning. While it flies, `Media.eye` is where pictures are taken from, so `readFrame` measures from the drone. The `frame` hook adds the air-only bonuses.
 - "Drone rules" follow 14 CFR 107 in simple words: 400 ft, in sight, 3 miles visibility, not over people or moving cars, give way to aircraft. Barn survey numbers are the EF scale's degrees of damage for small barns.
 - `world()` materials do not show on an `InstancedMesh`; use separate meshes or a basic material.
-- Test: `tools/field_test.py [seed]`. Money: `tools/career.py` compares careers with and without field gear (keep it within 15%).
+- Test: `tools/field_test.py [seed]` and `tools/drone_touch_test.py` (thumbs held on the sticks while cards and pauses hide them: a hidden element has no width, so never divide by it). Money: `tools/career.py` compares careers with and without field gear (keep it within 15%).
 
 ## The big merge (Dec 24)
 Built by separate agents, each in its own files. `TEAM.md` lists the hooks they share (`src/41_mods.js`).

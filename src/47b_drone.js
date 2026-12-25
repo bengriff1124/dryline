@@ -237,15 +237,18 @@ body.flying #hud,body.flying #rec{display:none!important}
     init(){
       for(const q of['l','r']){const e=$('st_'+q);let id=null,x0=0,y0=0;const up=ev=>{if(ev.pointerId!==id)return;id=null;st[q]=[0,0];knob()};
         e.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();id=ev.pointerId;try{e.setPointerCapture(id)}catch(_){ }x0=ev.clientX;y0=ev.clientY;const r=e.getBoundingClientRect(),ax=(ev.clientX-r.left)/r.width-.5,ay=(ev.clientY-r.top)/r.height-.5;if(Math.hypot(ax,ay)>.27){x0=r.left+r.width/2;y0=r.top+r.height/2}mv(ev)});
-        const mv=ev=>{if(ev.pointerId!==id)return;const m=e.clientWidth*.32;let a=(ev.clientX-x0)/m,b=(ev.clientY-y0)/m;const l=Math.hypot(a,b);if(l>1){a/=l;b/=l}const dz=v=>Math.abs(v)<.12?0:v;st[q]=[dz(a),dz(b)];knob()};e.addEventListener('pointermove',mv);for(const n of['pointerup','pointercancel','lostpointercapture'])e.addEventListener(n,up)}
+        const mv=ev=>{if(ev.pointerId!==id)return;const m=e.clientWidth*.32;if(!m)return;/* hidden behind a photo card or the pause screen: a thumb still on it changes nothing */let a=(ev.clientX-x0)/m,b=(ev.clientY-y0)/m;const l=Math.hypot(a,b);if(l>1){a/=l;b/=l}const dz=v=>Math.abs(v)<.12?0:v;st[q]=[dz(a),dz(b)];knob()};e.addEventListener('pointermove',mv);for(const n of['pointerup','pointercancel','lostpointercapture'])e.addEventListener(n,up)}
       // drag anywhere else to look around
       const f=$('fly');let lid=null,lx=0,ly=0;f.addEventListener('pointerdown',e=>{if(e.target.closest('button,.fst'))return;lid=e.pointerId;lx=e.clientX;ly=e.clientY});f.addEventListener('pointermove',e=>{if(e.pointerId!==lid||!D||D.st==='ride')return;const s=cam.fov/57.3/H,dx=e.clientX-lx,dy=e.clientY-ly;if(D.lock&&Math.hypot(dx,dy)<9)return;lx=e.clientX;ly=e.clientY;if(D.lock)setLock(0);D.yaw-=dx*s*1.3;D.pit=cl(D.pit+dy*s*1.3,-1.4,1.3)});for(const n of['pointerup','pointercancel'])f.addEventListener(n,e=>{if(e.pointerId===lid)lid=null});
       const press=(id,fn)=>{$(id).addEventListener('pointerdown',e=>{e.preventDefault();fn()});$(id).addEventListener('click',e=>{if(e.detail===0)fn()})};press('fCam',shoot);press('fVid',film);press('fHome',home);press('fLock',()=>setLock(!D.lock));tap('fPause',pause);
       addEventListener('keyup',e=>{held[e.key.length===1?e.key.toLowerCase():e.key]=0});addEventListener('blur',()=>{for(const k in held)held[k]=0;st.l=[0,0];st.r=[0,0];knob()})},
     begin(){if(D){Media.rec=null;stop({quiet:1})}for(const k in lost)delete lost[k];build();hideAll()},
     finish(){if(D){Media.rec=null;D.dead=1;stop({quiet:1})}},
-    step(d){stepLost(d);if(!D)return;if(D.leave)return;const n=Math.max(1,Math.ceil(d/.02));for(let i=0;i<n&&D;i++){input();fly(d/n);if(D&&(D.st==='fly'||D.st==='home'||D.st==='up'))aim(d/n)}
-      if(!D||D.leave)return;if(D.msg&&(D.msg.k-=d)<0)D.msg=null;
+    step(d){stepLost(d);if(!D)return;if(D.leave)return;const was={x:D.x,y:D.y,z:D.z,yaw:D.yaw,pit:D.pit,bat:D.bat,stress:D.stress},n=Math.max(1,Math.ceil(d/.02));for(let i=0;i<n&&D;i++){input();fly(d/n);if(D&&(D.st==='fly'||D.st==='home'||D.st==='up'))aim(d/n)}
+      if(!D||D.leave)return;
+      // one broken number would blank the whole picture for good, so go back to the last good place
+      if(!Number.isFinite(D.x+D.y+D.z+D.vx+D.vy+D.vz+D.yaw+D.pit+D.pitch+D.roll+D.bat+D.stress)){st.l=[0,0];st.r=[0,0];knob();Object.assign(D,was,{vx:0,vy:0,vz:0,pitch:0,roll:0,wn:0,eff:0,sig:1,away:0,agl:0,fov:0})}
+      if(D.msg&&(D.msg.k-=d)<0)D.msg=null;
       if(P0.air>0&&D.st!=='ride'){pop('It took the truck');drive();return}
       if(G.t>=G.len&&D.st!=='ride'){stop({cd:0});return}
       Media.eye=D.st==='wait'?null:{x:D.x,z:D.z,hail:0};D.eyeH=0;Snd.hum(D.st==='wait'?60:(110+34*Math.min(1.4,D.eff||.4)+D.vy*3)*(D.k.size>1.2?.72:1),G.snd&&G.mode==='fly'?.05:0)},

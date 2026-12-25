@@ -85,23 +85,24 @@ const Env=(()=>{
     s+=min(textureLod(c,d,4.).rgb,vec3(30.))*(b*w);}
     gl_FragColor=vec4(s,1.);}`});
   const tri=new T.Scene(),oc=new T.OrthographicCamera(-1,1,1,-1,0,1);{const m=new T.Mesh(new T.PlaneGeometry(2,2),sum);m.frustumCulled=false;tri.add(m)}
-  let gen=null,rt=null,step=0,wait=0,pbo=null,fence=null,last=1;
+  let this_=null,fails=0,gen=null,rt=null,step=0,wait=0,pbo=null,fence=null,last=1;
   const face=i=>{R.setRenderTarget(cube,i);R.clear(true,true,true);R.render(sc,eye.children[i])};
   const blur=()=>{gen=gen||new T.PMREMGenerator(R);rt=gen.fromCubemap(cube.texture,rt);scene.environment=rt.texture};
-  const take=snap=>{const g=U.uEnvI.value;if(!(buf[0]>=0)||buf[3]<.5)return;for(let i=0;i<9;i++){const r=buf[i*4],v=buf[i*4+1],b=buf[i*4+2],l=(r*.3+v*.59+b*.11)*.22;goal[i].set(r*.78+l,v*.78+l,b*.78+l).multiplyScalar(g)} // many bounces grey the sky's colour a little
+  const take=snap=>{const g=U.uEnvI.value;if(!(buf[0]>=0)||buf[3]<.5||!buf.every(v=>Math.abs(v)<8)){this_.dirty=!snap&&fails++<3;return}fails=0;for(let i=0;i<9;i++){const r=buf[i*4],v=buf[i*4+1],b=buf[i*4+2],l=(r*.3+v*.59+b*.11)*.22;goal[i].set(r*.78+l,v*.78+l,b*.78+l).multiplyScalar(g)} // many bounces grey the sky's colour a little
     if(snap)U.uSH.value.forEach((v,i)=>v.copy(goal[i]))};
   const soft=now=>{R.setRenderTarget(K9);R.render(tri,oc);if(now){gl.readPixels(0,0,9,1,gl.RGBA,gl.FLOAT,buf);take(true);return}
     pbo=pbo||gl.createBuffer();gl.bindBuffer(gl.PIXEL_PACK_BUFFER,pbo);gl.bufferData(gl.PIXEL_PACK_BUFFER,144,gl.STREAM_READ);gl.readPixels(0,0,9,1,gl.RGBA,gl.FLOAT,0);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush()};
   const over=(x,z)=>{let s=1;for(const o of U.uSt.value){const a=x-o.x,b=z-o.y;s*=1-.72*Math.exp(-(a*a+b*b)/9e5)*o.z}return s};
   const mixSky=()=>{const h=U.uSH.value,f=(a,s)=>Math.max(0,h[0][a]+s*h[1][a]-h[6][a]-h[8][a]),k=(u,s)=>u.value.setRGB(f('x',s),f('y',s),f('z',s));k(U.uSkyUp,1);k(U.uSkyDn,-1)};
-  return{dirty:true,scene:sc,get rt(){return rt},goal,reset(){gen=rt=pbo=fence=null;step=0;this.dirty=true},
+  return this_={dirty:true,scene:sc,get rt(){return rt},goal,reset(){gen=rt=pbo=fence=null;step=0;this.dirty=true},
     // everything at once, for a new day
     update(){const w=U.uFl.value.w;U.uFl.value.w=0;for(let p=0;p<2;p++){for(let i=0;i<6;i++)face(i);soft(true)}blur();U.uFl.value.w=w;this.dirty=false;step=0;wait=2;last=over(U.uEye.value.x,U.uEye.value.z);mixSky()},
     // while driving: one small job per frame, sooner when a storm base slides overhead
     tick(dt){if(this.dirty)return this.update();
       const h=U.uSH.value,k=1-Math.exp(-dt*1.6);for(let i=0;i<9;i++)h[i].lerp(goal[i],k);mixSky();
       if(fence){const r=gl.clientWaitSync(fence,0,0);if(r===gl.ALREADY_SIGNALED||r===gl.CONDITION_SATISFIED){gl.deleteSync(fence);fence=null;gl.bindBuffer(gl.PIXEL_PACK_BUFFER,pbo);gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,0,buf);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);take(false)}}
-      if(step===0){const o=over(U.uEye.value.x,U.uEye.value.z);wait-=dt*(1+Math.abs(o-last)*25);if(wait<0&&U.uFl.value.w<.05){step=1;last=o}}
+      if(step===0){const o=over(U.uEye.value.x,U.uEye.value.z);wait-=dt*(1+Math.abs(o-last)*25);if(!Number.isFinite(wait)){wait=0;last=1} // a timer that is not a number would never ring again
+        if(wait<0&&U.uFl.value.w<.05){step=1;last=o}}
       else{const w=U.uFl.value.w;U.uFl.value.w=0;if(step<7)face(step-1);else if(step===7)blur();else if(!fence)soft(false);U.uFl.value.w=w;step=step>7?0:step+1;if(!step)wait=[14,5,2.5][Q.tier]}}}})();
 
 // ----- the lens: HDR picture, contact shading, bloom, motion, water on the glass, exposure and film -----

@@ -69,7 +69,9 @@ body:has(#hud:is(.asking,:has(#crewPic.on),:has(#dot.talk),:has(#dot.radio),:has
 
 @media (orientation:portrait) and (min-width:360px) and (max-width:399px){:root{--k:.8}}
 @media (orientation:landscape) and (max-width:700px){#end.on #reel figure{flex-basis:min(190px,80%)}#end.on #reel{padding-top:0;padding-bottom:8px}#end.on #endSafe{width:calc(100% - 24px)}}
-@media (orientation:portrait) and (max-height:640px){#end .row{order:1}#endSay{order:0}#end h2,#end .tot,#endSay{order:0}#pkEnd,#reel,#end>.alt,#endSafe{order:2}}
+#chaseLog{flex:none;box-sizing:border-box;min-width:0;width:min(460px,calc(100% - 36px));background:#0c0f10e0;border-radius:12px;padding:0 15px;font-size:15px}
+@media (orientation:landscape){#chaseLog{grid-column:2;grid-row:8;width:100%}}
+@media (orientation:portrait) and (max-height:640px){#end .row{order:1}#endSay{order:0}#end h2,#end .tot,#endSay{order:0}#pkEnd,#reel,#end>.alt,#endSafe,#chaseLog{order:2}}
 
 /* the crew face keeps its place above the gauges: it is how you send somebody */
 .left #bMate{position:absolute;left:0;bottom:calc(100% + 9px)}

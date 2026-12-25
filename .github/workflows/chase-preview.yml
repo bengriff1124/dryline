@@ -1,0 +1,36 @@
+name: Play Chase Detail
+on:
+  push:
+    branches: [preview-chase-detail]
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash tools/build.sh
+      - name: Bundle game and assets
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,base64
+          s=Path('dist/index.html').read_text()
+          def embed(m):
+              src=m[1]
+              file=Path('tools/three.min.js') if src.endswith('/three.min.js') else Path('dist')/src
+              if not file.is_file(): raise RuntimeError(src)
+              return 'src="data:text/javascript;base64,'+base64.b64encode(file.read_bytes()).decode()+'"'
+          s=re.sub(r'src="([^"]+\.js)"',embed,s)
+          land=Path('dist/data_land.js')
+          if land.exists():
+              s=s.replace('data_land.js','data:text/javascript;base64,'+base64.b64encode(land.read_bytes()).decode())
+          assert 'ChaseJournal' in s and 'data:text/javascript' in s
+          Path('Dryline-Chase-Detail.html').write_text(s)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dryline-Chase-Detail
+          path: Dryline-Chase-Detail.html

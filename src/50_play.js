@@ -256,21 +256,44 @@ addEventListener('click',e=>{if(e.detail===0)return; // keyboard or script
 const tap=(id,f)=>$(id).addEventListener('click',f);
 const padDot=v=>{const p=$('pad');p.lastElementChild.style.transform=`translateX(${v*p.clientWidth*.235}px)`};
 if(!noGL){
-  tap('bStart',()=>{Career.on=false;goCrew()});tap('bCareer',()=>{Career.on=true;SAVE.career?goHub():goCrew()});tap('hubGo',()=>{fitGear();goDays()});tap('hubShop',goShop);tap('hubCrew',goCrew);tap('hubRig',()=>goGarage('hub'));tap('bRig',()=>goGarage('crew'));initGarage();Mods.run('init');tap('hubX',()=>{poster();title()});tap('shopX',goHub);
+  tap('bStart',()=>{Career.on=false;goCrew()});tap('bCareer',()=>{
+    if(!SAVE.career)return chooseDriving(true);
+    Career.on=true;goHub()
+  });tap('hubGo',()=>{fitGear();goDays()});tap('hubShop',goShop);tap('hubCrew',goCrew);tap('hubRig',()=>goGarage('hub'));tap('bRig',()=>goGarage('crew'));initGarage();Mods.run('init');tap('hubX',()=>{poster();title()});tap('shopX',goHub);
   $('hubSpon').addEventListener('click',e=>{const b=e.target.closest('button');if(b){Career.sponsor=offers()[+b.dataset.o];for(const q of $('hubSpon').querySelectorAll('button'))q.setAttribute('aria-pressed',q===b);Snd.tick2()}});$('shop').addEventListener('click',e=>{const b=e.target.closest('.item');if(b&&!b.disabled)b.dataset.g!==undefined?buy('g',+b.dataset.g):buy('h',+b.dataset.h)});
   tap('bBack1',()=>{if(Career.on&&SAVE.career)goHub();else{poster();title()}});tap('bBack2',()=>Career.on?goHub():goCrew());tap('bPrev',()=>turn(-1));tap('bNext',()=>turn(1));tap('bPick',()=>{save();Career.on?goHub():goDays()});
   $('dayList').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled&&!Mods.any('pick',+b.dataset.d))begin(+b.dataset.d)});
   tap('bRadar',openRadar);tap('bRX',closeRadar);tap('mRef',()=>vel(false));tap('mVel',()=>vel(true));const vel=v=>{G.vel=v;$('mRef').setAttribute('aria-pressed',!v);$('mVel').setAttribute('aria-pressed',v);rT=0};
   $('cells').addEventListener('click',e=>{const b=e.target.closest('button');if(b){G.target=+b.dataset.k;G.userTarget=true;G.tcy=storms[G.target].cy;Snd.tick2();plan();rT=0}});
-  tap('bDriving',()=>{
-    SAVE.advancedDrive=advancedDrive()?0:1;
-    Touch.resetCruise();
-    for(const key in inp)inp[key]=0;
-    P0.tn=P0.pref=null;P0.cap=P0.endCap=1e9;
-    P0.hold=P0.drift=P0.steer=0;
-    P0.assist=advancedDrive()?0:1;
-    syncDriving();save()
-  });
+  const choice=$('driveChoice');
+  function chooseDriving(start=false){
+    choice.dataset.start=start?'1':'0';
+    $('driveTitle').textContent=start?'Choose your driving mode':'Driving settings';
+    for(const b of choice.querySelectorAll('[data-drive]')){
+      if(start)b.removeAttribute('aria-pressed');
+      else b.setAttribute('aria-pressed',String(+b.dataset.drive===+advancedDrive()))
+    }
+    choice.showModal()
+  }
+  tap('bDriving',()=>chooseDriving());
+  tap('hubDriving',()=>chooseDriving());
+  tap('driveCancel',()=>choice.close());
+  choice.addEventListener('keydown',e=>e.stopPropagation());
+  for(const b of choice.querySelectorAll('[data-drive]'))b.onclick=()=>{
+    const start=choice.dataset.start==='1';
+    choice.close();
+    if(start)Career.on=true;
+    SAVE[Career.on?'careerDriving':'advancedDrive']=+b.dataset.drive;
+    if(G.mode==='pause'&&$('bDriving').getAttribute('aria-pressed')!==String(advancedDrive())){
+      Touch.resetCruise();
+      for(const key in inp)inp[key]=0;
+      P0.tn=P0.pref=null;P0.cap=P0.endCap=1e9;
+      P0.hold=P0.drift=P0.steer=0;
+      P0.assist=advancedDrive()?0:1
+    }
+    syncDriving();save();
+    if(start)goCrew()
+  };
   tap('bPause',()=>park(true));tap('bRes',()=>park(false));tap('bSnd',()=>{G.snd=!G.snd;save();$('bSnd').textContent='Sound: '+(G.snd?'on':'off')});tap('bMus',()=>{G.mus=!G.mus;save();$('bMus').textContent='Music: '+(G.mus?'on':'off')});tap('bQuit',()=>Career.on?finish():goCrew());
   tap('bAgain',()=>Career.on?goHub():Mods.any('pick',G.next)||begin(G.next));tap('bCrew',goCrew);const rl=n=>$('reel').scrollBy({left:n*$('reel').clientWidth*.6,behavior:calm?'auto':'smooth'});tap('rP',()=>rl(-1));tap('rN',()=>rl(1));
   $('air').addEventListener('pointerdown',endAir);tap('bCamX',()=>{if(performance.now()-K.camAt>400)closeCam()});

@@ -92,7 +92,7 @@ function turnAhead(k,sd,look){
   const r=k.road,X=r.ax==='x',h=Roads.heading(r),dir=h<2?1:-1,b=Math.round((X?k.x:k.z)/S);let t=null;
   for(let q=b-1;q<=b+1;q++){const i=X?r.k:q,j=X?q:r.k;if(!Roads.exit(i,j,(h+(sd>0?1:3))%4))continue;const c=cross(i,j),a=(X?c.x-k.x:c.z-k.z)*dir;if(a>-7&&a<look&&(!t||a<t.a))t={a,q,c}}
   return t&&{ax:X?'z':'x',k:t.q,s:X?dir*sd:-dir*sd,c:t.c,sd,go:false,t:0,ahead:t.a}}
-const advancedDrive=()=>!!SAVE.advancedDrive;
+const advancedDrive=()=>!!(Career.on?(SAVE.careerDriving??SAVE.advancedDrive):SAVE.advancedDrive);
 const slide=()=>(inp.drift||inp.hand)&&G.mode==='drive';
 function steer(dt,c,k,r,st,f){ // returns the new forward speed
   const on=r.onAny,af=Math.abs(f),G0=gripOf(c,r),ym=Math.min(af/6.2,c.turn*1.15,G0*(1+.75*k.drift)/Math.max(af,3)),s2=Math.sign(k.steer)*Math.pow(Math.abs(k.steer),1.35);

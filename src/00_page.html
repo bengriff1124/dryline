@@ -109,6 +109,23 @@ h1{font-weight:900;font-size:clamp(58px,18vw,104px);line-height:.95;letter-spaci
 #days{flex-direction:row;gap:26px;align-items:stretch;padding-top:calc(76px + var(--st))}#mapBox{width:auto;flex:0 0 46%;max-height:none;aspect-ratio:auto;margin:0 0 4px 7px}#days .list{width:auto}.day{min-height:72px;padding:8px 15px 7px 11px}.day strong{font-size:17px}.day span span{font-size:14.500px}.day em{width:50px;height:50px;font-size:22px}}
 @media (max-width:359px){.who{grid-template-columns:92px 1fr}.who .face{width:92px;height:92px}.day{grid-template-columns:52px 1fr;gap:10px}.day em{width:52px;height:52px;font-size:22px}.day .stars{grid-column:2}}
 </style>
+<style>
+#driveChoice{margin:auto;width:min(410px,92vw);max-height:90dvh;overflow:auto;touch-action:pan-y;background:#182831;color:#fffdf5;border:2px solid #ffffff60;border-radius:18px;padding:18px;text-align:left;box-shadow:0 20px 70px #0009}
+#driveChoice::backdrop{background:#07131cce}
+#driveChoice h2{font-size:24px;margin:0 0 12px}
+#driveChoice button{display:block;width:100%;padding:12px;border-radius:10px;min-height:44px;font-weight:800}
+#driveChoice [data-drive]{text-align:left;background:#2c404b;margin-top:8px;border:2px solid transparent;font-size:19px}
+#driveChoice small{display:block;font-size:14px;line-height:1.35;font-weight:500;margin-top:4px}
+#driveChoice [aria-pressed=true]{border-color:#ffcd48;color:#ffda6b}
+#driveChoice [aria-pressed=true] small{color:white}
+#hubDriving{width:100%;min-height:44px}
+</style>
+<dialog id="driveChoice" aria-labelledby="driveTitle">
+  <h2 id="driveTitle">Choose your driving mode</h2>
+  <button data-drive="0">Beginner<small>Steering assistance, automatic braking on bends and optional cruise control.</small></button>
+  <button data-drive="1">Advanced<small>Steer and brake for every turn. Use a separate handbrake to slide. Cruise control is off.</small></button>
+  <button id="driveCancel">Back</button>
+</dialog>
 <section id="crew" class="scr">
   <div class="top"><h2>Pick your chaser</h2><button class="alt" id="bBack1">Back</button></div>
   <div class="sign card" id="crewCard"></div>
@@ -438,6 +455,7 @@ body:has(#rec.on) #bCam,body:has(#rec.on) #bVid{visibility:hidden}
 <section id="hub" class="scr">
   <div class="bar2"><h2>Your career</h2><button class="alt" id="hubX">Title</button></div>
   <div id="hubTop"></div>
+  <button class="alt" id="hubDriving">Driving settings</button>
   <div class="sign" id="hubSay"></div>
   <div id="hubPay"></div>
   <div id="hubSpon"></div>

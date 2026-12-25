@@ -27,6 +27,10 @@ with sync_playwright() as p:
             g.evaluate('dryline.endAir()');st(20);up(1);st(20);s=g.evaluate(STATE);ok(f'{w}x{h} {stick} flies on',s['num'] and 'NaN' not in s['bat']+s['wind'] and s['mode']=='fly',s);g.evaluate('dryline.Media.photo=0')
         x,y=mid('#st_r');down(1,x,y);move(1,x,y-25);st(3);g.evaluate('dryline.Drone.pause()');move(1,x+9,y-9);st(2);up(1);g.evaluate("document.getElementById('bRes').click()");st(12);s=g.evaluate(STATE);ok(f'{w}x{h} pause with a thumb on the stick',s['num'] and s['mode']=='fly',s)
         g.evaluate('dryline.Drone.d.vx=NaN');st(4);s=g.evaluate(STATE);ok(f'{w}x{h} recovers from a broken number',s['num'] and 'NaN' not in s['bat']+s['wind'],s)
+        # the light after a broken camera, while the sky is being captured
+        if w==852:
+            g.evaluate("()=>{const d=dryline;d.Drone.stop({quiet:1});d.Env.dirty=true;for(let i=0;i<3;i++){d.step(.05);d.cam.position.set(NaN,NaN,NaN);d.cam.rotation.set(NaN,0,0);d.cam.fov=NaN;d.cam.updateMatrixWorld();d.render()}for(let i=0;i<4;i++){d.step(.05);d.render()}}")
+            m=g.evaluate("()=>Math.max(...dryline.U.uSH.value.flatMap(v=>[v.x,v.y,v.z]).map(v=>Number.isFinite(v)?Math.abs(v):999))");ok(f'{w}x{h} light stays right after a broken camera',m<3,m)
         if OUT:g.screenshot(path=f'{OUT}/drone_{w}.png')
         c.close()
     b.close()

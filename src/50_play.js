@@ -83,7 +83,13 @@ const playClip=(c,f)=>c.getContext('2d').drawImage(f[Math.floor(performance.now(
 function endAir(now){if(G.mode!=='air'||now!==true&&performance.now()-K.air<450)return;$('air').classList.remove('on');G.mode='cam';closeCam()}
 
 // ===== Frame =====
+// A broken camera must never reach the picture: the light, the lens and the clouds all remember earlier frames. Draw from the last good place instead.
+const goodCam={p:V(),q:new T.Quaternion(),f:60};
+function holdCam(){const p=cam.position,q=cam.quaternion;
+  if(Number.isFinite(p.x+p.y+p.z+q.x+q.y+q.z+q.w+cam.fov)){goodCam.p.copy(p);goodCam.q.copy(q);goodCam.f=cam.fov;return}
+  p.copy(goodCam.p);q.copy(goodCam.q);cam.fov=goodCam.f;cam.updateProjectionMatrix();cam.updateMatrixWorld()}
 function render(){
+  holdCam();
   const e=cam.position,k=P0,sn=Math.sin(k.yaw),cs=-Math.cos(k.yaw),wet=K.rain||0,L=RIGS[crew().id].ax[0]+1;
   U.uEye.value.copy(e);sky.position.copy(e);U.uCar.value.set(k.x,k.z,sn,cs);U.uWet.value=wet;
   // lamps of the rig, for the road, props, rain and dust

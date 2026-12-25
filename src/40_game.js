@@ -8,7 +8,7 @@ try{Object.assign(SAVE,JSON.parse(localStorage.getItem(saveKey())||'{}'))}catch(
 Object.assign(G,{crew:SAVE.crew|0,snd:SAVE.snd!==false,mus:SAVE.mus!==false});
 const save=()=>{Object.assign(SAVE,{crew:G.crew,snd:G.snd,mus:G.mus});try{localStorage.setItem(saveKey(),JSON.stringify(SAVE))}catch(e){}if(typeof Family!=='undefined')Family.dirty()};
 const P0={x:0,z:0,y:0,yaw:Math.PI/2,sp:0,vx:0,vz:0,steer:0,hp:1,roll:0,pitch:0,tw:0,air:0,drift:0,shopT:0,close:0,road:null};
-const inp={l:0,r:0,ana:0,back:0,hand:0,drift:0,go:0};
+const inp={l:0,r:0,ana:0,down:0,back:0,hand:0,drift:0,go:0};
 let rig=null,cars=[];
 const crew=()=>geared(CREW[G.crew]);
 
@@ -165,11 +165,16 @@ function stepCar(dt){
   
   let f=k.vx*fx+k.vz*fz,l=k.vx*-fz+k.vz*fx; // forward and rightward speed
   if(Math.abs(f)<1e-6)f=0;
+  // Keyboard only. Keep braking until stationary, even while steering.
+  const down=inp.down&&G.mode==='drive'&&!k.park;
+  if(down&&!k.reverse&&!inp.go&&!slide()&&stopped()){
+    setPark(false);k.reverse=1;k.vx=k.vz=f=l=0
+  }
   // A forward press brakes out of reverse before applying power.
-  if(k.reverse&&inp.go&&!inp.back&&!slide()&&G.mode==='drive'&&Math.hypot(k.vx,k.vz)<.22){
+  if(k.reverse&&!down&&inp.go&&!inp.back&&!slide()&&G.mode==='drive'&&Math.hypot(k.vx,k.vz)<.22){
     k.reverse=0;k.vx=k.vz=f=l=0
   }
-  const gas=!(advancedDrive()&&slide())&&(k.reverse?inp.back&&!inp.go&&!slide():(inp.go||G.cruise)&&(!inp.drift||Math.abs(st)>.25&&f>12))&&G.mode==='drive'&&!k.park&&!k.neutral;k.gas=gas;
+  const gas=!(advancedDrive()&&slide())&&(k.reverse?(inp.back||down)&&!inp.go&&!slide():!down&&(inp.go||G.cruise)&&(!inp.drift||Math.abs(st)>.25&&f>12))&&G.mode==='drive'&&!k.park&&!k.neutral;k.gas=gas;
   const drifting=slide()&&(!advancedDrive()||inp.hand&&!inp.drift)&&Math.abs(st)>.25&&f>12;k.drift+=((drifting?1:0)-k.drift)*(1-Math.exp(-dt*(drifting?8:3.5)));
   // what is under the tyres: 0 road, 1 loose shoulder, 2 ditch and field
   const edge=Math.abs(r.d)-r.hw,bed=on?0:edge<2.4?1:2;k.rough=(k.rough||0)+((bed===2?1:bed?.45:r.gravel?.22:0)-(k.rough||0))*(1-Math.exp(-dt*7));
@@ -194,6 +199,7 @@ function stepCar(dt){
     if(stop)f=Math.sign(f)*Math.max(0,Math.abs(f)-(k.braking?(on?24:13):8)*dt);
     else f=Math.max(-9,f-(on?7:4)*dt);
   }
+  else if(down){k.braking=1;f=Math.max(0,f-(on?30:15)*dt)}
   else if(slide()&&!drifting&&(advancedDrive()||!(f<=12&&Math.abs(st)>.25&&(k.drift>.2||k.tn)))){k.braking=1;f=Math.max(0,f-(on?30:15)*dt)}
   else if(f>cap){f=Math.max(cap,f-Math.min(on?(k.tn?42:26):16,6+(f-cap)*5)*dt);k.braking=1}
   else if(!gas){k.braking=0;const q=(on?(G.mode==='drive'?3.2:1.2):8)*dt;f=Math.abs(f)<=q?0:f-Math.sign(f)*q} // foot off the gas: roll to a stop
@@ -241,7 +247,7 @@ function setPark(v){
 function stopped(){return Math.hypot(P0.vx,P0.vz)<.22}
 function togglePark(){
   if(G.mode!=='drive'||P0.air>0)return;
-  if(!stopped()||inp.go||inp.back)return pop('Stop and release the pedals first');
+  if(!stopped()||inp.go||inp.back||inp.down)return pop('Stop and release the pedals first');
   setPark(!P0.park);Touch.buzz(12);pop(P0.park?'Parked · Tap P to release':'Drive')
 }
 // Decide once on press. Holding a brake through a stop never triggers reverse.
@@ -249,6 +255,7 @@ function pedalDown(key){
   if(G.mode!=='drive')return;
   if(P0.park){pop('Tap P on the gauge or press X to release Park');return}
   if(key==='go'){inp.go=1;return}
+  if(key==='down'){Touch.resetCruise();inp.down=1;return}
   Touch.resetCruise();
   if(!inp.go&&!inp.drift&&!inp.hand&&P0.air<=0&&(stopped()||P0.reverse)){
     if(!P0.reverse){setPark(false);P0.reverse=1;Touch.buzz(12)}

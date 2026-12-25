@@ -40,7 +40,7 @@ img{-webkit-touch-callout:none;-webkit-user-drag:none}
       const T=SAVE.tipsB??={},kb=!coarse,tip=(k,on,txt)=>{if(on&&!T[k]&&msg.cur==='ask'&&!msg.q.length){T[k]=1;save();msg.q.push({txt,cls:'talk',d:4.6,ttl:60})}},n=Math.min(...storms.map(o=>o?Math.hypot(o.x-P0.x,o.z-P0.z):1e9));
       tip('way',G.t>9,'Follow the yellow arrows. They lead to the storm.');
       tip('cam',n<900,kb?'There it is! Press C for a photo, or V to roll video.':'There it is! Tap Camera for a photo or Video for a clip.');
-      tip('pedals',G.t>12,kb?'Stop, then press Down again to reverse. X toggles Park.':'Stop, then press Brake again to reverse. Tap the gauge to park.');
+      tip('pedals',G.t>12,kb?'Hold ↓ to brake and reverse. X toggles Park.':'Stop, then press Brake again to reverse. Tap the gauge to park.');
       tip('brake',!advancedDrive()&&G.t>60,kb?'Hold Space while turning to drift.':'Brake while turning at speed to drift.');
       tip('cruise',!advancedDrive()&&G.t>110&&coarse,'Thumb getting tired? Double-tap Go and the rig keeps rolling.')},
     finish(){cruise(0)},deliver(){buzz([12,40,12])}});

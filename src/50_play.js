@@ -362,10 +362,11 @@ if(!noGL){
   $('zoom').addEventListener('input',e=>{K.zoom=e.target.value/100});$('zoom').addEventListener('pointerup',e=>e.target.blur());
   let swipe=0;cv.addEventListener('wheel',e=>{e.preventDefault();const n=e.timeStamp;if(e.ctrlKey)return setZoom(K.zoom-e.deltaY*.006);if(e.deltaMode===0&&(e.deltaX||e.deltaY%1||Math.abs(e.deltaY)<40))swipe=n+400;if(n<swipe){swipe=n+400;aim(-e.deltaX,-e.deltaY)}else setZoom(K.zoom-Math.sign(e.deltaY)*.05)},{passive:false});
   tap('spd',togglePark);
-  const KEY={ArrowLeft:'l',a:'l',ArrowRight:'r',d:'r',' ':'drift',ArrowDown:'drift',s:'drift',ArrowUp:'go',w:'go'};
+  const KEY={ArrowLeft:'l',a:'l',ArrowRight:'r',d:'r',' ':'drift',ArrowDown:'down',s:'drift',ArrowUp:'go',w:'go'};
   addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key,m=G.mode;if(!(e.target.matches&&e.target.matches('input[type=text],input:not([type]),textarea'))&&Mods.any('key',k,e,m)){e.preventDefault();return}if(m==='drive'){if(k===' '&&advancedDrive()){inp.hand=1;e.preventDefault();return}if(KEY[k]){
       if(document.activeElement)document.activeElement.blur();
       if(k===' '){if(!e.repeat)brakeDown()}
+      else if(k==='ArrowDown'){if(!e.repeat)pedalDown('down')}
       else if(KEY[k]==='drift'||KEY[k]==='go'){if(!e.repeat)pedalDown(KEY[k])}
       else inp[KEY[k]]=1;
       e.preventDefault()

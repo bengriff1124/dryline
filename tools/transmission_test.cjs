@@ -18,5 +18,10 @@ for(SAVE.advancedDrive of [0,1])for(const hz of [30,60,120]){
    inp.drift=0;inp.hand=1;run(.2);assert(P0.drift>0&&!P0.assist)
    inp.r=inp.hand=0
  }
+ inp.go=0;inp.drift=0;inp.hand=0;inp.r=0
+ pedalDown('go');run(1);inp.go=0;assert(P0.sp>2)
+ pedalDown('down');run(.02);assert(P0.braking&&!P0.reverse)
+ run(5);assert(P0.reverse&&P0.sp<0)
+ inp.down=0;run(2);assert(Math.abs(P0.sp)<.01)
  console.log(hz,advancedDrive()?'Advanced':'Beginner','passed')
 }`)

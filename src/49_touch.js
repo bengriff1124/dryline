@@ -4,7 +4,7 @@
 const Touch=(()=>{
   const coarse=matchMedia('(pointer:coarse)').matches;
   // browsers only make a "click" from the first finger, so a tap made while another finger holds Go is made into one here
-  const SEL='#spd,#transmission button,#bRadar,#bPause,#bRX,#bCamX,#fPause,#fTray .fi,#cells button,#mRef,#mVel,#air button',dn=new Map();
+  const SEL='#spd,#bRadar,#bPause,#bRX,#bCamX,#fPause,#fTray .fi,#cells button,#mRef,#mVel,#air button',dn=new Map();
   addEventListener('pointerdown',e=>dn.set(e.pointerId,e.target.closest&&e.target.closest(SEL)),true);
   addEventListener('pointercancel',e=>dn.delete(e.pointerId),true);addEventListener('blur',()=>dn.clear());
   addEventListener('pointerup',e=>{const b=dn.get(e.pointerId);dn.delete(e.pointerId);if(!b||!dn.size||e.pointerType==='mouse')return;const h=document.elementFromPoint(e.clientX,e.clientY);if(h&&h.closest(SEL)===b)b.click()},true);
@@ -40,8 +40,8 @@ img{-webkit-touch-callout:none;-webkit-user-drag:none}
       const T=SAVE.tipsB??={},kb=!coarse,tip=(k,on,txt)=>{if(on&&!T[k]&&msg.cur==='ask'&&!msg.q.length){T[k]=1;save();msg.q.push({txt,cls:'talk',d:4.6,ttl:60})}},n=Math.min(...storms.map(o=>o?Math.hypot(o.x-P0.x,o.z-P0.z):1e9));
       tip('way',G.t>9,'Follow the yellow arrows. They lead to the storm.');
       tip('cam',n<900,kb?'There it is! Press C for a photo, or V to roll video.':'There it is! Tap Camera for a photo or Video for a clip.');
-      tip('shift',G.t>22,kb?'X opens the shifter. 1–4 select P R N D.':'Tap the speedometer to select P R N D.');
-      tip('brake',!advancedDrive()&&G.t>60,kb?'Hold Space to drift or brake. Hold the brake to leave Park.':'Hold Drift to brake. Hold the brake to leave Park.');
+      tip('pedals',G.t>12,kb?'Stop, then press Down again to reverse. X toggles Park.':'Stop, then press Brake again to reverse. Tap the gauge to park.');
+      tip('brake',!advancedDrive()&&G.t>60,kb?'Hold Space while turning to drift.':'Brake while turning at speed to drift.');
       tip('cruise',!advancedDrive()&&G.t>110&&coarse,'Thumb getting tired? Double-tap Go and the rig keeps rolling.')},
     finish(){cruise(0)},deliver(){buzz([12,40,12])}});
   // a call, another app or the notification shade: stop safely, whatever was on the screen

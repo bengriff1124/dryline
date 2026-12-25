@@ -8,7 +8,7 @@ try{Object.assign(SAVE,JSON.parse(localStorage.getItem(saveKey())||'{}'))}catch(
 Object.assign(G,{crew:SAVE.crew|0,snd:SAVE.snd!==false,mus:SAVE.mus!==false});
 const save=()=>{Object.assign(SAVE,{crew:G.crew,snd:G.snd,mus:G.mus});try{localStorage.setItem(saveKey(),JSON.stringify(SAVE))}catch(e){}if(typeof Family!=='undefined')Family.dirty()};
 const P0={x:0,z:0,y:0,yaw:Math.PI/2,sp:0,vx:0,vz:0,steer:0,hp:1,roll:0,pitch:0,tw:0,air:0,drift:0,shopT:0,close:0,road:null};
-const inp={l:0,r:0,ana:0,hand:0,drift:0,go:0};
+const inp={l:0,r:0,ana:0,back:0,hand:0,drift:0,go:0};
 let rig=null,cars=[];
 const crew=()=>geared(CREW[G.crew]);
 
@@ -165,7 +165,11 @@ function stepCar(dt){
   
   let f=k.vx*fx+k.vz*fz,l=k.vx*-fz+k.vz*fx; // forward and rightward speed
   if(Math.abs(f)<1e-6)f=0;
-  const gas=!(advancedDrive()&&slide())&&(inp.go||G.cruise&&!k.reverse&&!inp.drift)&&G.mode==='drive'&&!k.park&&!k.neutral;k.gas=gas;
+  // A forward press brakes out of reverse before applying power.
+  if(k.reverse&&inp.go&&!inp.back&&!slide()&&G.mode==='drive'&&Math.hypot(k.vx,k.vz)<.22){
+    k.reverse=0;k.vx=k.vz=f=l=0
+  }
+  const gas=!(advancedDrive()&&slide())&&(k.reverse?inp.back&&!inp.go&&!slide():(inp.go||G.cruise)&&(!inp.drift||Math.abs(st)>.25&&f>12))&&G.mode==='drive'&&!k.park&&!k.neutral;k.gas=gas;
   const drifting=slide()&&(!advancedDrive()||inp.hand&&!inp.drift)&&Math.abs(st)>.25&&f>12;k.drift+=((drifting?1:0)-k.drift)*(1-Math.exp(-dt*(drifting?8:3.5)));
   // what is under the tyres: 0 road, 1 loose shoulder, 2 ditch and field
   const edge=Math.abs(r.d)-r.hw,bed=on?0:edge<2.4?1:2;k.rough=(k.rough||0)+((bed===2?1:bed?.45:r.gravel?.22:0)-(k.rough||0))*(1-Math.exp(-dt*7));
@@ -186,7 +190,7 @@ function stepCar(dt){
   }
   else if(k.reverse||f<0){
     const stop=slide()||f>0||!k.reverse||!gas;
-    k.braking=!!(slide()||f>0||(!k.reverse&&gas));
+    k.braking=!!(slide()||f>0||inp.go);
     if(stop)f=Math.sign(f)*Math.max(0,Math.abs(f)-(k.braking?(on?24:13):8)*dt);
     else f=Math.max(-9,f-(on?7:4)*dt);
   }
@@ -234,22 +238,24 @@ function setPark(v){
   P0.tn=null;P0.cap=P0.endCap=1e9;P0.pref=null;
   Touch.resetCruise();inp.go=0;Snd.tick2()
 }
-function shiftRange(next){
-  if(G.mode!=='drive'||P0.air>0)return 'Shift when grounded';
-  if(next===driveRange())return '';
-  if(P0.park&&!inp.drift)return 'Hold the brake to leave Park';
-  const speed=Math.hypot(P0.vx,P0.vz);
-  const rollingForward=P0.sp>0 && !P0.reverse;
-  if(speed>.22 && next!=='N' && !(next==='D'&&rollingForward))
-    return 'Brake to a stop before shifting';
-  if(inp.go&&next!=='N')return 'Release the accelerator first';
-  if(speed<=.22)P0.vx=P0.vz=P0.sp=P0.slip=0;
-  setPark(next==='P');
-  P0.neutral=+(next==='N');P0.reverse=+(next==='R');
-  Touch.buzz(12);
-  pop({P:'Park',R:'Reverse',N:'Neutral',D:'Drive'}[next]);
-  return ''
+function stopped(){return Math.hypot(P0.vx,P0.vz)<.22}
+function togglePark(){
+  if(G.mode!=='drive'||P0.air>0)return;
+  if(!stopped()||inp.go||inp.back)return pop('Stop and release the pedals first');
+  setPark(!P0.park);Touch.buzz(12);pop(P0.park?'Parked · Tap P to release':'Drive')
 }
+// Decide once on press. Holding a brake through a stop never triggers reverse.
+function pedalDown(key){
+  if(G.mode!=='drive')return;
+  if(P0.park){pop('Tap P on the gauge or press X to release Park');return}
+  if(key==='go'){inp.go=1;return}
+  Touch.resetCruise();
+  if(!inp.go&&!inp.drift&&!inp.hand&&P0.air<=0&&(stopped()||P0.reverse)){
+    if(!P0.reverse){setPark(false);P0.reverse=1;Touch.buzz(12)}
+    inp.back=1
+  }else brakeDown()
+}
+function pedalUp(){inp.back=inp.drift=0}
 function hurt(v){if(!G.on||G.mode==='air')return;if(v>.03)Touch.buzz(40);P0.hp-=v;if(v>.03&&!calm)P0.shake=Math.max(P0.shake||0,.7);if(P0.hp<=0){P0.hp=.6;G.t+=20;G.tows=(G.tows||0)+1;say(lineOf('tow'),'warn',4.5);Snd.bad();pop('Towed: 20 seconds lost');P0.tow=1}}
 function toRoad(){const o=Roads.nearest(P0.x,P0.z);if(!o)return;const X=o.ax==='x',a=Roads.yaw(o.ax,o.k,o.t,1),dir=Math.abs(angd(P0.yaw,a))<Math.PI/2?1:-1;if(X)P0.z=rz(o.k,P0.x)+4*dir;else P0.x=rx(o.k,P0.z)-4*dir;P0.yaw=Roads.yaw(o.ax,o.k,o.t,dir);P0.vx=Math.sin(P0.yaw)*14;P0.vz=-Math.cos(P0.yaw)*14}
 function toss(dt){const k=P0,t=k.tor;k.air-=dt;const p=1-k.air/2.6;k.ta-=dt*(4.2-p*2.2);const R0=mix(k.tr,(t.o.f[0]+9)*2.4+80,p*p);k.x=t.x+Math.cos(k.ta)*R0;k.z=t.z+Math.sin(k.ta)*R0;k.y=hgt(k.x,k.z)+Math.sin(Math.min(1,p*1.02)*Math.PI)*34;k.yaw-=dt*5;k.roll=Math.sin(p*9)*1.2;k.pitch=Math.sin(p*7)*.8;k.gp=k.gr=0;k.sp=20;if(k.air<=0){k.air=0;k.roll=k.pitch=0;toRoad();k.shake=1;Snd.crash(1);hype(100);pop('You flew! +100');for(let i=0;i<20;i++)puff(k.x,hgt(k.x,k.z)+.5,k.z,rnd(-9,9),rnd(1,6),rnd(-9,9),1,5,1.2,DAYS[G.day].dust,.6)}}

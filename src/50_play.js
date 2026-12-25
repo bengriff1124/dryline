@@ -99,15 +99,18 @@ const NAV={s:'M24 44V10M11 22 24 8l13 14',l:'M36 44V25q0-9-9-9H11M21 4 9 16l12 1
 const H0={}; // what the HUD shows now, so that the page is touched only when something changes
 const hset=(k,v,f)=>{if(H0[k]!==v){H0[k]=v;f(v)}};
 function hud(dt){
-  hset('driveGear',P0.park?'Park':P0.reverse?'Reverse':P0.neutral?'Neutral':'Drive',gear=>{
-    $('driveGear').textContent=gear[0]+' ▾';
-    $('spd').setAttribute('aria-label',gear+'. Shift gears (X)');
-    $('bGo').querySelector('svg').style.transform=P0.reverse?'rotate(180deg)':'';
-    $('bGo').querySelector('span').textContent=P0.reverse?'Back':G.cruise?'Cruise':'Go';
+  hset('driveGear',driveRange(),gear=>{
+    $('driveGear').textContent=gear;
+    $('spd').setAttribute('aria-label',gear==='P'?'Release Park (X)':'Park when stopped (X)');
+    $('spd').setAttribute('aria-pressed',String(gear==='P'))
   });
   hset('mph',Math.round(Math.abs(P0.sp)*2.237),v=>{const n=$('spdN');n.textContent=v;n.classList.toggle('three',v>99)});
   hset('b',Math.round(cl(Math.abs(P0.sp)/crew().v)*48)/48,v=>$('bGo').style.setProperty('--b',v)); // the pedal's ring shows speed
-  hset('park',P0.park?1:advancedDrive()?2:0,v=>{const g=$('bDrift');g.classList.toggle('stop',v===1);g.querySelector('.lb').textContent=v?'Brake':'Drift'});
+  const backReady=!P0.park&&!inp.drift&&!inp.go&&(P0.reverse||stopped());
+  hset('pedalLabel',backReady?'Reverse':'Brake',label=>{
+    const b=$('bDrift');b.querySelector('.lb').textContent=label;
+    b.classList.toggle('stop',label==='Reverse')
+  });
   hudT-=dt;if(hudT<0){hudT=.12;
     hset('hyp',G.hype.toLocaleString('en-US'),v=>$('hyp').textContent=v);hset('hypL',G.streak>1&&G.streakT>0?'hype, streak '+G.streak:'hype',v=>$('hypL').textContent=v);
     const g=DAYS[G.day].goal,bar=$('goal');hset('day',G.day,()=>[1,2].forEach(i=>bar.children[i].style.left=g[i-1]/g[2]*100+'%'));hset('goal',Math.round(cl(G.hype/g[2])*200)/2,v=>bar.children[0].style.width=`calc(${v}% - 2px)`);
@@ -241,10 +244,9 @@ function syncDriving(){
   button.textContent='Driving · '+(expert?'Advanced':'Beginner');
   button.setAttribute('aria-pressed',String(expert));
   $('bHand').hidden=!expert;
-  $('bDrift').querySelector('kbd').textContent=expert?'↓':'Space';
-  $('transmission').hidden=true;
+  $('bDrift').querySelector('kbd').textContent='↓';
 }
-function park(on){if(on){$('transmission').hidden=true;if(G.mode!=='drive')return;G.mode='pause';syncDriving();$('bSnd').textContent='Sound: '+(G.snd?'on':'off');$('bMus').textContent='Music: '+(G.mus?'on':'off');gfxLabel();$('bQuit').textContent=Career.on?'End the show':'Quit to crew';show('pause')}else if(G.mode==='pause'){G.mode='drive';show('');Snd.init();if(advancedDrive())pop('Advanced · Manual steering and braking')}}
+function park(on){if(on){if(G.mode!=='drive')return;G.mode='pause';syncDriving();$('bSnd').textContent='Sound: '+(G.snd?'on':'off');$('bMus').textContent='Music: '+(G.mus?'on':'off');gfxLabel();$('bQuit').textContent=Career.on?'End the show':'Quit to crew';show('pause')}else if(G.mode==='pause'){G.mode='drive';show('');Snd.init();if(advancedDrive())pop('Advanced · Manual steering and braking')}}
 
 // ===== Controls =====
 // A tap counts only on the control the finger went down on. Some screens open or close on pointerdown, and the click
@@ -300,7 +302,7 @@ if(!noGL){
   $('shut').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();snap()});$('shut').addEventListener('keydown',e=>{if(e.key==='Enter')snap()});
   $('bCam').addEventListener('pointerdown',e=>{e.preventDefault();openCam()});tap('bCam',e=>{if(e.detail===0)openCam()});
   $('bVid').addEventListener('pointerdown',e=>{e.preventDefault();rollClip()});$('recX').addEventListener('pointerdown',e=>{e.preventDefault();if(Media.rec&&Media.rec.t>.4)cutClip()});
-  const hold=(id,k)=>{const b=$(id),up=e=>{if(e.pointerId!==own)return;own=null;inp[k]=0;b.classList.remove('dn')};let own=null;addEventListener('blur',()=>{own=null;b.classList.remove('dn')});b.addEventListener('pointerdown',e=>{e.preventDefault();if(own!==null)return;own=e.pointerId;b.setPointerCapture(e.pointerId);if(k==='drift')brakeDown(e.timeStamp);else inp[k]=1;b.classList.add('dn')});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,up)};hold('bHand','hand');hold('bDrift','drift');hold('bGo','go');
+  const hold=(id,k)=>{const b=$(id),up=e=>{if(e.pointerId!==own)return;own=null;if(k==='drift')pedalUp();else inp[k]=0;b.classList.remove('dn')};let own=null;addEventListener('blur',()=>{own=null;b.classList.remove('dn')});b.addEventListener('pointerdown',e=>{e.preventDefault();if(own!==null)return;own=e.pointerId;b.setPointerCapture(e.pointerId);if(k==='hand')inp.hand=1;else pedalDown(k);b.classList.add('dn')});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,up)};hold('bHand','hand');hold('bDrift','drift');hold('bGo','go');
   const pad=$('pad');
   let pid=null,thumb=null,pending=null;
   const resetPad=()=>{
@@ -359,33 +361,18 @@ if(!noGL){
   for(const n of['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(n,e=>{if(pts.delete(e.pointerId))pinch=0});
   $('zoom').addEventListener('input',e=>{K.zoom=e.target.value/100});$('zoom').addEventListener('pointerup',e=>e.target.blur());
   let swipe=0;cv.addEventListener('wheel',e=>{e.preventDefault();const n=e.timeStamp;if(e.ctrlKey)return setZoom(K.zoom-e.deltaY*.006);if(e.deltaMode===0&&(e.deltaX||e.deltaY%1||Math.abs(e.deltaY)<40))swipe=n+400;if(n<swipe){swipe=n+400;aim(-e.deltaX,-e.deltaY)}else setZoom(K.zoom-Math.sign(e.deltaY)*.05)},{passive:false});
-  const selector=$('transmission');
-  function showShift(open,hint){
-    selector.hidden=!open;
-    $('spd').setAttribute('aria-expanded',String(open));
-    if(!open)return;
-    for(const b of selector.querySelectorAll('button'))
-      b.setAttribute('aria-pressed',String(b.dataset.range===driveRange()));
-    $('shiftHint').textContent=hint||(P0.park?'Hold ↓ or the Brake pedal to leave Park':'Stop before selecting Park or changing direction');
-  }
-  function selectRange(range){
-    const reason=shiftRange(range);
-    showShift(!!reason,reason)
-  }
-  tap('spd',()=>showShift(selector.hidden));
-  for(const b of selector.querySelectorAll('button'))b.onclick=()=>selectRange(b.dataset.range);
-  addEventListener('pointerdown',e=>{
-    if(!selector.hidden&&!e.target.closest('#transmission,#spd,#bDrift'))showShift(false);
-    if((P0.park||P0.neutral)&&e.target.closest('#bGo'))showShift(true)
-  },true);
-  addEventListener('blur',()=>showShift(false));
+  tap('spd',togglePark);
   const KEY={ArrowLeft:'l',a:'l',ArrowRight:'r',d:'r',' ':'drift',ArrowDown:'drift',s:'drift',ArrowUp:'go',w:'go'};
-  addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key,m=G.mode;if(!(e.target.matches&&e.target.matches('input[type=text],input:not([type]),textarea'))&&Mods.any('key',k,e,m)){e.preventDefault();return}if(m==='drive'){if(k===' '&&advancedDrive()){inp.hand=1;e.preventDefault();return}if(KEY[k]){if(KEY[k]==='go'&&(P0.park||P0.neutral))showShift(true);if(document.activeElement)document.activeElement.blur();if(KEY[k]!=='drift')inp[KEY[k]]=1;else if(!e.repeat)brakeDown(e.timeStamp);e.preventDefault()}else if(e.repeat)return;else if(k==='x')showShift(selector.hidden);
-    else if(/^[1-4]$/.test(k))selectRange('PRND'[Number(k)-1]);
-    else if(k==='Escape'&&!selector.hidden)showShift(false);else if(k==='c')openCam();else if(k==='v')rollClip();else if(k==='r')openRadar();else if(k==='p'||k==='Escape')park(true)}
+  addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key,m=G.mode;if(!(e.target.matches&&e.target.matches('input[type=text],input:not([type]),textarea'))&&Mods.any('key',k,e,m)){e.preventDefault();return}if(m==='drive'){if(k===' '&&advancedDrive()){inp.hand=1;e.preventDefault();return}if(KEY[k]){
+      if(document.activeElement)document.activeElement.blur();
+      if(k===' '){if(!e.repeat)brakeDown()}
+      else if(KEY[k]==='drift'||KEY[k]==='go'){if(!e.repeat)pedalDown(KEY[k])}
+      else inp[KEY[k]]=1;
+      e.preventDefault()
+    }else if(e.repeat)return;else if(k==='x')togglePark();else if(k==='c')openCam();else if(k==='v')rollClip();else if(k==='r')openRadar();else if(k==='p'||k==='Escape')park(true)}
     else if(m==='cam'){if(k.startsWith('Arrow')){e.preventDefault();$('zoom').blur()}const s=cam.fov/57.3*.05;if(k==='ArrowLeft')K.ox-=s;else if(k==='ArrowRight')K.ox+=s;else if(k==='ArrowUp')K.oy+=s;else if(k==='ArrowDown')K.oy-=s;else if(k==='+'||k==='=')setZoom(K.zoom+.05);else if(k==='-')setZoom(K.zoom-.05);else if((k===' '||k==='c')&&!e.repeat){e.preventDefault();snap()}else if(k==='Escape')closeCam()}
     else if(m==='air'&&!e.repeat)endAir();else if(m==='radar'&&(k==='r'||k==='Escape'))closeRadar();else if(m==='pause'&&(k==='p'||k==='Escape'))park(false);else if(m==='garage'){if(e.target.id!=='gPlate')garageKey(k,e)}else if(k==='Escape'&&!e.repeat&&(m==='crew'||m==='days'))$(m==='crew'?'bBack1':'bBack2').click();else if(m==='crew'){if(k==='ArrowLeft')turn(-1);if(k==='ArrowRight')turn(1)}});
-  addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(k===" ")inp.hand=0;if(KEY[k]&&!(k===" "&&advancedDrive()))inp[KEY[k]]=0});
+  addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(k===" "){inp.hand=0;if(!advancedDrive())inp.drift=0}else if(KEY[k]==="drift")pedalUp();else if(KEY[k])inp[KEY[k]]=0});
   addEventListener('blur',()=>{for(const k in inp)inp[k]=0;resetPad();pts.clear();pinch=0});addEventListener('contextmenu',e=>e.preventDefault());
   document.addEventListener('visibilitychange',()=>{if(document.hidden){park(true);Snd.pause()}else if(G.on&&G.mode!=='pause'||!G.on&&K.t>1)Snd.init()});
   let rzT=0;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{resize();if(G.mode==='days')drawMap()},W===innerWidth?160:0)});

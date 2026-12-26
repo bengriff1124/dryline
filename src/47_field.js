@@ -43,7 +43,7 @@ const Field=(()=>{
     {id:'hail',n:'Hail kit',s:'Hail',c:200,p:100,i:ic('<circle cx="13" cy="12" r="7"/><path d="M4 26h24M8 26v-3M13 26v-4M18 26v-3M23 26v-4"/>'),d:'A roof sensor estimates hail size. Check readings from inside the rig.'},
     {id:'trig',n:'Lightning trigger',c:300,p:100,d:'Works by itself: when a bolt lands in your frame, the camera fires before you could.'},
     {id:'survey',n:'Survey kit',s:'Survey',c:250,p:350,i:ic('<path d="M4 27V14l12-8 12 8v13zM12 27v-8h8v8M9 6l3 6"/>'),d:'After a tornado crosses an empty barn, park there and rate the damage like the experts do.'},
-    {id:'dand',n:'Dandelions, pack of 3',s:'Dandelion',c:150,p:350,pack:3,i:ic('<circle cx="16" cy="10" r="3"/><path d="M16 13v15M16 7V2M13 8 8 4M19 8l5-4M12 11H5M20 11h7"/>'),d:'Foam drones built for one trip. Fly one into the funnel and it reports until it is gone.'},
+    {id:'dand',n:'Dandelions, pack of 3',s:'Dandelion',c:150,p:350,pack:3,i:ic('<circle cx="16" cy="10" r="3"/><path d="M16 13v15M16 7V2M13 8 8 4M19 8l5-4M12 11H5M20 11h7"/>'),d:'Foam drones built for one trip. Fly one into the funnel and it reports until it is gone. Shut it off to give up on one.'},
     {id:'owl',n:'Roof 360 camera',c:900,p:350,d:'Works by itself: when a tornado comes close, it saves a slow-motion replay from all around your rig.'},
     {id:'hen',n:'Thunderhen',s:'Big drone',c:1800,p:800,i:ic(QUAD+'<path d="M14 9q2-5 4 0"/>'),d:'Heavy, stubborn and fast. It can fly right beside the funnel and argue back.'}];
   const byId=Object.fromEntries(ITEMS.map(o=>[o.id,o]));

@@ -1,6 +1,8 @@
 // ===== Sensor rockets: aim from the roof, fire, and read the inside of a tornado =====
 // G.mode 'aimr' while aiming (time runs slowly) and 'rocket' in flight. The dots show the way it will fly, and turn yellow
-// when that way ends inside the funnel, with the tornado's own movement already counted.
+// when that way ends inside the funnel, with the tornado's steady movement already counted.
+// Plain rockets ('rocket') only follow the swerves of the tornado's foot. The funnel leans and sways higher up, so about one in ten
+// long shots misses. That is on purpose: get closer. Guided ones ('grocket') steer, turn yellow sooner, and never miss from yellow.
 const Rocket=(()=>{
   const V0=90,GR=9.8,FAR=750,N=26,DT=.05;let R=null,mesh=null,dots=null;const held={};
   const build=()=>{if(mesh)return;mesh=new T.Mesh(merge([P(cyl(.09,.09,1.1,12),'#f3efe2'),P(cone(.09,.32,12),'#d3231a',0,.71),P(cyl(.092,.092,.14,12),'#2f6f9e',0,.2),...[0,1,2].map(i=>P(box(.22,.26,.018),'#d3231a',Math.cos(i*2.09)*.17,-.42,-Math.sin(i*2.09)*.17,0,i*2.09))]),pbr({roughness:.45}));mesh.visible=false;scene.add(mesh);
@@ -8,21 +10,24 @@ const Rocket=(()=>{
   const roof=()=>P0.y+3.1,dir=()=>[Math.sin(R.yaw)*Math.cos(R.pit),Math.sin(R.pit),-Math.cos(R.yaw)*Math.cos(R.pit)];
   // metres between a place in the air and the edge of the funnel, q seconds from now
   const gapAt=(s,x,y,z,q)=>{const t=s.tor,h=Math.max(0,y-hgt(x,z)),[ax,az]=Field.axis(s,h),m=s.v*q;return Math.hypot(x-ax-s.vx*m,z-az-s.vz*m)-Field.coreAt(t,h)};
-  function sim(){const[dx,dy,dz]=dir(),pts=[];let x=P0.x,y=roof(),z=P0.z,vy=dy*V0,best=1e9,at=null;for(let q=0,i=0;q<14;q+=DT,i++){x+=dx*V0*DT;z+=dz*V0*DT;vy-=GR*DT;y+=vy*DT;const g=gapAt(R.s,x,y,z,q);if(g<best){best=g;at={t:q+DT,h:Math.max(0,y-hgt(x,z))}}if(i%5===2)pts.push([x,y,z]);if(g<-3||y<hgt(x,z)||y>CLOUD+120)break}return{pts,best,at}}
-  function aim(){if(R||G.mode!=='drive'||P0.air>0)return;const n=Field.nearTor(P0.x,P0.z,FAR);if(!n||n.t.d<.6)return Field.no('Get within half a mile of a tornado first');if(Field.data().rocket<1)return Field.no('No rockets left');if(Media.rec)cutClip();if(G.mode!=='drive')return;
-    build();setPark(1);for(const q in inp)inp[q]=0;padDot(0);R={st:'aim',s:n.s,key:n.t.key,yaw:Math.atan2(n.t.x-P0.x,-(n.t.z-P0.z)),pit:.16,hot:0,T:0};G.mode='aimr';$('hud').classList.remove('on');$('rkt').classList.add('on');Snd.tick2()}
+  function sim(){const[dx,dy,dz]=dir(),pts=[];let x=P0.x,y=roof(),z=P0.z,vy=dy*V0,best=1e9,at=null;for(let q=0,i=0;q<14;q+=DT,i++){x+=dx*V0*DT;z+=dz*V0*DT;vy-=GR*DT;y+=vy*DT;const g=gapAt(R.s,x,y,z,q);if(g<best){best=g;at={t:q+DT,x,z,h:Math.max(0,y-hgt(x,z))}}if(i%5===2)pts.push([x,y,z]);if(g<-3||y<hgt(x,z)||y>CLOUD+120)break}return{pts,best,at}}
+  function aim(kind='rocket'){if(R||G.mode!=='drive'||P0.air>0)return;const n=Field.nearTor(P0.x,P0.z,FAR);if(!n||n.t.d<.6)return Field.no('Get within half a mile of a tornado first');if(Field.data()[kind]<1)return Field.no('No rockets left');if(Media.rec)cutClip();if(G.mode!=='drive')return;
+    build();setPark(1);for(const q in inp)inp[q]=0;padDot(0);R={kind,guided:kind==='grocket',st:'aim',s:n.s,key:n.t.key,yaw:Math.atan2(n.t.x-P0.x,-(n.t.z-P0.z)),pit:.16,hot:0,T:0};G.mode='aimr';$('hud').classList.remove('on');$('rkt').classList.add('on');Snd.tick2()}
   const over=()=>{R=null;if(mesh)mesh.visible=dots.visible=false;$('rkt').classList.remove('on','up');for(const k in held)held[k]=0};
   function quit(){if(!R)return;over();if(!G.on)return;if(G.mode==='aimr'||G.mode==='rocket'){G.mode='drive';$('hud').classList.add('on')}}
-  // a rocket that was on target follows the place it was aimed at: the funnel leans and sways, more so high up, where long shots arrive
-  const goal=(h,q)=>{const[x,z]=Field.axis(R.s,h),m=R.s.v*q;return[x+R.s.vx*m,z+R.s.vz*m]},lockOn=()=>{const w=sim();return w.best<-3&&R.s.tor?{...w.at,p:goal(w.at.h,w.at.t)}:null};
-  function fire(){if(!R||R.st!=='aim')return;const f=Field.data();f.rocket--;save();Field.cool('rocket',6);const[a,b,c]=dir();Object.assign(R,{st:'fly',t:0,x:P0.x,y:roof(),z:P0.z,vx:a*V0,vy:b*V0,vz:c*V0,min:1e9,inT:0,lock:lockOn()});G.mode='rocket';$('rkt').classList.add('up');dots.visible=false;Snd.crash(.35);Snd.near()}
-  function result(){const g=R.min,s=R.s,t=s.tor;const hit=R.inT>0;let v=0,dp=0;if(t){v=Field.VMAX[t.type];dp=Math.round(Field.drop(t,0))}quit();
-    if(hit){Field.F.last={t:9,h:'Inside the funnel',b:`${spd(v)}, air pressure down ${dp} millibars`,tr:null};Field.earn('rocket','Rocket in the funnel',800,{w:5});Field.sell('Rocket data for the storm lab',130,260);say(`It went right in. ${spd(v)} winds in there, honey. Real scientists have fired rockets at tornadoes too.`,'talk',5)}
+  const goal=(h,q)=>{const[x,z]=Field.axis(R.s,h),m=R.s.v*q;return[x+R.s.vx*m,z+R.s.vz*m]},WIDE=30,yes=q=>q.best<(R.guided?WIDE:-3);
+  function lockOn(){const w=sim();if(!yes(w)||!R.s.tor)return null;if(!R.guided)return{p:[R.s.tor.x,R.s.tor.z]};
+    // guided: meet the leaning funnel at the height and time where the free flight comes closest, a third of the way in from its edge
+    const k=w.at,a=goal(k.h,k.t),dx=k.x-a[0],dz=k.z-a[1],l=Math.hypot(dx,dz)||1,r=Math.min(l,Field.coreAt(R.s.tor,k.h)*.65);return{t:k.t,h:k.h,x:k.x,z:k.z,ox:dx/l*r,oz:dz/l*r}}
+  function fire(){if(!R||R.st!=='aim')return;const f=Field.data();f[R.kind]--;save();Field.cool('rocket',6);Field.cool('grocket',6);const[a,b,c]=dir();Object.assign(R,{st:'fly',t:0,x:P0.x,y:roof(),z:P0.z,vx:a*V0,vy:b*V0,vz:c*V0,min:1e9,inT:0,lock:lockOn()});G.mode='rocket';$('rkt').classList.add('up');dots.visible=false;Snd.crash(.35);Snd.near()}
+  function result(){const R0=R,g=R.min,s=R.s,t=s.tor;const hit=R.inT>0;let v=0,dp=0;if(t){v=Field.VMAX[t.type];dp=Math.round(Field.drop(t,0))}quit();
+    if(hit){Field.F.last={t:9,h:'Inside the funnel',b:`${spd(v)}, air pressure down ${dp} millibars`,tr:null};Field.earn('rocket','Rocket in the funnel',800,{w:5});Field.sell('Rocket data for the storm lab',R0.guided?190:130,R0.guided?380:260);say(`It went right in. ${spd(v)} winds in there, honey. Real scientists have fired rockets at tornadoes too.`,'talk',5)}
     else if(g<40){Field.earn('rocketn','Close. It felt the wind',200);Field.sell('Rocket data for the storm lab',40,260)}
     else pop(`Rocket missed by ${Field.ft(g).toLocaleString('en-US')} feet`)}
   function fly(d){for(let n=Math.max(1,Math.ceil(d/.02)),h=d/n,i=0;i<n;i++){R.t+=h;const t=R.s.tor;
-      if(R.inT>0){R.inT+=h;if(!t||R.inT>1.7)return result();const y=R.y+34*h,q=Math.max(0,y-hgt(R.x,R.z)),[ax,az]=Field.axis(R.s,q),rr=Field.coreAt(t,q)*.7;R.a-=h*2.6;R.x+=(ax+Math.cos(R.a)*rr-R.x)*h*6;R.z+=(az+Math.sin(R.a)*rr-R.z)*h*6;R.y=y;R.vx=-Math.sin(R.a);R.vy=.7;R.vz=Math.cos(R.a);continue}
-      if(R.lock&&t){const e=goal(R.lock.h,R.lock.t-R.t),ex=e[0]-R.lock.p[0],ez=e[1]-R.lock.p[1];R.x+=ex-(R.ex||0);R.z+=ez-(R.ez||0);R.ex=ex;R.ez=ez}R.vy-=GR*h;R.x+=R.vx*h;R.y+=R.vy*h;R.z+=R.vz*h;if(t&&t.key===R.key){const g=gapAt(R.s,R.x,R.y,R.z,0);R.min=Math.min(R.min,g);if(g<(R.lock?3:-3)||R.lock&&R.t>=R.lock.t){R.min=Math.min(R.min,0);R.inT=h;R.a=Math.atan2(R.z-R.s.tor.z,R.x-R.s.tor.x);Snd.near();return}}
+      if(R.inT>0){R.inT+=h;if(!t||R.inT>(R.guided?2.6:1.7))return result();const y=R.y+34*h,q=Math.max(0,y-hgt(R.x,R.z)),[ax,az]=Field.axis(R.s,q),rr=Field.coreAt(t,q)*.7;R.a-=h*2.6;R.x+=(ax+Math.cos(R.a)*rr-R.x)*h*6;R.z+=(az+Math.sin(R.a)*rr-R.z)*h*6;R.y=y;R.vx=-Math.sin(R.a);R.vy=.7;R.vz=Math.cos(R.a);continue}
+      if(R.lock&&t){let ex,ez;const L=R.lock;if(R.guided){const u=Math.min(1,R.t/L.t),w=u*u*(3-2*u),e=goal(L.h,L.t-R.t);ex=(e[0]+L.ox-L.x)*w;ez=(e[1]+L.oz-L.z)*w}else{const m=R.s.v*R.t;ex=t.x-L.p[0]-R.s.vx*m;ez=t.z-L.p[1]-R.s.vz*m}R.x+=ex-(R.ex||0);R.z+=ez-(R.ez||0);R.ex=ex;R.ez=ez}R.vy-=GR*h;R.x+=R.vx*h;R.y+=R.vy*h;R.z+=R.vz*h;if(t&&t.key===R.key){const g=gapAt(R.s,R.x,R.y,R.z,0);R.min=Math.min(R.min,g);if(g<(R.lock?3:-3)||R.guided&&R.lock&&R.t>=R.lock.t){R.min=Math.min(R.min,0);R.inT=h;R.a=Math.atan2(R.z-R.s.tor.z,R.x-R.s.tor.x);Snd.near();return}}
+      if(R.guided&&R.lock)R.y=Math.max(R.y,hgt(R.x,R.z)+1);
       if(R.y<hgt(R.x,R.z)+.3||R.y>CLOUD+120||R.t>14)return result()}
     puff(R.x,R.y,R.z,rnd(-1,1),rnd(0,1),rnd(-1,1),.5,2.2,.9,'#e9e6dc',.5)}
   function step(d){if(!R)return;if(P0.air>0){pop('Hold on');quit();return}if(G.t>=G.len){quit();return}
@@ -30,7 +35,7 @@ const Rocket=(()=>{
     const t=R.s.tor;if(!t||t.key!==R.key||t.str<.2){pop('The tornado is gone');quit()}}
   // aiming runs on real time, because game time is slow here
   function tick(dt){if(!R)return;if(!G.on){over();return}if(R.st==='aim'&&G.mode==='aimr'){const h=k=>held[k]?1:0;R.yaw+=(h('ArrowRight')-h('ArrowLeft'))*.5*dt;R.pit=cl(R.pit+(h('ArrowUp')-h('ArrowDown'))*.35*dt,-.05,1.2);
-      R.T-=dt;if(R.T<=0&&R.s.tor){R.T=.08;const q=sim();R.hot=q.best<-3;dots.visible=true;for(let i=0;i<N;i++){const p=q.pts[i];_m.makeScale(0,0,0);if(p){const w=.35+Math.hypot(p[0]-P0.x,p[2]-P0.z)*.006;_m.makeScale(w,w,w).setPosition(p[0],p[1],p[2])}dots.setMatrixAt(i,_m)}dots.instanceMatrix.needsUpdate=true;dots.material.color.set(R.hot?'#ffc20e':'#ffffff');$('rFire').classList.toggle('hot',R.hot);$('rSay').textContent=R.hot?'On target. Fire!':'Drag until the dots turn yellow'}}
+      R.T-=dt;if(R.T<=0&&R.s.tor){R.T=.08;const q=sim();R.hot=yes(q);dots.visible=true;for(let i=0;i<N;i++){const p=q.pts[i];_m.makeScale(0,0,0);if(p){const w=.35+Math.hypot(p[0]-P0.x,p[2]-P0.z)*.006;_m.makeScale(w,w,w).setPosition(p[0],p[1],p[2])}dots.setMatrixAt(i,_m)}dots.instanceMatrix.needsUpdate=true;dots.material.color.set(R.hot?'#ffc20e':'#ffffff');$('rFire').classList.toggle('hot',R.hot);$('rSay').textContent=R.hot?(R.guided?'Locked on. Fire!':'On target. Fire!'):'Drag until the dots turn yellow'}}
     if(!R)return;mesh.visible=true;if(R.st==='aim'){const[a,b,c]=dir();mesh.position.set(P0.x,roof(),P0.z);_v.set(a,b,c)}else{mesh.position.set(R.x,R.y,R.z);_v.set(R.vx,R.vy,R.vz).normalize()}mesh.quaternion.setFromUnitVectors(UP,_v);mesh.scale.setScalar(R.st==='aim'?1:1.6)}
   const UP=V(0,1,0),cp=V();
   function camera(dt,pt){if(!R||G.mode!=='aimr'&&G.mode!=='rocket')return false;

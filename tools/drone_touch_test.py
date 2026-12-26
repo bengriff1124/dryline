@@ -17,7 +17,7 @@ with sync_playwright() as p:
         send=lambda k:t.send('Input.dispatchTouchEvent',{'type':k,'touchPoints':[{'x':x,'y':y,'id':i} for i,(x,y) in pts.items()]})
         def down(i,x,y):pts[i]=(x,y);send('touchStart')
         def move(i,x,y):pts[i]=(x,y);send('touchMove')
-        def up(i):pts.pop(i);send('touchMove' if pts else 'touchEnd') # a finger missing from a move has been lifted
+        def up(i):x,y=pts.pop(i);t.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[{'x':x,'y':y,'id':i}] if pts else []}) # an end names the finger that lifted
         st=lambda n:g.evaluate("n=>{for(let i=0;i<n;i++)dryline.step(.033);dryline.render()}",n)
         mid=lambda q:g.evaluate("q=>{const r=document.querySelector(q).getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}",q)
         g.evaluate("()=>{const d=dryline;d.begin(0);d.Field.data().asked=1;d.Field.data().book=0;for(let i=0;i<5;i++)d.step(.03);d.Drone.launch('sparrow')}");st(75);s=g.evaluate(STATE);ok(f'{w}x{h} flies',s['num'] and s['st']=='fly',s)

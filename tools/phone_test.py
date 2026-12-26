@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Is every screen full screen and usable on phones, upright and sideways? Notch and home bar insets are emulated, and the
-real fonts are used when the network allows.   python3 tools/phone_test.py [picture folder] [only this size, like 393x852]"""
+real fonts are used when the network allows.   python3 tools/phone_test.py [picture folder] [only these sizes, like 393x852 852x393]"""
 import http.server,threading,functools,os,sys,re,urllib.request
 from playwright.sync_api import sync_playwright
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PICS=next((a for a in sys.argv[1:] if not re.fullmatch(r'\d+x\d+',a)),None);ONLY=next((a for a in sys.argv[1:] if re.fullmatch(r'\d+x\d+',a)),None)
+PICS=next((a for a in sys.argv[1:] if not re.fullmatch(r'\d+x\d+',a)),None);ONLY=[a for a in sys.argv[1:] if re.fullmatch(r'\d+x\d+',a)]
 if PICS:os.makedirs(PICS,exist_ok=True)
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(s,*a):pass
@@ -38,8 +38,10 @@ CHECK='''([st,sr,sb,sl])=>{const W=innerWidth,H=innerHeight,o=[],nm=e=>e.id?'#'+
  // words must stay inside their sign, a screen must be able to show its own top edge, and driving controls must not cover each other or Dot
  for(const e of document.querySelectorAll('.scr.on :is(.day,.go,.alt,.sign)')){if(!vis(e)||e.matches('.gantry'))continue;const q=e.getBoundingClientRect(),R=document.createRange();R.selectNodeContents(e);const t=R.getBoundingClientRect();if(t.height&&(t.bottom>q.bottom+2||t.top<q.top-2||t.right>q.right+2))o.push(nm(e)+' words leave their sign')}
  for(const s of document.querySelectorAll('.scr.on')){s.scrollTop=0;for(const e of s.children){const q=e.getBoundingClientRect();if(vis(e)&&q.height&&q.top<st-2&&getComputedStyle(e).position!=='absolute')o.push(nm(e)+' cannot be scrolled into view: '+Math.round(q.top))}}
- if(!top){const q=['#bRadar','#nav','#side','#bPause','#dot','#spd','#rig','#bGear','#fTray','#pad','#bVid','#bCam','#bDrift','#bGo','#recX','#bCamX','#shut','.fTop','#fPause','#fSay'].map(k=>document.querySelector(k)).filter(e=>e&&vis(e)).map(e=>{const r=e.getBoundingClientRect(),d=e.id==='bCam'||e.id==='recX'?r.width*.16:0;return[e.id||e.className,r.left+d,r.top+(d?r.height*.07:0),r.right-d,r.bottom-(d?r.height*.07:0)]}).filter(r=>r[3]-r[1]>2);
-  for(let a=0;a<q.length;a++)for(let b=a+1;b<q.length;b++){const A=q[a],B=q[b],x=Math.min(A[3],B[3])-Math.max(A[1],B[1]),y=Math.min(A[4],B[4])-Math.max(A[2],B[2]);if(x>4&&y>4&&!(A[0]==='fTray'&&['bVid','bCam'].includes(B[0])))o.push(A[0]+' and '+B[0]+' overlap by '+Math.round(x)+'x'+Math.round(y))}}
+ if(!top){const q=['#bRadar','#nav','#side','#bPause','#dot','#spd','#rig','#gate','#bGear','#fTray','#pad','#bVid','#bCam','#bDrift','#bGo','#recX','#bCamX','#shut','.fTop','#fPause','#fSay'].map(k=>document.querySelector(k)).filter(e=>e&&vis(e)).map(e=>{const r=e.getBoundingClientRect(),d=e.id==='bCam'||e.id==='recX'?r.width*.16:0;return[e.id||e.className,r.left+d,r.top+(d?r.height*.07:0),r.right-d,r.bottom-(d?r.height*.07:0)]}).filter(r=>r[3]-r[1]>2);
+  // the gear button sits in the empty corner of the shifter: a finger on each letter must hit the shifter, and one anywhere on the button must hit the button
+  const corner=(G,B)=>{const hit=(R,x,y,id)=>{const e=document.elementFromPoint(R[1]+(R[3]-R[1])*x,R[2]+(R[4]-R[2])*y);return!!(e&&e.closest('#'+id))};return hit(G,.5,.24,'gate')&&hit(G,.15,.76,'gate')&&hit(G,.85,.76,'gate')&&[[.5,.5],[.1,.1],[.5,.9],[.9,.5]].every(p=>hit(B,...p,'bGear'))};
+  for(let a=0;a<q.length;a++)for(let b=a+1;b<q.length;b++){const A=q[a],B=q[b],x=Math.min(A[3],B[3])-Math.max(A[1],B[1]),y=Math.min(A[4],B[4])-Math.max(A[2],B[2]);if(x>4&&y>4&&!(A[0]==='fTray'&&['bVid','bCam'].includes(B[0]))&&!(A[0]==='gate'&&B[0]==='bGear'&&corner(A,B)))o.push(A[0]+' and '+B[0]+' overlap by '+Math.round(x)+'x'+Math.round(y))}}
  return o}'''
 fonts={}
 def font(r):
@@ -52,10 +54,12 @@ bad=0
 def tell(size,scene,L):
     global bad;bad+=len(L)
     for l in L:print(f'BAD  {size} {scene}: {l}',flush=True)
+ran=0
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
     for name,w,h,ins in SIZES:
-        if ONLY and ONLY!=f'{w}x{h}':continue
+        if ONLY and f'{w}x{h}' not in ONLY:continue
+        ran+=1
         c=b.new_context(viewport={'width':w,'height':h},has_touch=True,is_mobile=True);g=c.new_page();g.set_default_timeout(120000);size=f'{w}x{h}';g.on('pageerror',lambda e:tell(size,'',['page error '+str(e)[:300]]))
         g.route('**/three.min.js',lambda r:r.fulfill(path=ROOT+'/tools/three.min.js',content_type='application/javascript'));g.route('**fonts.g*/**',font)
         cd=c.new_cdp_session(g)
@@ -84,4 +88,5 @@ with sync_playwright() as p:
             g.evaluate("()=>{const d=dryline;d.G.on=false;%s%s}"%(NEAR,OPEN['cam']));o=(ins[0],ins[3],ins[2],0);inset(o);g.evaluate("dispatchEvent(new Event('orientationchange'))");g.wait_for_timeout(700);tell(size+' other way round','cam',g.evaluate(CHECK,list(o)))
         print(f'{size} {name}:','ok' if bad==n0 else f'{bad-n0} problems',flush=True);c.close()
     b.close()
-print('ALL GOOD' if not bad else f'{bad} PROBLEMS');sys.exit(bool(bad))
+if not ran:sys.exit('NO SUCH SIZE, nothing was tested')
+print(f'{ran} sizes,','all good' if not bad else f'{bad} PROBLEMS');sys.exit(bool(bad))

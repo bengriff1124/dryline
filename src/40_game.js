@@ -248,15 +248,27 @@ function stopped(){return Math.hypot(P0.vx,P0.vz)<.22}
 function togglePark(){
   if(G.mode!=='drive'||P0.air>0)return;
   if(!stopped()||inp.go||inp.back||inp.down)return pop('Stop and release the pedals first');
-  setPark(!P0.park);Touch.buzz(12);pop(P0.park?'Parked · Tap P to release':'Drive')
+  setPark(!P0.park);Touch.buzz(12);pop(P0.park?'Parked':'Drive')
+}
+// The shifter on the steering pad: D, P or R. Park and Reverse wait until the rig is nearly stopped. Returns false when it cannot shift.
+function pickGear(v){
+  if(v===driveRange())return true;
+  if(G.mode!=='drive'||P0.air>0)return false;
+  if(v!=='D'&&Math.hypot(P0.vx,P0.vz)>2.5){pop('Stop first, then shift');return false}
+  setPark(v==='P');inp.back=0;if(v==='R')P0.reverse=1;
+  Touch.buzz(14);pop({D:'Drive',P:'Parked',R:'Reverse'}[v]);
+  if(v!=='P'&&$('bGo').classList.contains('dn'))pedalDown('go',true); // a thumb was already on Go
+  return true
 }
 // Decide once on press. Holding a brake through a stop never triggers reverse.
-function pedalDown(key){
+// onScreen: the Go and Brake buttons. They follow the shifter: Go moves the way it points and Brake only brakes.
+function pedalDown(key,onScreen){
   if(G.mode!=='drive')return;
-  if(P0.park){pop('Tap P on the gauge or press X to release Park');return}
-  if(key==='go'){inp.go=1;return}
+  if(P0.park){if(onScreen)Shifter.cue();pop(onScreen?'Parked. Flick the shifter up to D':'Parked. Press X to drive');return}
+  if(key==='go'){if(onScreen&&P0.reverse)inp.back=1;else inp.go=1;return}
   if(key==='down'){Touch.resetCruise();inp.down=1;return}
   Touch.resetCruise();
+  if(onScreen){brakeDown();return}
   if(!inp.go&&!inp.drift&&!inp.hand&&P0.air<=0&&(stopped()||P0.reverse)){
     if(!P0.reverse){setPark(false);P0.reverse=1;Touch.buzz(12)}
     inp.back=1

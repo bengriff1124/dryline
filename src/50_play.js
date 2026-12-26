@@ -106,17 +106,10 @@ const H0={}; // what the HUD shows now, so that the page is touched only when so
 const hset=(k,v,f)=>{if(H0[k]!==v){H0[k]=v;f(v)}};
 function hud(dt){
   hset('driveGear',driveRange(),gear=>{
-    $('driveGear').textContent=gear;
-    $('spd').setAttribute('aria-label',gear==='P'?'Release Park (X)':'Park when stopped (X)');
-    $('spd').setAttribute('aria-pressed',String(gear==='P'))
+    Shifter.set(gear==='N'?'D':gear);const b=$('bGo'),r=gear==='R';b.querySelector('svg').style.transform=r?'rotate(180deg)':'';if(!G.cruise)b.querySelector('span').textContent=r?'Back':'Go'
   });
   hset('mph',Math.round(Math.abs(P0.sp)*2.237),v=>{const n=$('spdN');n.textContent=v;n.classList.toggle('three',v>99)});
   hset('b',Math.round(cl(Math.abs(P0.sp)/crew().v)*48)/48,v=>$('bGo').style.setProperty('--b',v)); // the pedal's ring shows speed
-  const backReady=!P0.park&&!inp.drift&&!inp.go&&(P0.reverse||stopped());
-  hset('pedalLabel',backReady?'Reverse':'Brake',label=>{
-    const b=$('bDrift');b.querySelector('.lb').textContent=label;
-    b.classList.toggle('stop',label==='Reverse')
-  });
   hudT-=dt;if(hudT<0){hudT=.12;
     hset('hyp',G.hype.toLocaleString('en-US'),v=>$('hyp').textContent=v);hset('hypL',G.streak>1&&G.streakT>0?'hype, streak '+G.streak:'hype',v=>$('hypL').textContent=v);
     const g=DAYS[G.day].goal,bar=$('goal');hset('day',G.day,()=>[1,2].forEach(i=>bar.children[i].style.left=g[i-1]/g[2]*100+'%'));hset('goal',Math.round(cl(G.hype/g[2])*200)/2,v=>bar.children[0].style.width=`calc(${v}% - 2px)`);
@@ -308,7 +301,7 @@ if(!noGL){
   $('shut').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();snap()});$('shut').addEventListener('keydown',e=>{if(e.key==='Enter')snap()});
   $('bCam').addEventListener('pointerdown',e=>{e.preventDefault();openCam()});tap('bCam',e=>{if(e.detail===0)openCam()});
   $('bVid').addEventListener('pointerdown',e=>{e.preventDefault();rollClip()});$('recX').addEventListener('pointerdown',e=>{e.preventDefault();if(Media.rec&&Media.rec.t>.4)cutClip()});
-  const hold=(id,k)=>{const b=$(id),up=e=>{if(e.pointerId!==own)return;own=null;if(k==='drift')pedalUp();else inp[k]=0;b.classList.remove('dn')};let own=null;addEventListener('blur',()=>{own=null;b.classList.remove('dn')});b.addEventListener('pointerdown',e=>{e.preventDefault();if(own!==null)return;own=e.pointerId;b.setPointerCapture(e.pointerId);if(k==='hand')inp.hand=1;else pedalDown(k);b.classList.add('dn')});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,up)};hold('bHand','hand');hold('bDrift','drift');hold('bGo','go');
+  const hold=(id,k)=>{const b=$(id),up=e=>{if(e.pointerId!==own)return;own=null;if(k==='go')inp.back=0;inp[k]=0;b.classList.remove('dn')};let own=null;addEventListener('blur',()=>{own=null;b.classList.remove('dn')});b.addEventListener('pointerdown',e=>{e.preventDefault();if(own!==null)return;own=e.pointerId;b.setPointerCapture(e.pointerId);if(k==='hand')inp.hand=1;else pedalDown(k,true);b.classList.add('dn')});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,up)};hold('bHand','hand');hold('bDrift','drift');hold('bGo','go');
   const pad=$('pad');
   let pid=null,thumb=null,pending=null;
   const resetPad=()=>{
@@ -367,7 +360,6 @@ if(!noGL){
   for(const n of['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(n,e=>{if(pts.delete(e.pointerId))pinch=0});
   $('zoom').addEventListener('input',e=>{K.zoom=e.target.value/100});$('zoom').addEventListener('pointerup',e=>e.target.blur());
   let swipe=0;cv.addEventListener('wheel',e=>{e.preventDefault();const n=e.timeStamp;if(e.ctrlKey)return setZoom(K.zoom-e.deltaY*.006);if(e.deltaMode===0&&(e.deltaX||e.deltaY%1||Math.abs(e.deltaY)<40))swipe=n+400;if(n<swipe){swipe=n+400;aim(-e.deltaX,-e.deltaY)}else setZoom(K.zoom-Math.sign(e.deltaY)*.05)},{passive:false});
-  tap('spd',togglePark);
   const KEY={ArrowLeft:'l',a:'l',ArrowRight:'r',d:'r',' ':'drift',ArrowDown:'down',s:'drift',ArrowUp:'go',w:'go'};
   addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key,m=G.mode;if(!(e.target.matches&&e.target.matches('input[type=text],input:not([type]),textarea'))&&Mods.any('key',k,e,m)){e.preventDefault();return}if(m==='drive'){if(k===' '&&advancedDrive()){inp.hand=1;e.preventDefault();return}if(KEY[k]){
       if(document.activeElement)document.activeElement.blur();

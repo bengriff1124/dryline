@@ -117,6 +117,7 @@ const Family=(()=>{
     if(s.crew!=null&&(!Number.isInteger(s.crew)||s.crew<0||s.crew>=CREW.length))return false;
     if(s.career!=null&&!record(s.career))return false;
     if(s.career&&s.career.co!=null&&(!record(s.career.co)||typeof s.career.co.n!=='string'))delete s.career.co;
+    if(s.career&&s.career.base!=null&&typeof s.career.base!=='string')delete s.career.base;
     if(s.career&&s.career.stay!=null&&!record(s.career.stay))delete s.career.stay;
     if(s.career&&s.career.rigs!=null&&(!record(s.career.rigs)||!Object.values(s.career.rigs).every(record)))delete s.career.rigs;
     if(s.towns!=null&&!record(s.towns))delete s.towns;

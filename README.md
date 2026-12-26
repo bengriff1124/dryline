@@ -8,7 +8,7 @@ Dryline is a web page that installs like an app: https://bengriff1124.github.io/
 
 **iPhone or iPad:** open the link in Safari, tap Share (it may be behind the three dots), then "Add to Home Screen". Leave "Open as Web App" on if you see it.
 
-- Open it once with a connection and wait for the menu. After the download finishes in the background (about 6 MB), it also works offline.
+- Open it once with a connection and wait for the menu. After the download finishes in the background (about 9 MB), it also works offline.
 - Updates arrive by themselves the next time it opens with a connection.
 - Progress stays on the device. To move it, for example from Safari to the installed app on an iPhone, open "Log in" (or your player name) on the title screen and use "Copy my progress", then paste it on the other side. Keep a copy as a backup: deleting the app or clearing site data can erase progress.
 

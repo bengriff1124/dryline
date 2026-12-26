@@ -34,7 +34,7 @@ with sync_playwright() as p:
         n=pg.evaluate('Object.fromEntries(Object.entries(dryline.Crew.LINE).map(([k,v])=>[k,Object.values(v).flat().length]))');ok('at least 40 lines each',min(n.values())>=40,n)
         ok('no two lines alike',pg.evaluate("(()=>{const a=Object.values(dryline.Crew.LINE).flatMap(v=>Object.values(v).flat());return a.length===new Set(a).size})()"))
         # hiring
-        r=pg.evaluate("(()=>{const d=dryline;delete d.SAVE.career;d.Career.on=true;d.Career.s.cash=9000;d.goShop();const n=document.querySelectorAll('#team button').length;d.buy('h',1);const early=d.Career.s.hires;d.buy('h',0);return[n,early,d.Career.s.hires,d.Career.s.cash,d.G.mode]})()")
+        r=pg.evaluate("(()=>{const d=dryline;delete d.SAVE.career;d.Career.on=true;d.Career.s.cash=9000;d.Career.s.co={n:'Test Co.'};d.goShop();const n=document.querySelectorAll('#team button').length;d.buy('h',1);const early=d.Career.s.hires;d.buy('h',0);return[n,early,d.Career.s.hires,d.Career.s.cash,d.G.mode]})()")
         ok('five in the shop, first three in order, money taken, then you meet',r==[5,0,1,8400,'meet'],r)
         click(pg,'#meetB button:nth-child(2)');t=pg.evaluate("dryline.Crew.rec('cole').tone");click(pg,'#meetB button');ok('one choice sets the tone, then back to the shop',t=='fun' and mode(pg)=='shop',t)
         pg.evaluate("for(const i of [1,2,3,4]){dryline.goShop();dryline.buy('h',i);dryline.Crew.meetSay(i%3);dryline.Crew.meetSay(0)}");ok('the whole team hired',pg.evaluate('dryline.Crew.list().length')==5 and pg.evaluate('dryline.Career.s.hires')==3)

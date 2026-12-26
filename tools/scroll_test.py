@@ -7,7 +7,7 @@ class H(http.server.SimpleHTTPRequestHandler):
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=ROOT+'/dist'));threading.Thread(target=srv.serve_forever,daemon=True).start()
 OPEN={'title':'0','crew':'d.goCrew()','days':'d.goDays()','garage':"d.goGarage('crew')",'garage2':"d.goGarage('crew');d.garageTab(4)",'hub':'d.goHub()','shop':'d.goShop()','shopfield':"d.goShop();document.querySelector('#shTabs [data-t=field]').click()",'shopcrew':"d.goShop();document.querySelector('#shTabs [data-t=crew]').click()",
  'mates':"d.goHub();[...document.querySelectorAll('#hub button')].find(b=>/crew/i.test(b.textContent)&&!/rig|chaser/i.test(b.textContent)).click()",'guide':"d.goHub();document.getElementById('hubGuide').click()",
- 'fore':"d.goDays();document.querySelector('#dayList button').click()",'pause':"d.begin(0);d.step(.05);document.getElementById('bPause').click()",'end':"d.begin(0);for(let i=0;i<40;i++)d.step(.05);d.finish()",'quiz':"document.getElementById('bQuiz').click()"}
+ 'fore':"d.goDays();d.Outlook.mark('dodge')",'fore2':"window.DRY_MAPS={norfolk:1};d.SAVE.hype=9;d.goDays();d.Outlook.mark('norfolk');d.Outlook.choose();for(let i=0;i<40;i++)d.step(.03)",'pause':"d.begin(0);d.step(.05);document.getElementById('bPause').click()",'end':"d.begin(0);for(let i=0;i<40;i++)d.step(.05);d.finish()",'quiz':"document.getElementById('bQuiz').click()"}
 bad=0
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])

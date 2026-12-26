@@ -7,5 +7,7 @@
 The radar echoes in `data_radar.js` and all other interface art are original.
 
 ## Maps
-The four maps in `src/13_madeup.js` are made up for this game. No map data from OpenStreetMap is included yet.
-If you add real maps with `tools/osm/convert.py`, the files `data/data_map_*.js` hold data © OpenStreetMap contributors, available under the Open Database License (https://www.openstreetmap.org/copyright). The game then shows this credit on the radar and the pause screen.
+- Roads, water, railways and towns around the 31 real towns (`data/maps/*.js`): © OpenStreetMap contributors, Overture Maps Foundation. Taken from the Overture Maps release 2026-12-16.0 (themes transportation, base and divisions) by `tools/osm/overture.py`, under the Open Database License (https://www.openstreetmap.org/copyright, https://docs.overturemaps.org/attribution/). The files are under the same licence: whoever gets the game may use them and must keep the credit. The game shows it on the big radar and the pause screen while such a map is in use.
+- State lines, rivers and lakes on the weather map (`data/data_usmap.js`): Natural Earth, public domain (https://www.naturalearthdata.com/about/terms-of-use/). Made by `tools/usmap/make.py`.
+- The eight maps in `src/13_madeup.js` are made up for this game. They are the fallback when a road file cannot be loaded.
+- The facts about the towns in `data/places.json` were written for this game.

@@ -28,7 +28,11 @@ const Fields=(()=>{
     {k:[[0,.36],[1,.14],[2,.18],[3,.1],[4,.22]],soil:'#75604a',grav:'#c9bca4',dry:'#b7a56c'},
     {k:[[3,.2],[7,.26],[1,.14],[5,.16],[4,.24]],soil:'#7d5440',grav:'#bb9c84',dry:'#b79f6e'},
     {k:[[6,.34],[2,.16],[4,.26],[1,.1],[6,.14]],soil:'#8f7a58',grav:'#c8bca2',dry:'#bdb07a'},
-    {k:[[4,.3],[1,.18],[2,.14],[3,.1],[6,.28]],soil:'#6b4a3a',grav:'#b0947f',dry:'#9c9058'}],
+    {k:[[4,.3],[1,.18],[2,.14],[3,.1],[6,.28]],soil:'#6b4a3a',grav:'#b0947f',dry:'#9c9058'},
+    {k:[[0,.3],[3,.18],[4,.28],[6,.14],[5,.1]],soil:'#94785a',grav:'#cbb894',dry:'#c2ad73'},
+    {k:[[2,.42],[7,.34],[4,.13],[1,.05],[6,.06]],soil:'#4a3b2e',grav:'#c4bda9',dry:'#a39a5c'},
+    {k:[[0,.22],[2,.24],[7,.16],[4,.24],[6,.14]],soil:'#5b4a38',grav:'#c2b698',dry:'#b5a76a'},
+    {k:[[2,.44],[7,.42],[4,.07],[1,.04],[3,.03]],soil:'#3a3029',grav:'#c2beb2',dry:'#979257'}],
    H=[.95,.26,2.25,.0,.36,1.2,.8,.58],ROW=[0,.42,.76,.95,0,.76,0,.98]; // full height and row spacing in metres
   const N=64,M=N*2,q=new Uint8Array(M*M*4),c=new Float32Array(N*N*4),tq=new T.DataTexture(q,M,M),tc=new T.DataTexture(c,N,N,T.RGBAFormat,T.FloatType);
   for(const t of[tq,tc]){t.magFilter=t.minFilter=T.NearestFilter;t.wrapS=t.wrapT=T.RepeatWrapping;t.needsUpdate=true}
@@ -40,8 +44,8 @@ const Fields=(()=>{
   // a place inside a cell, u and v from its west and north road to its east and south road
   const spot=(cx,cz,u,v)=>{let x=(cx+u)*S,z=(cz+v)*S;for(let n=0;n<2;n++){z=mix(rz(cz,x),rz(cz+1,x),v);x=mix(rx(cx,z),rx(cx+1,z),u)}return[x,z]};
   // what stands in a cell: 1 farm, 2 bales, 3 wind turbine, 4 cattle, 6 town, 7 wood, 8 open grass, 0 nothing. Everything keeps clear of water, rails and missing roads.
-  const PIV=[.2,.34,.16,.0],free=(l,r)=>l.every(([x,z])=>Roads.gap(x,z)>r);let tyC=new Map();
-  function type(cx,cz){const key=cz*65536+cx;let v=tyC.get(key);if(v!==undefined)return v;const o=Roads.cellThing(cx,cz),t=HS(cx,cz,1);v=0;
+  const PIV=[.2,.34,.16,.0,.26,.0,.1,.0],free=(l,r)=>l.every(([x,z])=>Roads.gap(x,z)>r);let tyC=new Map(),from=null,ser=0; // from: the map these cells belong to. Two towns can share one kind of land
+  function type(cx,cz){if(Roads.map!==from){from=Roads.map;ser++;tyC=new Map()}const key=cz*65536+cx;let v=tyC.get(key);if(v!==undefined)return v;const o=Roads.cellThing(cx,cz),t=HS(cx,cz,1);v=0;
     if(o)v=o===1?7:o===2?(t<.4?4:8):6;
     else if(t<.34){const z=(cz+.3+.4*HS(cx,cz,2))*S,x=rx(cx,z)+44;if(Roads.cls('z',cx,z)>1&&free([[x+16,z-24],[x+16,z],[x+4,z+34],[x+30,z+66]],24)&&z-rz(cz,x+20)>50&&rz(cz+1,x+20)-z>88)v=1}
     else if(t<.5)v=2;else if(t<.68){if(Math.max(day,0)!==2&&HS(cx>>2,cz>>2,207)<.36&&free([spot(cx,cz,.5,.5)],60))v=3}else if(t<.82)v=4;
@@ -60,9 +64,9 @@ const Fields=(()=>{
   // tint that takes a card's mean colour m to the field colour c; hue moves only part of the way so that heads and leaves keep their own colours
   const tone=(o,c,m,k)=>{const L=(a,b,c)=>a*.25+b*.65+c*.1,g=cl(L(c.r,c.g,c.b)/L(...m),.35,2.4);o.set(...[c.r/m[0],c.g/m[1],c.b/m[2]].map(v=>g*mix(1,cl(v/g,.4,2),k)))};
   function update(px,pz){
-    if(G.day!==day){day=G.day;tyC=new Map();const D=DAY[day],cr=DAYS[day].crop.map(C);D.k.forEach(([k],s)=>{u.uKind.value[s].set(k,H[k],ROW[k],0);tone(u.uTint.value[s],cr[s],MEAN[CARD[k]],k===2||k===5?.35:.75)});
+    type(0,0);if(G.day!==day){day=G.day;tyC=new Map();ser++;const D=DAY[day],cr=DAYS[day].crop.map(C);D.k.forEach(([k],s)=>{u.uKind.value[s].set(k,H[k],ROW[k],0);tone(u.uTint.value[s],cr[s],MEAN[CARD[k]],k===2||k===5?.35:.75)});
       tone(u.uTintV.value,C(DAYS[day].verge),MEAN.tall,.75);u.uSoil.value.set(D.soil);u.uGrav.value.set(D.grav);u.uDry.value.set(D.dry)}
-    const ci=Math.floor(px/S),cj=Math.floor(pz/S),w=(a,n)=>((a%n)+n)%n,tag=day*1e8;let fresh=0;
+    const ci=Math.floor(px/S),cj=Math.floor(pz/S),w=(a,n)=>((a%n)+n)%n,tag=ser*1e8;let fresh=0;
     for(let b=-20;b<=20;b++)for(let a=-20;a<=20;a++){const cx=ci+a,cz=cj+b,m=HS(cx,cz,201),o=(w(cz,N)*N+w(cx,N))*4,id=tag+(cz+4000)*10000+cx+4000;if(own[o>>2]===id)continue;own[o>>2]=id;fresh=1;const f=at4(cx,cz);c[o]=f[0];c[o+1]=f[1];c[o+2]=f[2];c[o+3]=Roads.station(cz,cx)?1:0;const pv=pivot(cx,cz);
       for(let y=0;y<2;y++)for(let x=0;x<2;x++){const p=(w(cz*2+y,M)*M+w(cx*2+x,M))*4,rx_=m<.35?0:x,rz_=m>=.35&&m<.7?0:y;q[p]=slot(cx,cz,pv?x:x,y);if(pv&&HS(cx*2+x,cz*2+y,212)<.85)q[p]+=64+8*grass();q[p+1]=HS(cx*2+rx_,cz*2+rz_,203)*255;q[p+2]=(HS(cx*2+rx_,cz*2+rz_,204)<.5?1:0)+(pv||m>=.35?2:0)+(pv||m<.35||m>=.7?4:0);q[p+3]=HS(cx*2+rx_,cz*2+rz_,205)*255}}
     if(fresh)tq.needsUpdate=tc.needsUpdate=true}

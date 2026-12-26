@@ -37,7 +37,7 @@ with sync_playwright() as p:
             m=lambda:pg.evaluate('dryline.G.mode')
             def tap(s,want=None):
                 pg.locator(s).first.tap(timeout=30000);pg.wait_for_timeout(900);g=m();print(' ',s,'->',g,'' if want in(None,g) else 'EXPECTED '+want)
-            print(w,h);tap('#bStart','crew');tap('#bNext');tap('#bPick','days');tap('#dayList button','drive')
+            print(w,h);tap('#bStart','crew');tap('#bNext');tap('#bPick','days');tap('#foreGo');pg.wait_for_function("dryline.G.mode==='drive'")
             x=pg.locator('#pad').bounding_box();y0=pg.evaluate('dryline.P0.yaw');pg.mouse.move(x['x']+x['width']*.9,x['y']+x['height']/2);pg.mouse.down();pg.wait_for_timeout(900);print('  steer',pg.evaluate('[dryline.inp.ana,dryline.P0.yaw]'),'from',y0);pg.mouse.up()
             def gear(v):
                 r=pg.locator('#gate').bounding_box();x,y={'D':(.5,.24),'R':(.15,.76),'P':(.85,.76)}[v];pg.evaluate('dryline.P0.air=0;dryline.P0.vx=dryline.P0.vz=0');pg.touchscreen.tap(r['x']+r['width']*x,r['y']+r['height']*y);return pg.evaluate("dryline.P0.park?'P':dryline.P0.reverse?'R':'D'")
@@ -48,7 +48,7 @@ with sync_playwright() as p:
         # laptop: keyboard only
         c=b.new_context(viewport={'width':1280,'height':720},device_scale_factor=.4);pg=c.new_page();pg.on('pageerror',lambda e:print('  PAGE ERROR',str(e)[:600]))
         pg.route('**/three.min.js',lambda r:r.fulfill(path=ROOT+'/tools/three.min.js',content_type='application/javascript'));pg.route('**fonts.g*/**',lambda r:r.abort());pg.goto(U);pg.wait_for_timeout(1500);pg.evaluate('dryline.setTier(0)')
-        m=lambda:pg.evaluate('dryline.G.mode');print('1280 720 keyboard');pg.click('#bStart');pg.click('#bPick');pg.click('#dayList button');pg.wait_for_timeout(600);print('  begin ->',m());pg.evaluate('dryline.P0.air=0')
+        m=lambda:pg.evaluate('dryline.G.mode');print('1280 720 keyboard');pg.click('#bStart');pg.click('#bPick');pg.keyboard.press('Enter');pg.wait_for_timeout(600);print('  begin ->',m());pg.evaluate('dryline.P0.air=0')
         def key(k,w=700): pg.keyboard.press(k);pg.wait_for_timeout(w);print('  key',k,'->',m(),pg.evaluate('[!!dryline.Media.rec,+dryline.Media.photo.toFixed(1)]'))
         key('c');key('Space');key('Space',900);key('c');key('v',2500);key('v');key('Space');key('r');key('r');key('p');key('p')
         sp=lambda:pg.evaluate('[!!dryline.P0.park,Math.round(dryline.P0.sp*2.237)]');pg.evaluate('dryline.P0.air=0;for(let i=0;i<60;i++)dryline.step(.05)');run='for(let i=0;i<80;i++)dryline.step(.05)';pg.keyboard.down('ArrowUp');pg.evaluate(run);print('  moving',sp());pg.keyboard.up('ArrowUp');pg.evaluate("dryline.P0.air=0;for(let i=0;i<2;i++)for(const t of ['keydown','keyup'])dispatchEvent(new KeyboardEvent(t,{key:' '}))");pg.evaluate(run);print('  double-tapped',sp());pg.evaluate(run);print('  still held',sp());pg.wait_for_timeout(400);pg.keyboard.down('ArrowUp');pg.evaluate(run);print('  up held',sp());pg.keyboard.press('c');pg.wait_for_timeout(500);print('  camera while up is held',m());pg.keyboard.press('Escape');pg.evaluate(run);print('  back, up still held',sp());pg.keyboard.up('ArrowUp');pg.evaluate(run);pg.evaluate(run);pg.evaluate(run);pg.evaluate(run);pg.evaluate(run);print('  let go of up',sp());pg.keyboard.down('ArrowUp');pg.evaluate(run)

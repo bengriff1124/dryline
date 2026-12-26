@@ -221,7 +221,7 @@ function stepCar(dt){
     if(D<w*(c.arm>.6?.62:.95)*(1-(c.hold||0)*(k.park?.6:.15))+3&&t.str>.5){k.air=2.6;k.tor=t;k.ta=Math.atan2(k.z-t.z,k.x-t.x);k.tr=D;say(lineOf('toss'),'warn');Snd.crash(1);hurt(.35*(1-c.arm*.5));k.park=0;return}}
   k.x+=k.vx*dt;k.z+=k.vz*dt;k.sp=f;k.slip=l;
   // water slows the rig down; deep water turns it back to the shore
-  if(!on&&Roads.gap(k.x,k.z)<-1){const g=Roads.gap(k.x,k.z),q=Math.exp(-dt*(g<-9?2.6:1.1));k.vx*=q;k.vz*=q;k.rough=1;if(g<-9){if(!k.wade){const a=Roads.gap(k.x+22,k.z)-Roads.gap(k.x-22,k.z),b=Roads.gap(k.x,k.z+22)-Roads.gap(k.x,k.z-22),L=Math.hypot(a,b);k.wade=L>.5?[a/L,b/L]:[-Math.sin(k.yaw),Math.cos(k.yaw)];pop('Too deep')}k.vx+=k.wade[0]*32*dt;k.vz+=k.wade[1]*32*dt}}else k.wade=0;
+  if(!on&&Roads.gap(k.x,k.z)<-1){const g=Roads.gap(k.x,k.z),q=Math.exp(-dt*(g<-9?2.6:1.1));k.vx*=q;k.vz*=q;k.rough=1;if(g<-9||k.wade){if(!k.wade){const a=Roads.gap(k.x+22,k.z)-Roads.gap(k.x-22,k.z),b=Roads.gap(k.x,k.z+22)-Roads.gap(k.x,k.z-22),L=Math.hypot(a,b);k.wade=L>.5?[a/L,b/L]:[-Math.sin(k.yaw),Math.cos(k.yaw)];pop('Too deep')}k.vx+=k.wade[0]*32*dt;k.vz+=k.wade[1]*32*dt}}else k.wade=0;
   // things you can hit
   for(const o of solids){const dx=k.x-o.x,dz=k.z-o.z,q=o.r+1.3;if(dx*dx+dz*dz<q*q){
     if(o.t==='bale'){gone.add(o.id);o.r=-9;for(let i=0;i<14;i++)puff(o.x,hgt(o.x,o.z)+1.2,o.z,k.vx*.6+rnd(-7,7),rnd(3,9),k.vz*.6+rnd(-7,7),.5,2,rnd(.5,1.1),'#d2ad5c',.9);k.vx*=.86;k.vz*=.86;Snd.crash(.4);hurt(.015);populate(k.x,k.z);break}

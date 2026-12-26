@@ -54,5 +54,10 @@ const Parts=(()=>{
     row('Brakes',1,c.brk||1,1.6,'+'+Math.round(((c.brk||1)-1)*100)+'%'),
     row('Off the road',b.off*b.v,c.off*c.v,75,spd(c.off*c.v)),
     row('Armor',b.arm,c.arm,1,Math.round(c.arm*100)+'%')]};
-  const barsHtml=()=>`<h3>${base().rig} right now</h3>${bars().map(([n,a,v,t])=>`<div><span>${n}</span><i><u style="width:${v*100}%"></u><s style="width:${Math.min(a,v)*100}%"></s></i><b>${t}</b></div>`).join('')}`;
-  return{F,threat,bars,barsHtml}})();
+  // how many part levels each rig has, and a row of buttons that takes another rig out of the garage
+  const all=()=>GEAR.reduce((a,g)=>a+(g.t==='rig'?maxOf(g):0),0),count=id=>GEAR.reduce((a,g)=>a+(g.t==='rig'?levelOf(g.id,id):0),0);
+  const rows=()=>bars().map(([n,a,v,t])=>`<div><span>${n}</span><i><u style="width:${v*100}%"></u><s style="width:${Math.min(a,v)*100}%"></s></i><b>${t}</b></div>`).join('');
+  const barsHtml=()=>`<div class="rigs">${CREW.map((c,i)=>`<button data-rig="${i}" aria-pressed="${i===G.crew}">${c.rig}<small>${count(c.id)} of ${all()}</small></button>`).join('')}</div>${rows()}<p>These parts stay on the ${base().rig}. Each rig has its own. Everything under the other tabs works with all of them.</p>`;
+  function pick(i){if(i===G.crew||!CREW[i])return;turn(i-G.crew);const y=$('shop').scrollTop;goShop();$('shop').scrollTop=y}
+  const cardHtml=()=>Career.on?`<h3>${count(base().id)?`${count(base().id)} of ${all()} upgrades on this rig`:'No upgrades on this rig yet'}</h3>${rows()}`:'';
+  return{F,threat,bars,barsHtml,cardHtml,count,all,pick}})();

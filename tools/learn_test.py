@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """tools/learn_test.py [logic|screens] : checks the weather lessons.
-  logic    entries, sources, labels against the camera, guide unlocks, forecast maps, forecast effect on 200 stepped chases, old and broken saves
+  logic    entries, sources, labels against the camera, guide unlocks, old and broken saves (weather map: tools/outlook_test.py)
   screens  every new screen at four sizes by real taps: nothing outside the page, nothing under 44 px that you must press
 Logic never draws, so it is quick. Run tools/build.sh first."""
 import sys,os,threading,http.server,functools,json,re,shutil,tempfile
@@ -53,18 +53,6 @@ def logic(b):
     check('pages open by playing',all(r.values()),[k for k in r if not r[k]] or len(r))
     r=g.evaluate('''()=>{const d=dryline,s=POS(0,2.4,700,1),l=()=>d.Learn.lessons().map(q=>q[0]).join();s.tor.str=1;d.G.vel=false;const a=l();s.tor.str=0;const b=l();const[x,z]=d.Learn.lessons().pop()[1],t=s.tor,al=((x-t.x)*s.vx+(z-t.z)*s.vz),right=((x-t.x)*-s.vz+(z-t.z)*s.vx);return{a,b,right:right>250,road:Math.abs(d.roadAt(x,z,0).d)<9||Math.abs(d.roadAt(x,z,1.57).d)<9}}''')
     check('debris is taught only when it is there; the seat is right of the path, on a road','ball' in r['a'] and 'ball' not in r['b'] and r['right'] and r['road'],r)
-    # --- forecast maps ---
-    r=g.evaluate('''()=>{const F=dryline.Forecast,o={fail:0,odd:[],ids:{}};for(let day=0;day<4;day++)for(let n=0;n<250;n++){const m=F.make(day);if(!m){o.fail++;continue}const b=m.best;o.ids[day+b.id]=(o.ids[day+b.id]||0)+1;if(m.S.filter(s=>s.call==='good').length!==1)o.odd.push('one best');if(m.S.length!==(day===3?4:3))o.odd.push('count');if(b.dew<55||b.lid||b.cool||b.lift<.5)o.odd.push('best is '+JSON.stringify(b));if(day>1&&b.shear<35)o.odd.push('shear');for(const s of m.S)if(s!==b&&s.wet>.8&&s.lift>.8&&!s.lid&&!s.cool&&(m.jet==null||s.shear>b.shear*.8))o.odd.push('two good spots')}return o}''')
-    check('1000 maps: one clear best spot, always in wet air by the lift, never under the lid',r['fail']<3 and not r['odd'],r['odd'][:3] or r['ids'])
-    # --- 200 chases of 90 seconds, standing still: what the forecast changes ---
-    r=g.evaluate('''()=>{const d=dryline,F=d.Forecast,o={};let bad=0;for(const call of['good','poor','none'])for(let n=0;n<(call==='none'?40:80);n++){const day=n%4;let s=null;if(call!=='none'){const m=F.make(day);s=call==='good'?m.best:m.S.find(q=>q.call==='poor')||m.S.find(q=>q!==m.best)}F.pending=s;d.G.runs=n;d.begin(day);d.inp.go=0;const P=d.P0,q=o[call]??={n:0,D:0,first:0,time:0,none:0,bonus:0,hail:0};P.vx=P.vz=0;P.park=1;d.G.mode='hold';q.n++;q.hail+=d.WX.hail;q.bonus+=d.G.hype;q.D+=Math.min(...d.storms.filter(s=>s&&s.st==='rot').map(s=>Math.hypot(s.x-P.x,s.z-P.z)));let first=0,up=0;
-      for(let i=0;i<900;i++){d.step(.1);P.air=0;d.G.mode='hold';const t=d.storms.some(s=>s&&s.tor&&s.tor.down&&Math.hypot(s.x-P.x,s.z-P.z)<2600);if(t){up+=.1;first=first||d.G.t}}if(!isFinite(P.x+P.z))bad++;if(!first)q.none++;q.first+=first||90;q.time+=up}
-      for(const k in o){const q=o[k];for(const f of['D','first','time','bonus','hail'])q[f]=+(q[f]/q.n).toFixed(2)}o.bad=bad;return o}''')
-    G_,P_,N_=r['good'],r['poor'],r['none'];print('      ',json.dumps(r))
-    check('a good call: closer and sooner than a poor one',G_['D']<P_['D']-200 and G_['first']<P_['first']-3 and G_['time']>P_['time'],[G_['D'],P_['D'],G_['first'],P_['first']]);check('a good call pays 300 hype',G_['bonus']>=300 and P_['bonus']<60);check('a poor call still brings a tornado within 90 s',P_['none']<=P_['n']*.05,P_['none']);check('200 chases without a bad number',r['bad']==0)
-    # --- first chase starts at once, then the forecast shows; three skips switch it off ---
-    g.evaluate('localStorage.clear()');g.close();g=page('localStorage.clear()');r=g.evaluate('''()=>{const d=dryline,m=()=>d.G.mode,o=[];d.goCrew();d.goDays();document.querySelector('#dayList button').click();o.push(m());for(let i=0;i<3;i++){d.goCrew();d.goDays();document.querySelector('#dayList button').click();o.push(m());document.getElementById('fSkip').click();o.push(m())}d.goCrew();d.goDays();document.querySelector('#dayList button').click();o.push(m());return o}''')
-    check('first chase drives at once, three skips are remembered',r==['drive','fore','drive','fore','drive','fore','drive','drive'],r)
     # --- old, odd and broken saves ---
     for name,s in (('old save','{"hype":4200,"best":{"0":{"h":3000,"s":1}},"crew":1,"career":{"v":1,"cash":300,"hype":900,"earned":400,"show":3,"gear":{},"hires":0,"fav":0,"last":null,"tier":1}}'),('guide of the wrong kind','{"hype":10,"best":{},"guide":7}'),('half a guide','{"hype":10,"best":{},"guide":{"f":{"wall":1,"gone":1}}}')):
         g.close();g=page("localStorage.clear();localStorage.setItem('dryline.v1',%s);localStorage.setItem('dryline.guide','{\"wall\":{\"d\":\"javascript:1\",\"q\":5},\"x\":3}')"%json.dumps(s))
@@ -83,14 +71,6 @@ def screens(b):
         T=lambda s:g.locator(s).first.tap(timeout=120000);fit=lambda n,l:(lambda r:check(f'{w}x{h} {n}',not r,r or ''))(g.evaluate(FIT,l));mode=lambda:g.evaluate('dryline.G.mode')
         fit('title',['#bGuide','#bStart','#bCareer','#title small']);T('#bGuide');fit('guide',['#gBack','.gtabs button[aria-selected=true]','#gBody']);T('.gcard');fit('guide page',['#gBack','.gpage h3']);T('#gBack');T('.gtabs button[data-g="5"]');T('.gcard');fit('safety page',['#gBack','.gpage h3']);T('#gBack');T('#gBack');check(f'{w}x{h} back to the title',g.evaluate("document.querySelector('#title').classList.contains('on')"))
         g.evaluate('dryline.SAVE.hype=99;dryline.Learn.mem().chases=2;dryline.SAVE.best={0:{h:1,s:1},1:{h:1,s:1},2:{h:1,s:1}}')
-        for day in range(4):
-            g.evaluate('dryline.goCrew();dryline.goDays()');T(f'#dayList button[data-d="{day}"]');check(f'{w}x{h} forecast {day+1}',mode()=='fore');fit('forecast',['#fSkip','#fPins button','.fchips button','#fTxt'])
-            for i in range(g.locator('.fchips button').count()): T(f'.fchips button:nth-child({i+1})');fit(f'clue {i+1}',['.fchips button','#fTxt'])
-            on=lambda:g.evaluate("[...document.querySelectorAll('#fPins .on')].map(e=>e.dataset.s).join()+(document.getElementById('foreGo')?' '+document.getElementById('foreGo').textContent:'')")
-            P=[];
-            for q in 'ABB':T(f'#fPins button[data-s="{q}"]');P.append(on())
-            check(f'{w}x{h} forecast: another letter switches, the same one clears',P==['A Go with A','B Go with B',''],P)
-            T('#fPins button[data-s="B"]');fit('picked',['#foreGo','#fSkip','#fPins button','.fchips button']);T('#foreGo');check(f'{w}x{h} forecast keeps the last pick',on()=='B',on());fit('verdict',['#fGo','.fm','#fPan h3']);T('#fGo');check(f'{w}x{h} drives',mode()=='drive')
         g.evaluate('POS(0,2.4,700,1);dryline.openRadar();dryline.step(.2)');T('#rLearn');fit('radar lesson',['#rLearn','#rTeach button','#bRX','#mVel','#mRef']);T('#mVel');T('#rTeach button');fit('rotation lesson',['#rTeach button','#bRX']);T('#rTeach button[data-r=x]');fit('radar list',['#cells button','#bRX']);T('#bRX')
         g.evaluate('POS(0,2.4,700,1);AIM();dryline.snap();dryline.step(.02);dryline.step(.02)');g.wait_for_timeout(500);fit('print',['.lesson','.pol .ln b']);r=g.evaluate("(()=>{const p=document.querySelector('#air .gloss').getBoundingClientRect();return[...document.querySelectorAll('#lbl button')].filter(b=>{const r=b.getBoundingClientRect();return r.left<p.left-6||r.right>p.right+6||r.top<p.top-8||r.bottom>p.bottom+8}).map(b=>b.textContent)})()");check(f'{w}x{h} signs stay on the print',not r,r);T('#lbl button');check(f'{w}x{h} a sign explains itself',mode()=='air' and 'drive on' in g.inner_text('#phX'));g.evaluate('dryline.endAir(true)')
         g.evaluate("document.getElementById('bPause').click()");fit('pause',['#pause button']);T('#bGuideP');T('#gBack');check(f'{w}x{h} guide returns to pause',mode()=='pause' and g.evaluate("document.querySelector('#pause').classList.contains('on')"));T('#bRes')

@@ -1,5 +1,5 @@
 // ===== Learn: what is in the picture, the field guide, radar lessons and Dot's questions =====
-// The words and drawings are in 43_learn_data.js, the forecast in 43_learn_sky.js. Learn.note(key) marks an entry as found.
+// The words and drawings are in 43_learn_data.js, the weather map in 43_outlook.js. Learn.note(key) marks an entry as found.
 Mods.html(`<style>
 /* on the print: a dot on the thing itself, a line, and a small tappable sign */
 #lbl{position:absolute;inset:0;z-index:2}#lbl svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
@@ -188,7 +188,7 @@ function draw(){
   if(page){const e=page,i=L.indexOf(e),ok=has(e.k),p=pics[e.k];
     B.innerHTML=`<div class="gpage"><div class="art2"><h3>${e.n}</h3><figure><span class="gpic">${e.a()}</span></figure>${p?`<figure><span class="gpic"><img src="${p.d}" alt=""></span><figcaption>Your best photo of it</figcaption></figure>`:ok&&!e.open?'<figcaption>No photo of it yet. Your best one goes here.</figcaption>':''}</div><div class="txt">${ok?`<div><h4>How it works</h4><p>${e.how}</p></div><div><h4>How to spot it</h4><p>${e.spot}</p></div><div class="real"><h4>In real life</h4><p>${e.real}</p></div><div class="deep"><h4>Go deeper</h4><p>${e.deep}</p></div>`:`<div><h4>Not found yet</h4><p>${e.hint}</p></div><div class="real"><h4>In real life</h4><p>${e.real}</p></div>`}</div></div><div class="gnav" style="margin-top:12px"><button class="alt" data-n="${(i+L.length-1)%L.length}">Previous</button><button class="alt" data-all="1">All pages</button><button class="alt" data-n="${(i+1)%L.length}">Next</button></div>`}
   else B.innerHTML=`<div class="gcards">${L.map(e=>{const ok=has(e.k);return`<button class="gcard ${ok?'':'shut'}" data-k="${e.k}"><span class="gpic" style="padding:0">${ok?pic(e):e.a()}</span><span>${e.n}</span><small>${ok?e.open?'Always open':pics[e.k]?'Your photo':'Found':e.hint}</small></button>`}).join('')}</div>
-    <div class="gset"><button class="alt" id="gsF">Forecast before a chase: ${mem().skip?'off':'on'}</button><button class="alt" id="gsL">Notes on photos: ${mem().off?'off':'on'}</button><p>In this game storms are much smaller, closer and faster than real ones, and nearly every one makes a tornado. Real chase days are mostly driving and waiting.</p></div>`;
+    <div class="gset"><button class="alt" id="gsF">Weather report before you leave: ${mem().skip?'off':'on'}</button><button class="alt" id="gsL">Notes on photos: ${mem().off?'off':'on'}</button><p>In this game storms are much smaller, closer and faster than real ones, and nearly every one makes a tornado. Real chase days are mostly driving and waiting.</p></div>`;
   B.scrollTop=0;const t=$('gdTabs').children[tab],w=$('gdTabs');w.scrollLeft=t.offsetLeft-w.offsetLeft-w.clientWidth/2+t.offsetWidth/2}
 // ----- Dot's question -----
 let qz=null,qFrom='end';

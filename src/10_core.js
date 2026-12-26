@@ -18,7 +18,9 @@ const isHi=(k,ax,t)=>ax?Roads.cls(ax,k,t)>3:Roads.anyHi(k), hw=(k,ax,t)=>ax?Road
 const cross=(i,j)=>Roads.cross(i,j);
 const roadAt=(x,z,yaw)=>Roads.at(x,z,yaw); // nearest road that also points roughly the way we are heading
 
-// ===== Chase days =====
+// ===== Looks of the land =====
+// One entry per kind of country: crops, sun, ground. The first four also hold the four storm risks (RISK below), from slight to high.
+// Real towns (data/places.json, put into PLACES by tools/build.sh) each use one of these looks.
 const DAYS=[
  {name:'Smoky Hills, Kansas',risk:'Slight risk',n:2,col:'#ffe066',storms:2,hail:.5,wedge:.05,amp:1,goal:[2000,5000,9000],night:0,
   sun:[-.86,.2,.3],
@@ -31,8 +33,30 @@ const DAYS=[
   crop:['#8f905e','#5f7648','#84895a','#a39f6c','#989263'],verge:'#828a58',dust:'#b9ab82'},
  {name:'Cross Timbers, Oklahoma',risk:'High risk, after dark',n:5,col:'#ff8df0',storms:3,hail:1,wedge:.4,amp:1.1,goal:[4000,9000,15000],night:1,
   sun:[-.8,.18,.4],
-  crop:['#77804c','#a89058','#4f6d38','#6b4a3a','#8a8452'],verge:'#71784c',dust:'#8f705a'}
+  crop:['#77804c','#a89058','#4f6d38','#6b4a3a','#8a8452'],verge:'#71784c',dust:'#8f705a'},
+ {name:'High Plains, Colorado',risk:'Slight risk',n:2,col:'#ffe066',storms:2,hail:.85,wedge:.04,amp:1.3,goal:[2200,5500,10000],night:0,
+  sun:[-.78,.3,-.42],
+  crop:['#c0a262','#8f7354','#8c8f5a','#a69c66','#7f7a45'],verge:'#97905c',dust:'#bfa27a'},
+ {name:'Corn Belt, Iowa',risk:'Enhanced risk',n:3,col:'#ffb14d',storms:3,hail:.6,wedge:.16,amp:1.15,goal:[2700,6500,12000],night:.12,
+  sun:[-.84,.26,.34],
+  crop:['#4c6b34','#5d7d3e','#768a4c','#a8965c','#7f8a52'],verge:'#6d8048',dust:'#a3937a'},
+ {name:'Glacial Lakes, South Dakota',risk:'Moderate risk',n:4,col:'#ff7a6b',storms:3,hail:.9,wedge:.22,amp:1.25,goal:[3200,8000,14000],night:.18,
+  sun:[-.93,.13,.1],
+  crop:['#b9a05e','#54713c','#68824a','#808c55','#98935e'],verge:'#7e8851',dust:'#a9987a'},
+ {name:'Grand Prairie, Illinois',risk:'High risk, at dusk',n:5,col:'#ff8df0',storms:3,hail:.9,wedge:.38,amp:.45,goal:[4200,9500,16000],night:.36,
+  sun:[-.95,.07,.18],
+  crop:['#48663a','#587742','#6f8049','#9c8c5c','#4a3f36'],verge:'#66774a',dust:'#8f8474'}
 ];
+const PLACES=/*PLACES*/[];
+const STATES={KS:'Kansas',OK:'Oklahoma',TX:'Texas',NM:'New Mexico',CO:'Colorado',NE:'Nebraska',SD:'South Dakota',ND:'North Dakota',MN:'Minnesota',IA:'Iowa',MO:'Missouri',IL:'Illinois'};
+// A chase is a town (its look and its real map) and a risk 0 to 3 (storms, hail, goals). begin(day) without a town gives the look its own risk.
+const LAND0=DAYS.map(d=>({...d})),RISK=LAND0.slice(0,4).map(({risk,n,col,storms,wedge,goal,hail})=>({risk:risk.split(',')[0],n,col,storms,wedge,goal,hail}));
+const riskNow=()=>DAYS[G.day].n-2;
+function setToday(day,place=null,lvl=null){
+  G.place=place;const d=Object.assign(DAYS[day],{sky:day},LAND0[day]);d.sky=day;if(!place)return;
+  Object.assign(d,RISK[lvl],{name:place.n+', '+STATES[place.st],hail:(RISK[lvl].hail+LAND0[day].hail)/2});
+  // after dark only on a high risk, dusk only from a moderate one
+  const sky=lvl>2?(Math.random()<.5?3:7):day===3||day===7&&lvl<2?5:day;if(sky!==day)Object.assign(d,{sky,night:LAND0[sky].night,sun:LAND0[sky].sun})}
 
 // ===== Renderer: everything is drawn in linear light to an HDR buffer, then developed like film in 12_light.js =====
 // Quality level: 2 full, 1 medium, 0 light. The frame loop lowers it on slow phones; every effect must respect it.

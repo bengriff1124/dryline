@@ -167,60 +167,22 @@ function step(dt){ // dt is real time
 const show=id=>{for(const s of document.querySelectorAll('.scr'))s.classList.toggle('on',s.id===id);$('hud').classList.toggle('away',!!id);K.cover=/^(hub|shop|days|end|guide|quiz|mates|meet|fore|who|fam)$/.test(id)};
 function poster(q){ // the scene behind the menus; q puts the storm behind the parked rig
   const d=Math.min(DAYS.length-1,0);place(d);P0.sp=0;const s=newStorm(0,P0.x+760,P0.z-150,'tor',30);s.dur=1e9;touch(s,1,1e9);Object.assign(s.tor,{d:1,str:1,x:P0.x+715,z:P0.z-150,down:true});if(q){s.x=P0.x+430;s.z=P0.z-600;s.tor.x=s.x-30;s.tor.z=s.z+20}s.t=40;s.g=1;setRig()}
-function title(){Career.on=false;G.on=false;G.mode='title';show('title');$('hud').classList.remove('on');$('cam').classList.remove('on');$('rank').textContent=SAVE.hype?`${rankOf(SAVE.hype)}, ${SAVE.hype.toLocaleString('en-US')} career hype`:'Pick a chaser, race to the storm, get the shot';$('bStart').textContent='Single chase';$('bCareer').hidden=false;$('bCareer').textContent=SAVE.career?'Continue career':'Start career';if(SAVE.career)$('rank').textContent=(SAVE.career.fav?'Dot’s favorite':'Show '+(SAVE.career.show+1))+' · '+rankOf(SAVE.hype||0)+' · '+(SAVE.hype||0).toLocaleString('en-US')+' hype'}
+function title(){Trip.home();Career.on=false;G.on=false;G.mode='title';show('title');$('hud').classList.remove('on');$('cam').classList.remove('on');$('rank').textContent=SAVE.hype?`${rankOf(SAVE.hype)}, ${SAVE.hype.toLocaleString('en-US')} career hype`:'Pick a chaser, race to the storm, get the shot';$('bStart').textContent='Single chase';$('bCareer').hidden=false;$('bCareer').textContent=SAVE.career?'Continue career':'Start career';if(SAVE.career)$('rank').textContent=(SAVE.career.fav?'Dot’s favorite':'Show '+(SAVE.career.show+1))+' · '+rankOf(SAVE.hype||0)+' · '+(SAVE.hype||0).toLocaleString('en-US')+' hype'}
 function crewCard(){const c=crew(),v=['Speed','Handling','Armor','Camera'],e=$('crewCard');
   // keep the rating rows in place so that the reflectors light up or go out when the chaser changes
   if(!e.firstElementChild)e.innerHTML=`<div class="who"></div><div class="stats">${v.map(n=>`<span>${n}</span><i><u style="--v:0"></u></i>`).join('')}</div><p class="perk"></p>`;
-  e.children[0].innerHTML=`${c.pic}<div><h3>${c.name}</h3><p>Drives the ${c.rig}. “${c.hi}”</p></div>`;e.children[2].textContent=c.perk;e.querySelectorAll('u').forEach((u,i)=>u.style.setProperty('--v',Math.round(c.st[i]*10)/10))}
+  e.children[0].innerHTML=`${c.pic}<div><h3>${c.name}</h3><p>Drives the ${c.rig}. “${c.hi}”</p></div>`;e.querySelector('.perk').textContent=c.perk;if(!e.children[3]){const q=document.createElement('div');q.className='rnow';e.children[1].after(q)}const q=e.querySelector('.rnow');q.innerHTML=Parts.cardHtml();q.hidden=!Career.on;e.querySelector('.stats').hidden=Career.on;e.querySelectorAll('.stats u').forEach((u,i)=>u.style.setProperty('--v',Math.round(c.st[i]*10)/10))}
 function goCrew(){Snd.init();poster(1);G.on=false;G.mode='crew';show('crew');$('hud').classList.remove('on');crewCard()}
 function turn(n){G.crew=(G.crew+n+CREW.length)%CREW.length;setRig();crewCard();Snd.tick2();save()}
-const open_=i=>Career.on?careerOpen(i):i===0||(SAVE.best[i-1]&&SAVE.best[i-1].s>0);
-function goDays(){
-  G.mode='days';show('days');
-  const list=$('dayList');
-  list.innerHTML=DAYS.map((d,i)=>{
-    const open=!!open_(i),best=SAVE.best[i],earned=best?.s||0;
-    const next=d.goal[earned];
-    const hint=open
-      ? d.risk+' '+d.n+'/5'+(best?', best '+best.h.toLocaleString('en-US'):'')
-      : Career.on?'Opens for a '+DEALS[i][1].toLowerCase():'Earn a star on day '+i;
-    const goal=open&&next?'Next star at '+next.toLocaleString('en-US')+' hype':'';
-    return `<button class="sign day" data-d="${i}" ${open?'':'disabled'}>
-      <em style="--k:${open?d.col:'#a9b0ac'}" aria-label="Day ${i+1}"><small style="font-size:15px">Day ${i+1}</small></em>
-      <span><strong>${d.name}</strong><span style="display:block">${hint}</span>${goal?'<span style="font-size:13px">'+goal+'</span>':''}</span>
-      <span class="stars" aria-label="${earned} of 3 stars">${stars(earned,3)}</span></button>`;
-  }).join('');
-  list.scrollTop=0;drawMap();
-}
-// The outlook map: the central plains drawn from rough state lines and rivers, one nested risk area per chase day,
-// and a scalloped dryline running down the west. Locked days show only their outline.
-function drawMap(){
-  const c=$('map'),w=c.clientWidth,h=c.clientHeight,d=Math.min(devicePixelRatio||1,2);if(!w)return;c.width=w*d;c.height=h*d;const x=c.getContext('2d');x.scale(d,d);x.lineJoin='round';
-  const kx=.79,sp=Math.min(w/8.6/kx,h/10.7),cx=-99.0,cy=38.45,X=l=>w/2+(l-cx)*kx*sp,Y=t=>h/2-(t-cy)*sp,path=(p,close)=>{x.beginPath();for(const[a,b]of p)x.lineTo(X(a),Y(b));if(close)x.closePath()};
-  // land: pale relief, a little darker and greener to the east
-  let g=x.createLinearGradient(0,0,w,h*.3);g.addColorStop(0,'#cdbf9f');g.addColorStop(.45,'#d6cdb0');g.addColorStop(1,'#bcc3a2');x.fillStyle=g;x.fillRect(0,0,w,h);
-  const R=(i,j)=>HS(i,j,9);for(let i=0;i<420;i++){const a=R(i,1)*w,b=R(i,2)*h,r=6+R(i,3)*30,west=1-a/w;x.save();x.translate(a,b);x.rotate(-.5+R(i,4)*.5);x.scale(1,.34);g=x.createLinearGradient(-r*.5,-r,r*.5,r);g.addColorStop(0,`rgba(255,250,230,${.10+.14*west})`);g.addColorStop(.5,'#fff0');g.addColorStop(1,`rgba(84,66,38,${.08+.13*west})`);x.fillStyle=g;x.beginPath();x.arc(0,0,r,0,7);x.fill();x.restore()}
-  const MO=[[-98.5,43],[-97.9,42.8],[-97,42.75],[-96.5,42.5],[-96.3,42.2],[-96.1,41.6],[-95.9,41.1],[-95.85,40.7],[-95.3,40],[-94.9,39.75],[-95.1,39.5],[-94.6,39.1]],RED=[[-94.48,33.64],[-95.2,33.9],[-96,33.75],[-96.6,33.85],[-97.2,33.8],[-97.9,34],[-98.6,34.15],[-99.2,34.25],[-99.7,34.45],[-100,34.56]];
-  // counties, then rivers, then states
-  x.beginPath();for(let a=-110;a<-86;a+=.52){x.moveTo(X(a),0);x.lineTo(X(a),h)}for(let b=30;b<47;b+=.42){x.moveTo(0,Y(b));x.lineTo(w,Y(b))}x.lineWidth=.6;x.strokeStyle='#6a5d4333';x.stroke();
-  x.strokeStyle='#5f8ea6';x.lineWidth=1.1;for(const p of[[[-109,42.4],[-106,42.6],[-104,41.9],[-102.5,41.3],[-101,41.1],[-100,40.9],[-98.7,40.7],[-97.4,41.35],[-96,41.05]],[[-106,38.5],[-104,38.1],[-102,38.05],[-100,37.75],[-99,38.3],[-98,37.9],[-97.3,37.6],[-97,37],[-96.2,36.1],[-95.3,35.7],[-94.4,35.4],[-92.3,34.7],[-91,33.8]],[[-105,35.9],[-103.5,35.4],[-101.5,35.6],[-100,35.9],[-98.5,35.6],[-96.5,34.9],[-95.4,35.4]],[[-94.6,39.1],[-92.5,38.7],[-90.5,38.7]],[[-100.5,46],[-100.3,44.4],[-98.5,43]]]){path(p);x.stroke()}
-  x.strokeStyle='#5b4f3a';x.lineWidth=1.5;for(const p of[MO,RED,[[-112,41],[-102.05,41]],[[-102.05,41],[-102.05,37]],[[-112,37],[-94.62,37]],[[-102.05,40],[-95.3,40]],[[-104.05,47],[-104.05,41]],[[-104.05,43],[-98.5,43]],[[-103,37],[-103,36.5],[-100,36.5],[-100,34.56]],[[-103.03,36.5],[-103.05,32],[-112,32]],[[-94.62,39.1],[-94.62,36.5],[-94.43,35.4],[-94.48,33.64],[-94.04,33.5],[-94.04,30]],[[-94.62,36.5],[-88,36.5]],[[-96.5,42.5],[-96.45,47]],[[-95.77,40.58],[-88,40.6]],[[-96.45,43.5],[-88,43.5]],[[-94.04,33.02],[-88,33.02]]]){path(p);x.stroke()}
-  // the dryline
-  x.beginPath();const DL=t=>-102.15+.55*Math.sin((t-34)*.62)+(t-38)*.05;for(let b=33;b<=44;b+=.1)x.lineTo(X(DL(b)),Y(b));x.lineWidth=2.2;x.strokeStyle='#8a4a1c';x.stroke();for(let b=33.3;b<44;b+=.72){x.beginPath();x.arc(X(DL(b)),Y(b),sp*.145,-Math.PI/2,Math.PI/2);x.fillStyle='#d8cba9';x.fill();x.lineWidth=1.8;x.stroke()}
-  // risk areas
-  const at=[[-98.3,38.75],[-100.75,34.95],[-99.8,42.0],[-96.75,35.05]],LV=['#8fcf8a','#4c9a52'],E=(o,k,seed)=>{x.beginPath();for(let i=0;i<=60;i++){const a=i/60*6.2832,r=k*(1+.13*Math.sin(a*2+seed*2.1)+.08*Math.sin(a*3+seed*4.7)+.03*Math.sin(a*5+seed));x.lineTo(X(o[0])+Math.cos(a)*r*1.3*sp,Y(o[1])-Math.sin(a+.25)*r*sp)}x.closePath()};
-  DAYS.forEach((D,i)=>{const o=at[i],on=open_(i),cols=[...LV,...DAYS.slice(0,i+1).map(q=>q.col)];cols.forEach((q,n)=>{E(o,(on?1.7:1.42)*(1-n/(cols.length+.55)),i+n*.12);if(on){x.globalAlpha=n?.86:.62;x.fillStyle=q;x.fill();x.globalAlpha=1;x.lineWidth=1.3;x.strokeStyle='#2a2118b0';x.stroke()}else if(n===0){x.fillStyle='#ffffff40';x.fill();x.setLineDash([5,4]);x.lineWidth=1.8;x.strokeStyle='#3a3226';x.stroke();x.setLineDash([])}})});
-  // numbered plates that match the signs below
-  x.textAlign='center';x.textBaseline='middle';x.font='900 15px Overpass,Arial,sans-serif';DAYS.forEach((D,i)=>{const o=at[i],on=open_(i),a=X(o[0]),b=Y(o[1]);x.beginPath();x.roundRect?x.roundRect(a-18,b-12,36,24,5):x.rect(a-18,b-12,36,24);x.fillStyle=on?D.col:'#cfd2cc';x.fill();x.lineWidth=2;x.strokeStyle='#14191b';x.stroke();x.fillStyle='#14191b';x.fillText(D.n+'/5',a,b+1.5)});
-  g=x.createRadialGradient(w/2,h/2,h*.4,w/2,h/2,w*.75);g.addColorStop(0,'#0000');g.addColorStop(1,'#1a120a59');x.fillStyle=g;x.fillRect(0,0,w,h)}
+const goDays=()=>Outlook.open(); // the weather map, where a town is picked (43_outlook.js)
 function begin(day){
-  Snd.init();G.runs=((G.runs||0)+1+(Math.random()*9|0))%11;place(day,Math.random()*4|0);setRig();Object.assign(G,{on:true,mode:'drive',t:0,hype:0,streak:0,streakT:0,ask:null,askN:0,shots:[],target:0,userTarget:false,late:0,tows:0});Career.sold={};msg={t:0,q:[]};Media.reset();$('rec').classList.remove('on');
+  Snd.init();G.runs=((G.runs||0)+1+(Math.random()*9|0))%11;const td=Outlook.take();setToday(day,td&&td.p,td&&td.lvl);Trip.go(td);place(day,Math.random()*4|0);setRig();Object.assign(G,{on:true,mode:'drive',t:0,hype:0,streak:0,streakT:0,ask:null,askN:0,shots:[],target:0,userTarget:false,late:0,tows:0});Career.sold={};msg={t:0,q:[]};Media.reset();$('rec').classList.remove('on');
   G.target=layout(DAYS[day].storms);
   K.yaw=P0.yaw;K.fov=74;K.rain=0;newAsk();$('pop').className='';say(lineOf('start'),'talk',3.2);if(Career.on&&Career.sponsor)msg.q.push({txt:`${Career.sponsor[0]} pays ${money(Career.sponsor[2])} for ${Career.sponsor[1]}.`,cls:'talk',d:4});if(!SAVE.tips4){SAVE.tips4=1;const kb=matchMedia('(hover:hover) and (pointer:fine)').matches,tip=(txt,d=4.6)=>msg.q.push({txt,cls:'talk',d,ttl:60});tip(kb?'Hold the up arrow to go, and use left and right to turn. The rig holds its lane.':'Hold Go to drive, and slide your left thumb to turn. The rig holds its lane.');}
   P0.vx=Math.sin(P0.yaw)*12;P0.vz=-Math.cos(P0.yaw)*12;show('');$('air').classList.remove('on');$('cam').classList.remove('on');$('hud').classList.add('on');rig.visible=true;P0.road=null;plan();save();Mods.run('begin',day)}
 function finish(){
   Mods.run('finish'); // before scores are saved: last chance to change G.hype
-  G.mode='end';const g=DAYS[G.day].goal,n=g.filter(v=>G.hype>=v).length,b=SAVE.best[G.day],r0=rankOf(SAVE.hype);SAVE.hype+=G.hype;if(!b||G.hype>b.h)SAVE.best[G.day]={h:G.hype,s:Math.max(n,b?b.s:0)};save();const r1=rankOf(SAVE.hype);if(Career.on)paycheck();
+  G.mode='end';const g=DAYS[G.day].goal,n=g.filter(v=>G.hype>=v).length,rk=riskNow(),b=SAVE.best[rk],r0=rankOf(SAVE.hype);SAVE.hype+=G.hype;if(!b||G.hype>b.h)SAVE.best[rk]={h:G.hype,s:Math.max(n,b?b.s:0)};save();const r1=rankOf(SAVE.hype);if(Career.on)paycheck();
   $('hud').classList.remove('on');$('endH').textContent=r1!==r0&&!Career.on?'New rank: '+r1:['Tough day out there','Dot liked that','Dot loved that','Dot can’t stop talking about it'][n];$('endN').textContent=G.hype.toLocaleString('en-US');$('endS').innerHTML=stars(n,3);$('endF').innerHTML=DOT;
   $('endL').textContent=!G.shots.length?'No photos? Tap the yellow camera when it pulses, honey. That’s the job.':n===0?`${(g[0]-G.hype).toLocaleString('en-US')} more hype earns a star. Try zooming in for a tighter frame.`:n<3?`Great show. ${g[n].toLocaleString('en-US')} hype gets you the next star.`:'Best show we have ever done. I mean that.';
   const L=[...G.shots].sort((a,b)=>b.pts-a.pts).slice(0,10);$('reel').style.display=L.length?'':'none';$('rP').style.display=$('rN').style.display=L.length>1?'':'none';$('reel').replaceChildren(...L.map(s=>{const f=document.createElement('figure'),q=document.createElement('div'),p=document.createElement('span'),c=document.createElement('p');f.className='print';q.className='paper';p.className='gloss';c.className='cap';p.append(s.c);c.innerHTML=`<span>${s.t}</span><span>+${s.pts.toLocaleString('en-US')}</span>`;if(Number.isFinite(s.stamp)){
@@ -230,7 +192,7 @@ function finish(){
     q.append(p,c,stamp);
   }else q.append(p,c);
   f.append(q);return f}));$('reel').scrollLeft=0;
-  const nx=G.day+1<DAYS.length&&open_(G.day+1);$('bAgain').textContent=nx&&n?'Next day':'Chase again';G.next=nx&&n?G.day+1:G.day;if(Career.on)$('bAgain').textContent=`See your pay: ${money(Career.s.last.sum)}`;$('bCrew').hidden=Career.on;show('end');Snd.win(n+2);Mods.run('ended',n)}
+  $('bAgain').textContent='Next chase';if(Career.on)$('bAgain').textContent=Career.s.last.sum>0?`See your pay: ${money(Career.s.last.sum)}`:'See your pay';$('bCrew').hidden=Career.on;show('end');Snd.win(n+2);Mods.run('ended',n)}
 let cellKey='';
 function cells(){const l=storms.filter(Boolean).map(s=>({s,D:Math.hypot(s.x-P0.x,s.z-P0.z)})).sort((a,b)=>a.D-b.D),k=l.map(o=>o.s.id+stText(o.s)+mi(o.D)).join()+G.target;if(k===cellKey)return;cellKey=k;$('cells').innerHTML=l.map(({s,D})=>`<button class="sign" data-k="${s.k}" aria-pressed="${G.target===s.k}"><em>${s.id[0]}</em><span>${s.id}: ${stText(s)}</span><span>${mi(D)}</span></button>`).join('')}
 function openRadar(){if(G.mode!=='drive'||Media.rec)return;G.mode='radar';cellKey='';show('radar');cells();rT=0;Snd.tick2()}
@@ -263,7 +225,6 @@ if(!noGL){
   });tap('hubGo',()=>{fitGear();goDays()});tap('hubShop',goShop);tap('hubCrew',goCrew);tap('hubRig',()=>goGarage('hub'));tap('bRig',()=>goGarage('crew'));initGarage();Mods.run('init');tap('hubX',()=>{poster();title()});tap('shopX',goHub);
   $('hubSpon').addEventListener('click',e=>{const b=e.target.closest('button');if(b){Career.sponsor=offers()[+b.dataset.o];for(const q of $('hubSpon').querySelectorAll('button'))q.setAttribute('aria-pressed',q===b);Snd.tick2()}});$('shop').addEventListener('click',e=>{const b=e.target.closest('.item');if(b&&!b.disabled)b.dataset.g!==undefined?buy('g',+b.dataset.g):buy('h',+b.dataset.h)});
   tap('bBack1',()=>{if(Career.on&&SAVE.career)goHub();else{poster();title()}});tap('bBack2',()=>Career.on?goHub():goCrew());tap('bPrev',()=>turn(-1));tap('bNext',()=>turn(1));tap('bPick',()=>{save();Career.on?goHub():goDays()});
-  $('dayList').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled&&!Mods.any('pick',+b.dataset.d))begin(+b.dataset.d)});
   tap('bRadar',openRadar);tap('bRX',closeRadar);tap('mRef',()=>vel(false));tap('mVel',()=>vel(true));const vel=v=>{G.vel=v;$('mRef').setAttribute('aria-pressed',!v);$('mVel').setAttribute('aria-pressed',v);rT=0};
   $('cells').addEventListener('click',e=>{const b=e.target.closest('button');if(b){G.target=+b.dataset.k;G.userTarget=true;G.tcy=storms[G.target].cy;Snd.tick2();plan();rT=0}});
   const choice=$('driveChoice');
@@ -297,7 +258,7 @@ if(!noGL){
     if(start)goCrew();else chooseDriving()
   };
   tap('bPause',()=>park(true));tap('bRes',()=>park(false));tap('bSnd',()=>{G.snd=!G.snd;save();$('bSnd').textContent='Sound: '+(G.snd?'on':'off')});tap('bMus',()=>{G.mus=!G.mus;save();$('bMus').textContent='Music: '+(G.mus?'on':'off')});tap('bQuit',()=>Career.on?finish():goCrew());
-  tap('bAgain',()=>Career.on?goHub():Mods.any('pick',G.next)||begin(G.next));tap('bCrew',goCrew);const rl=n=>$('reel').scrollBy({left:n*$('reel').clientWidth*.6,behavior:calm?'auto':'smooth'});tap('rP',()=>rl(-1));tap('rN',()=>rl(1));
+  tap('bAgain',()=>Career.on?goHub():goDays());tap('bCrew',goCrew);const rl=n=>$('reel').scrollBy({left:n*$('reel').clientWidth*.6,behavior:calm?'auto':'smooth'});tap('rP',()=>rl(-1));tap('rN',()=>rl(1));
   $('air').addEventListener('pointerdown',endAir);tap('bCamX',()=>{if(performance.now()-K.camAt>400)closeCam()});
   $('shut').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();snap()});$('shut').addEventListener('keydown',e=>{if(e.key==='Enter')snap()});
   $('bCam').addEventListener('pointerdown',e=>{e.preventDefault();openCam()});tap('bCam',e=>{if(e.detail===0)openCam()});
@@ -375,17 +336,17 @@ if(!noGL){
   addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(k===" "){inp.hand=0;if(!advancedDrive())inp.drift=0}else if(KEY[k]==="drift")pedalUp();else if(KEY[k])inp[KEY[k]]=0});
   addEventListener('blur',()=>{for(const k in inp)inp[k]=0;resetPad();pts.clear();pinch=0});addEventListener('contextmenu',e=>e.preventDefault());
   document.addEventListener('visibilitychange',()=>{if(document.hidden){park(true);Snd.pause()}else if(G.on&&G.mode!=='pause'||!G.on&&K.t>1)Snd.init()});
-  let rzT=0;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{resize();if(G.mode==='days')drawMap()},W===innerWidth?160:0)});
+  let rzT=0;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{resize();if(G.mode==='days')Outlook.paint()},W===innerWidth?160:0)});
   // turned from one side to the other the size stays the same, but the notch changes sides
-  addEventListener('orientationchange',()=>{for(const t of[60,500])setTimeout(finder,t)});document.fonts&&document.fonts.ready.then(()=>{K.ring=-1;if(G.mode==='days')drawMap()});
+  addEventListener('orientationchange',()=>{for(const t of[60,500])setTimeout(finder,t)});document.fonts&&document.fonts.ready.then(()=>{K.ring=-1;if(G.mode==='days')Outlook.paint()});
   $('dotF').innerHTML=DOT;
 
   // ===== Go =====
   resize();poster();title();
   tap('bGfx',()=>{Boot.fall=0;try{localStorage.removeItem('dryline.fall2');localStorage.removeItem('dryline.safe2')}catch(e){}const k=Object.keys(GFX);setGfx(k[(k.indexOf(SAVE.gfx||'auto')+1)%3])});if(window.dryStop)K.dpr=1.75;else{setGfx(SAVE.gfx||'auto')}
   const frame=t=>{requestAnimationFrame(frame);if(window.dryStop)return;const ms=Pace.tick(t);if(ms===false)return;
-    step(Math.min(.05,ms/1000||.016));if(G.mode!=='pause'&&G.mode!=='fore'&&!K.cover)Boot.draw(render)};
-  window.dryline={Boot,Family,get PLAYERS(){return PLAYERS},title,Pace,Vol,Trees,Roads,Fields,Mods,radio,goGarage,garageTab,setLook,GARAGE,RigKit,layout,G,fitGear,Career,get SAVE(){return SAVE},goHub,goShop,buy,GEAR,HIRES,priceOf,power,place5,paycheck,readFrame,P0,K,U,storms,inp,step,render,begin,openCam,snap,endAir,rollClip,Media,finish,title,goCrew,goDays,route,touch,openRadar,closeRadar,cars,turn,resize,setTier,Q,Post,Env,scene,cam,R,strike,place,populate,poster,setRig,roadAt,rx,rz,hgt,cross,SLOT,LOOK,T,marks:()=>marks,get rig(){return rig},get solids(){return solids},get msg(){return msg},finishScore,Parts,maxOf,opensAt,helpOf};
+    step(Math.min(.05,ms/1000||.016));if(G.mode!=='pause'&&G.mode!=='days'&&!K.cover)Boot.draw(render)};
+  window.dryline={Boot,Family,get PLAYERS(){return PLAYERS},title,Pace,Vol,Trees,Roads,Fields,Mods,radio,goGarage,garageTab,setLook,GARAGE,RigKit,layout,G,fitGear,Career,get SAVE(){return SAVE},goHub,goShop,buy,GEAR,HIRES,priceOf,levelOf,Parts,power,place5,paycheck,readFrame,P0,K,U,storms,inp,step,render,begin,openCam,snap,endAir,rollClip,Media,finish,title,goCrew,goDays,route,touch,openRadar,closeRadar,cars,turn,resize,setTier,Q,Post,Env,scene,cam,R,strike,place,populate,poster,setRig,roadAt,rx,rz,hgt,cross,SLOT,LOOK,T,marks:()=>marks,get rig(){return rig},get solids(){return solids},get msg(){return msg},finishScore,Parts,maxOf,opensAt,helpOf};
   // the ground and plant pictures are half the download, and nothing waits for them: the grass comes in when they do
   const land=()=>{const e=document.createElement('script');e.src='data_land.js';e.onload=()=>LandTex.start();document.head.appendChild(e)};
   if(window.dryStop){land();requestAnimationFrame(frame)}

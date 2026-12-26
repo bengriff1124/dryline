@@ -5,7 +5,11 @@ const LOOK=[
  {top:'#4a79b0',mid:'#a2bcd2',hor:'#ddcdb4',glow:'#ffd090',sky:1.05,sun:'#ffd9a8',sunI:3.2,up:'#a9bed4',upI:.62,dn:'#8a7450',dnI:.34,cd:'#4a525b',ct:'#ffdeb0',expo:.82},
  {top:'#526a98',mid:'#a9a9b6',hor:'#e2b490',glow:'#ff9c50',sky:1.0,sun:'#ffab74',sunI:2.6,up:'#a48bb0',upI:.55,dn:'#8a5540',dnI:.3,cd:'#474759',ct:'#ffc08c',expo:.9},
  {top:'#4f7d9c',mid:'#a5bfc6',hor:'#d6d8c8',glow:'#ffeec0',sky:1.0,sun:'#fff0c8',sunI:2.2,up:'#9fbfb0',upI:.62,dn:'#6c7a4c',dnI:.32,cd:'#414e4d',ct:'#fdf0d6',expo:.9},
- {top:'#171e2e',mid:'#242d40',hor:'#424a5b',glow:'#565a68',sky:.8,sun:'#9fb2e0',sunI:.12,up:'#4a5a88',upI:.1,dn:'#2c2c30',dnI:.04,cd:'#141922',ct:'#5c677f',expo:1.5}
+ {top:'#171e2e',mid:'#242d40',hor:'#424a5b',glow:'#565a68',sky:.8,sun:'#9fb2e0',sunI:.12,up:'#4a5a88',upI:.1,dn:'#2c2c30',dnI:.04,cd:'#141922',ct:'#5c677f',expo:1.5},
+ {top:'#3a6fae',mid:'#93b9da',hor:'#dcd9c8',glow:'#ffe2ac',sky:1.08,sun:'#ffe6bc',sunI:3.2,up:'#a4c0dc',upI:.62,dn:'#94805a',dnI:.36,cd:'#4c5560',ct:'#fff0d4',expo:.82},
+ {top:'#5a7f98',mid:'#a9bdb8',hor:'#d3cfae',glow:'#ffe09a',sky:1.0,sun:'#ffe2ac',sunI:2.7,up:'#a2bab4',upI:.62,dn:'#5f6d42',dnI:.32,cd:'#46534f',ct:'#fbe6bc',expo:.88},
+ {top:'#56709e',mid:'#b0adc0',hor:'#eebc9c',glow:'#ff9f66',sky:1.0,sun:'#ffb27c',sunI:2.6,up:'#a598b8',upI:.56,dn:'#77694c',dnI:.3,cd:'#494b5e',ct:'#ffc79c',expo:.9},
+ {top:'#3b4570',mid:'#7d7796',hor:'#d08d84',glow:'#ff7f52',sky:.92,sun:'#ff9566',sunI:1.7,up:'#7f78a4',upI:.46,dn:'#4e463f',dnI:.2,cd:'#33364a',ct:'#e8a08c',expo:1.05}
 ];
 // Light, exposure and film grade per day, in the same order. These replace LOOK's sun, sunI, expo and up/dn (kept only as a first guess for sky light).
 //  sun, sunI: sunlight or moonlight. env: gain on everything lit by the sky. dusty: low field dust. beam: headlamps.
@@ -15,12 +19,16 @@ const LENS=[
  {sun:'#ffdcae',sunI:3.3,env:1.0,dusty:.45,beam:.0,expo:1.0,adapt:.9,key:.225,wb:[.955,1.0,1.10],con:1.24,sat:1.1,lo:[-.006,.0,.010],hi:[.014,.004,-.012]},
  {sun:'#ffbd86',sunI:3.3,env:.95,dusty:.6,beam:.35,expo:1.0,adapt:.9,key:.2,wb:[.985,1.0,1.03],con:1.24,sat:1.02,lo:[-.004,.0,.006],hi:[.014,.004,-.012]},
  {sun:'#fff0d2',sunI:3.1,env:1.0,dusty:.2,beam:.2,expo:.95,adapt:.9,key:.215,wb:[1.04,.99,1.0],con:1.22,sat:1.0,lo:[-.004,.004,.006],hi:[.012,.008,-.008]},
- {sun:'#a9bbe6',sunI:.26,env:1.35,dusty:.25,beam:3.6,expo:1.5,adapt:.7,key:.085,wb:[1.0,1.0,1.0],con:1.2,sat:.84,lo:[-.004,.0,.010],hi:[.010,.004,-.006]}
+ {sun:'#a9bbe6',sunI:.26,env:1.35,dusty:.25,beam:3.6,expo:1.5,adapt:.7,key:.085,wb:[1.0,1.0,1.0],con:1.2,sat:.84,lo:[-.004,.0,.010],hi:[.010,.004,-.006]},
+ {sun:'#ffe8c2',sunI:3.4,env:1.0,dusty:.4,beam:.0,expo:1.0,adapt:.9,key:.23,wb:[.965,1.0,1.07],con:1.24,sat:1.08,lo:[-.006,.0,.010],hi:[.012,.005,-.010]},
+ {sun:'#ffe6b8',sunI:3.0,env:1.0,dusty:.28,beam:.15,expo:.97,adapt:.9,key:.215,wb:[1.0,1.0,1.02],con:1.22,sat:1.06,lo:[-.004,.004,.004],hi:[.012,.008,-.010]},
+ {sun:'#ffc190',sunI:3.1,env:.95,dusty:.25,beam:.3,expo:1.0,adapt:.9,key:.2,wb:[.985,1.0,1.04],con:1.23,sat:1.05,lo:[-.004,.0,.008],hi:[.014,.004,-.010]},
+ {sun:'#ffa274',sunI:1.9,env:1.0,dusty:.3,beam:1.7,expo:1.15,adapt:.8,key:.145,wb:[.99,1.0,1.05],con:1.22,sat:1.0,lo:[-.004,.0,.012],hi:[.014,.004,-.008]}
 ];
 const sunL=new T.DirectionalLight(0xffffff,3);sunL.layers.enableAll();scene.add(sunL,sunL.target); // its shadows come from Shade below, shared with the custom shaders
 const caster=o=>{o.traverse(c=>{if(c.isMesh){c.castShadow=true;c.receiveShadow=true}});return o};
 function applyLook(day){
-  const d=DAYS[day],l=LOOK[day],g=LENS[day],c=(u,h,k=1)=>u.value.set(h).multiplyScalar(k);c(U.uTop,l.top,l.sky);c(U.uMid,l.mid,l.sky);c(U.uHor,l.hor,l.sky);c(U.uGlow,l.glow,l.sky*1.25);c(U.uCd,l.cd);c(U.uCt,l.ct);
+  const d=DAYS[day],l=LOOK[d.sky??day],g=LENS[d.sky??day],c=(u,h,k=1)=>u.value.set(h).multiplyScalar(k);c(U.uTop,l.top,l.sky);c(U.uMid,l.mid,l.sky);c(U.uHor,l.hor,l.sky);c(U.uGlow,l.glow,l.sky*1.25);c(U.uCd,l.cd);c(U.uCt,l.ct);
   c(U.uVerge,d.verge);c(U.uDust,d.dust);d.crop.forEach((h,i)=>U.uCrop.value[i].set(h));U.uSun.value.set(...d.sun).normalize();U.uNight.value=d.night;U.uBeam.value=g.beam;U.uEnvI.value=g.env;U.uDusty.value=g.dusty;
   c(U.uSunC,g.sun,g.sunI);c(U.uSkyUp,l.up,l.upI);c(U.uSkyDn,l.dn,l.dnI);
   // a first guess of the sky light, replaced as soon as the sky has been captured

@@ -1,9 +1,10 @@
-// ===== Four invented maps =====
+// ===== The invented maps, one for each place =====
 // The places, numbers and names here are made up. They only borrow the habits of real plains country: section roads with gaps and jogs,
 // a few numbered highways that bend around the land, creeks, a railway, small towns. A map made from OpenStreetMap replaces the one of its day.
 // All points are [column, row] in sections; a map must join up with itself at 32.
 const MadeUp=(()=>{
   const N=32,PLANT=['Antelope','Bluestem','Cedar','Dove','Elm','Foxtail','Grouse','Hackberry','Indigo','Juniper','Kestrel','Lark','Meadow','Nighthawk','Osage','Plum','Quail','Rye','Sumac','Thistle','Upland','Vine','Wheat','Yarrow','Zinnia','Ash','Badger','Coyote','Dogwood','Eagle','Finch','Goose'];
+  const nth=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
   // roads: [line, class, name, number, shield, bends [[crossing, metres off the line],...], from, to]
   const SPEC=[
    {name:'Smoky Hills, Kansas',miss:.3,dirt:.14,ends:4,jog:[[10,26,38]],ew:i=>PLANT[i]+' Road',ns:j=>`${100+j*10}th Road`,woods:.16,
@@ -29,7 +30,31 @@ const MadeUp=(()=>{
     s:[[13,4,'Highway 99','99','st',[[0,0],[5,-100],[9,-100],[12,0],[16,0],[19,85],[25,85],[29,0]]],[22,4,'Highway 33','33','st',[[0,0],[4,70],[10,70],[14,-90],[19,-90],[23,0],[26,0]]],[5,3,0,0,0,[[0,0],[7,60],[14,60],[20,-60],[27,-60]]],[28,3,0,0,0,[[0,0],[10,-50],[18,-50],[24,0]]]],
     creeks:[['Blackjack Creek',4.8,[[0,16.5],[5.5,17.5],[10.5,15.5],[16.6,17.4],[22.5,15.5],[27.5,17.4],[32,16.5]]],['Possum Hollow',3,[[8.5,0],[10.5,6],[7.6,11],[9.5,20],[7.5,27],[8.5,32]]],['Salt Fork',5.6,[[25.5,0],[23.6,8],[26.5,14],[24.5,22],[26.6,28],[25.5,32]]]],
     lakes:[['Lake Catalpa',18.55,8.5,320,150],['Bois d’Arc Pond',15.5,21.5,80,60],['Stave Mill Pond',2.5,9.45,70,90],['Hopper Pond',30.45,26.5,60,60]],
-    rail:[['Timber Belt Railway',[[0,13.65],[17,13.65],[23,10.65],[27,10.65],[32,13.15],[33,13.65]]]],towns:[['Blackjack Mills',905,13,13],['Redbud Crossing',310,24,22]]}];
+    rail:[['Timber Belt Railway',[[0,13.65],[17,13.65],[23,10.65],[27,10.65],[32,13.15],[33,13.65]]]],towns:[['Blackjack Mills',905,13,13],['Redbud Crossing',310,24,22]]},
+   {name:'High Plains, Colorado',miss:.4,dirt:.26,ends:5,jog:[[9,21,36]],ew:i=>`County Road ${i+2}`,ns:j=>`County Road ${'ABCDEFGHJKLMNPQRSTUVWXYZ'[j%24]}${j>23?j-22:''}`,woods:0,
+    e:[[8,4,'Highway 34','34','us',[[0,0],[5,0],[8,70],[13,70],[17,-50],[22,-50],[26,0]]],[22,4,'Highway 86','86','st',[[0,0],[6,-80],[11,-80],[15,0],[21,0],[24,60],[28,60]]],[15,3,0,0,0,[[0,0],[7,40],[12,40],[18,-40],[26,-40]]],[28,3]],
+    s:[[10,4,'Highway 59','59','st',[[0,0],[5,0],[9,-80],[14,-80],[18,40],[25,40]]],[24,4,'Highway 385','385','us',[[0,0],[4,60],[11,60],[15,0],[19,0],[23,-70],[28,-70]]],[17,3],[3,3,0,0,0,[[0,0],[8,50],[15,50],[22,-30],[28,-30]]]],
+    creeks:[['Dry Magpie Creek',4.4,[[0,12.4],[5.5,11.4],[10.6,13.4],[16.5,11.5],[22.5,13.5],[27.5,11.6],[32,12.4]]],['Rattle Gulch',3,[[19.5,0],[21.4,7],[19.6,14],[21.5,20],[19.4,26],[19.5,32]]]],
+    lakes:[['Antelope Pond',6.5,25.5,85,60],['Stone Corral Lake',28.5,17.5,150,110]],
+    rail:[['High Plains Short Line',[[0,8.64],[12,8.64],[18,5.64],[26,5.64],[32,8.64]]]],towns:[['Windy Gate',214,8,10],['Buckhorn Flats',96,22,24]]},
+   {name:'Corn Belt, Iowa',miss:.16,dirt:.06,ends:2,jog:[[5,16,30]],ew:i=>`${180+i*10}th Street`,ns:j=>PLANT[j]+' Avenue',woods:.08,
+    e:[[7,4,'Highway 44','44','st',[[0,0],[5,0],[9,60],[14,60],[18,0],[24,0],[28,-50]]],[19,4,'Highway 96','96','us',[[0,0],[4,-60],[10,-60],[14,40],[20,40],[24,0]]],[13,3,0,0,0,[[0,0],[8,35],[16,35],[23,-30],[28,-30]]],[26,3]],
+    s:[[12,4,'Highway 25','25','st',[[0,0],[4,50],[9,50],[13,0],[18,0],[22,-70],[27,-70]]],[25,4,'Highway 169','169','us',[[0,0],[6,-60],[12,-60],[16,50],[23,50],[28,0]]],[5,3],[19,3,0,0,0,[[0,0],[7,-40],[14,-40],[21,40],[27,40]]]],
+    creeks:[['Little Otter River',6.2,[[8.5,0],[10.4,6],[8.6,11],[10.5,17],[8.5,24],[10.4,28],[8.5,32]]],['Walnut Run',3.6,[[0,22.5],[6.5,23.5],[13.5,21.5],[20.5,23.5],[27.5,21.6],[32,22.5]]],['Plum Branch',3,[[21.5,0],[23.4,8],[21.6,15],[23.5,23],[21.5,32]]]],
+    lakes:[['Tall Corn Lake',16.5,10.5,190,120],['Hatchery Pond',28.5,4.5,70,55],['Mill Pond',2.5,15.5,75,55]],
+    rail:[['Corn Belt Central',[[0,7.64],[10,7.64],[16,4.64],[23,4.64],[29,7.64],[32,7.64]]]],towns:[['Maple Junction',1460,7,12],['Elm Prairie',520,19,25]]},
+   {name:'Glacial Lakes, South Dakota',miss:.34,dirt:.18,ends:5,jog:[[14,27,-38]],ew:i=>nth(150+i)+' Street',ns:j=>nth(430+j)+' Avenue',woods:.06,
+    e:[[10,4,'Highway 12','12','us',[[0,0],[5,70],[9,70],[13,-40],[18,-40],[22,0]]],[23,4,'Highway 28','28','st',[[0,0],[4,0],[8,80],[13,80],[17,0],[22,-60],[27,-60]]],[16,3,0,0,0,[[0,0],[6,-45],[13,-45],[19,45],[26,45]]],[4,3]],
+    s:[[9,4,'Highway 25','25','st',[[0,0],[4,60],[8,60],[12,0],[17,-80],[22,-80],[27,0]]],[21,4,'Highway 81','81','us',[[0,0],[5,-60],[12,-60],[16,0],[20,70],[26,70]]],[15,3],[28,3,0,0,0,[[0,0],[9,45],[17,45],[23,-35],[28,-35]]]],
+    creeks:[['Prairie Dog Creek',4.6,[[0,19.5],[6.5,20.5],[12.5,18.5],[18.5,20.5],[25.5,18.5],[32,19.5]]],['Skunk Hollow Creek',3.2,[[24.5,0],[26.4,7],[24.6,14],[26.5,22],[24.5,32]]]],
+    lakes:[['Loon Lake',5.5,6.5,230,170],['Clear Heron Lake',12.5,13.5,190,260],['Medicine Bow Slough',18.5,7.5,140,110],['Long Lake',30.5,12.5,120,280],['Goose Egg Lake',4.5,26.5,170,130],['Cattail Slough',17.5,26.5,210,120],['Two Loon Pond',23.5,29.5,80,70],['Kettle Pond',11.5,2.5,75,75]],
+    rail:[['Dakota Lakes Line',[[0,10.63],[8,10.63],[14,10.63],[22,10.63],[32,10.63]]]],towns:[['Kettle Lake',830,10,9],['Sunny Slough',178,23,21]]},
+   {name:'Grand Prairie, Illinois',miss:.12,dirt:.04,ends:2,jog:[[11,22,28]],ew:i=>`${1000+i*100} North Road`,ns:j=>`${500+j*100} East Road`,woods:.07,
+    e:[[9,4,'Highway 136','136','us',[[0,0],[7,0],[11,-50],[17,-50],[21,40],[27,40]]],[22,4,'Highway 9','9','st',[[0,0],[5,55],[11,55],[16,0],[22,0],[26,-45]]],[15,3],[29,3,0,0,0,[[0,0],[9,-30],[18,-30],[25,30]]]],
+    s:[[11,4,'Highway 47','47','st',[[0,0],[6,-50],[12,-50],[17,0],[23,0],[27,50]]],[23,4,'Highway 45','45','us',[[0,0],[5,40],[13,40],[18,-60],[25,-60]]],[4,3],[17,3,0,0,0,[[0,0],[8,30],[15,30],[22,-30],[28,-30]]]],
+    creeks:[['Big Panther Creek',5,[[0,12.5],[6.5,11.5],[13.5,13.5],[20.5,11.5],[27.5,13.5],[32,12.5]]],['Drummer Ditch',3,[[7.5,0],[7.5,8],[8.5,16],[7.5,24],[7.5,32]]]],
+    lakes:[['Prairie Rose Lake',19.5,18.5,220,130],['Tile Pond',14.5,6.5,60,50],['Borrow Pit Pond',26.5,25.5,75,50]],
+    rail:[['Grand Prairie Railroad',[[0,22.64],[9,22.64],[15,19.64],[24,19.64],[30,22.64],[32,22.64]]]],towns:[['Black Soil City',1840,9,11],['Tuscarora Grove',640,22,23]]}];
 
   const w_=(a,n)=>((a%n)+n)%n;
   // a closed curve through control points, with small meanders

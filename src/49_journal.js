@@ -5,7 +5,7 @@ const ChaseJournal=(()=>{
   const miles=m=>KM()?(m/1000).toFixed(1)+' km':(m/1609.344).toFixed(1)+' mi';
   let trip=null,log,body;
   function begin(day){
-    trip={day,meters:0,gravel:0,rain:0,hail:0,elapsed:0};
+    trip={day,n:DAYS[day].name,meters:0,gravel:0,rain:0,hail:0,elapsed:0};
     if(log)log.open=false;
   }
   function step(dt){
@@ -48,7 +48,7 @@ const ChaseJournal=(()=>{
     entries.forEach((r,i)=>{
       const row=document.createElement('div'),title=document.createElement('strong');
       row.style.cssText='padding:8px 0;line-height:1.5;font-weight:500;text-align:left';
-      title.textContent=(i?'':'Latest · ')+DAYS[r.day].name;
+      title.textContent=(i?'':'Latest · ')+(typeof r.n==='string'?r.n:DAYS[r.day].name);
       const stats=[miles(r.meters),clock(r.elapsed),r.hype.toLocaleString('en-US')+' hype'];
       if(r.photos)stats.push(r.photos+(r.photos===1?' photo':' photos'));
       if(r.clips)stats.push(r.clips+(r.clips===1?' clip':' clips'));

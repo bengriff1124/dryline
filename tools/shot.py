@@ -2,7 +2,7 @@
 """Render game scenes to PNG on a software GPU.
   tools/shot.py OUT.png SCENE [SCENE ...]  [--w 412 --h 820 --dpr 1.5 --tier 2 --nohud --js 'code'] 
 Scenes (several are tiled left to right):
-  title | crew:N | days | drive:DAY | near:DAY:TYPE[:DIST[:SIDE]] | cam:DAY:TYPE[:DIST] | shot:DAY:TYPE | wide:DAY | hail:DAY | rain:DAY
+  title | crew:N | days[:TOWN] | town:TOWN | drive:DAY | near:DAY:TYPE[:DIST[:SIDE]] | cam:DAY:TYPE[:DIST] | shot:DAY:TYPE | wide:DAY | hail:DAY | rain:DAY
   dirt:DAY | farm:DAY | side:DAY:CREW (rig close-up from the side) | front:DAY:CREW | rear:DAY:CREW | traffic:DAY | toss:DAY | boost:DAY | bolt:DAY | radar | end | pause
 DAY 0-3, TYPE 0 rope 1 cone 2 stovepipe 3 elephant trunk 4 wedge, CREW 0-3. --crew N picks the rig for driving scenes.
 --js runs extra code (d = window.dryline) before the last render. --crop x0,y0,x1,y1 crops each scene in CSS px. Runs tools/build.sh first."""
@@ -23,7 +23,8 @@ const view=(day,cr,px,py,pz,yaw,pit,fov)=>{a.crew=G.crew=cr;near(day,1,700,-.5);
 if(k==='title'){d.title();d.step(.016)}
 else if(k==='crew'){d.goCrew();for(let i=0;i<+x;i++)d.turn(1);d.step(.016)}
 else if(k==='gar'){G.crew=a.crew;d.goGarage();if(x)d.setLook(new Function('return '+decodeURIComponent(x))());d.garageTab(+(y||0));for(let i=0;i<40;i++)d.step(.05)}
-else if(k==='days'){d.goCrew();d.goDays();d.step(.016)}
+else if(k==='days'){d.SAVE.hype=9;d.goCrew();d.goDays();if(x)d.Outlook.mark(x);d.step(.016)}
+else if(k==='town'){G.crew=a.crew;d.Outlook.go(x,1);go(110);d.U.uFl.value.w=0}
 else if(k==='drive'){G.crew=a.crew;d.begin(+x);go(110);d.U.uFl.value.w=0}
 else if(k==='near')near(+x,+y,n(z),n(w));
 else if(k==='cam'){near(+x,+y,n(z));d.openCam();go(8)}

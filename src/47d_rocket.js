@@ -8,19 +8,21 @@ const Rocket=(()=>{
   const roof=()=>P0.y+3.1,dir=()=>[Math.sin(R.yaw)*Math.cos(R.pit),Math.sin(R.pit),-Math.cos(R.yaw)*Math.cos(R.pit)];
   // metres between a place in the air and the edge of the funnel, q seconds from now
   const gapAt=(s,x,y,z,q)=>{const t=s.tor,h=Math.max(0,y-hgt(x,z)),[ax,az]=Field.axis(s,h),m=s.v*q;return Math.hypot(x-ax-s.vx*m,z-az-s.vz*m)-Field.coreAt(t,h)};
-  function sim(){const[dx,dy,dz]=dir(),pts=[];let x=P0.x,y=roof(),z=P0.z,vy=dy*V0,best=1e9;for(let q=0,i=0;q<14;q+=DT,i++){x+=dx*V0*DT;z+=dz*V0*DT;vy-=GR*DT;y+=vy*DT;const g=gapAt(R.s,x,y,z,q);best=Math.min(best,g);if(i%5===2)pts.push([x,y,z]);if(g<-3||y<hgt(x,z)||y>CLOUD+120)break}return{pts,best}}
+  function sim(){const[dx,dy,dz]=dir(),pts=[];let x=P0.x,y=roof(),z=P0.z,vy=dy*V0,best=1e9,at=null;for(let q=0,i=0;q<14;q+=DT,i++){x+=dx*V0*DT;z+=dz*V0*DT;vy-=GR*DT;y+=vy*DT;const g=gapAt(R.s,x,y,z,q);if(g<best){best=g;at={t:q+DT,h:Math.max(0,y-hgt(x,z))}}if(i%5===2)pts.push([x,y,z]);if(g<-3||y<hgt(x,z)||y>CLOUD+120)break}return{pts,best,at}}
   function aim(){if(R||G.mode!=='drive'||P0.air>0)return;const n=Field.nearTor(P0.x,P0.z,FAR);if(!n||n.t.d<.6)return Field.no('Get within half a mile of a tornado first');if(Field.data().rocket<1)return Field.no('No rockets left');if(Media.rec)cutClip();if(G.mode!=='drive')return;
     build();setPark(1);for(const q in inp)inp[q]=0;padDot(0);R={st:'aim',s:n.s,key:n.t.key,yaw:Math.atan2(n.t.x-P0.x,-(n.t.z-P0.z)),pit:.16,hot:0,T:0};G.mode='aimr';$('hud').classList.remove('on');$('rkt').classList.add('on');Snd.tick2()}
   const over=()=>{R=null;if(mesh)mesh.visible=dots.visible=false;$('rkt').classList.remove('on','up');for(const k in held)held[k]=0};
   function quit(){if(!R)return;over();if(!G.on)return;if(G.mode==='aimr'||G.mode==='rocket'){G.mode='drive';$('hud').classList.add('on')}}
-  function fire(){if(!R||R.st!=='aim')return;const f=Field.data();f.rocket--;save();Field.cool('rocket',6);const[a,b,c]=dir();Object.assign(R,{st:'fly',t:0,x:P0.x,y:roof(),z:P0.z,vx:a*V0,vy:b*V0,vz:c*V0,min:1e9,inT:0,lock:sim().best<-3&&R.s.tor?[R.s.tor.x,R.s.tor.z]:null});G.mode='rocket';$('rkt').classList.add('up');dots.visible=false;Snd.crash(.35);Snd.near()}
+  // a rocket that was on target follows the place it was aimed at: the funnel leans and sways, more so high up, where long shots arrive
+  const goal=(h,q)=>{const[x,z]=Field.axis(R.s,h),m=R.s.v*q;return[x+R.s.vx*m,z+R.s.vz*m]},lockOn=()=>{const w=sim();return w.best<-3&&R.s.tor?{...w.at,p:goal(w.at.h,w.at.t)}:null};
+  function fire(){if(!R||R.st!=='aim')return;const f=Field.data();f.rocket--;save();Field.cool('rocket',6);const[a,b,c]=dir();Object.assign(R,{st:'fly',t:0,x:P0.x,y:roof(),z:P0.z,vx:a*V0,vy:b*V0,vz:c*V0,min:1e9,inT:0,lock:lockOn()});G.mode='rocket';$('rkt').classList.add('up');dots.visible=false;Snd.crash(.35);Snd.near()}
   function result(){const g=R.min,s=R.s,t=s.tor;const hit=R.inT>0;let v=0,dp=0;if(t){v=Field.VMAX[t.type];dp=Math.round(Field.drop(t,0))}quit();
     if(hit){Field.F.last={t:9,h:'Inside the funnel',b:`${spd(v)}, air pressure down ${dp} millibars`,tr:null};Field.earn('rocket','Rocket in the funnel',800,{w:5});Field.sell('Rocket data for the storm lab',130,260);say(`It went right in. ${spd(v)} winds in there, honey. Real scientists have fired rockets at tornadoes too.`,'talk',5)}
     else if(g<40){Field.earn('rocketn','Close. It felt the wind',200);Field.sell('Rocket data for the storm lab',40,260)}
     else pop(`Rocket missed by ${Field.ft(g).toLocaleString('en-US')} feet`)}
   function fly(d){for(let n=Math.max(1,Math.ceil(d/.02)),h=d/n,i=0;i<n;i++){R.t+=h;const t=R.s.tor;
       if(R.inT>0){R.inT+=h;if(!t||R.inT>1.7)return result();const y=R.y+34*h,q=Math.max(0,y-hgt(R.x,R.z)),[ax,az]=Field.axis(R.s,q),rr=Field.coreAt(t,q)*.7;R.a-=h*2.6;R.x+=(ax+Math.cos(R.a)*rr-R.x)*h*6;R.z+=(az+Math.sin(R.a)*rr-R.z)*h*6;R.y=y;R.vx=-Math.sin(R.a);R.vy=.7;R.vz=Math.cos(R.a);continue}
-      if(R.lock&&t){const m=R.s.v*R.t,ex=t.x-R.lock[0]-R.s.vx*m,ez=t.z-R.lock[1]-R.s.vz*m;R.x+=ex-(R.ex||0);R.z+=ez-(R.ez||0);R.ex=ex;R.ez=ez}R.vy-=GR*h;R.x+=R.vx*h;R.y+=R.vy*h;R.z+=R.vz*h;if(t&&t.key===R.key){const g=gapAt(R.s,R.x,R.y,R.z,0);R.min=Math.min(R.min,g);if(g<(R.lock?3:-3)){R.inT=h;R.a=Math.atan2(R.z-R.s.tor.z,R.x-R.s.tor.x);Snd.near();return}}
+      if(R.lock&&t){const e=goal(R.lock.h,R.lock.t-R.t),ex=e[0]-R.lock.p[0],ez=e[1]-R.lock.p[1];R.x+=ex-(R.ex||0);R.z+=ez-(R.ez||0);R.ex=ex;R.ez=ez}R.vy-=GR*h;R.x+=R.vx*h;R.y+=R.vy*h;R.z+=R.vz*h;if(t&&t.key===R.key){const g=gapAt(R.s,R.x,R.y,R.z,0);R.min=Math.min(R.min,g);if(g<(R.lock?3:-3)||R.lock&&R.t>=R.lock.t){R.min=Math.min(R.min,0);R.inT=h;R.a=Math.atan2(R.z-R.s.tor.z,R.x-R.s.tor.x);Snd.near();return}}
       if(R.y<hgt(R.x,R.z)+.3||R.y>CLOUD+120||R.t>14)return result()}
     puff(R.x,R.y,R.z,rnd(-1,1),rnd(0,1),rnd(-1,1),.5,2.2,.9,'#e9e6dc',.5)}
   function step(d){if(!R)return;if(P0.air>0){pop('Hold on');quit();return}if(G.t>=G.len){quit();return}

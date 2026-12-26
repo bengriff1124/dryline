@@ -53,6 +53,8 @@ with sync_playwright() as p:
         for how,keep in(('air',0),('crash',0),('follow',0),('quit',0),('home',1),('found',1)):
             r=[E(LEFT,[i,how]) for i in('sparrow','hen','glider')];ok(f'show ends, drone {how}: '+('kept' if keep else 'lost'),all(x[0]==bool(keep) and x[1] for x in r) and (how=='quit' or all(x[2]=='end' and bool(x[3])!=bool(keep) for x in r)),r)
         r=E('''()=>{const d=dryline;delete d.SAVE.field;d.Career.on=false;T_.scene(1,2000);d.Drone.launch('sparrow');T_.run(5);d.G.t=d.G.len-.1;T_.run(2);return[d.G.mode,d.Field.data().own]}''');ok('a single chase lends the drone, so nothing is lost',r==['end',{}],r)
+        r=E('''()=>{const d=dryline,o=[];for(let k=0;k<60;k++){T_.fresh();d.Field.data().rocket=1;const s=T_.scene([0,0,1,4][k%4],550,300,9);d.Rocket.aim();if(!d.Rocket.r)continue;const L=[],a0=Math.atan2(s.tor.x-d.P0.x,-(s.tor.z-d.P0.z));for(let w=-.3;w<=.3;w+=.02)for(let p=0;p<.7;p+=.02){d.Rocket.r.yaw=a0+w;d.Rocket.r.pit=p;if(d.Rocket.sim().best<-3)L.push([a0+w,p])}if(!L.length){d.Rocket.quit();continue}[d.Rocket.r.yaw,d.Rocket.r.pit]=L[(k*37)%L.length];d.Rocket.fire();T_.run(20,()=>d.Rocket.on);o.push(d.Field.F.n.rocket===1)}return[o.length,o.filter(x=>!x).length]}''')
+        ok('long shots with yellow dots never miss',r[0]>40 and r[1]==0,r)
     if PICS:
         # a warning on the radar
         os.makedirs(PICS,exist_ok=True)

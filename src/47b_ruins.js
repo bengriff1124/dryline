@@ -4,6 +4,8 @@
 const Ruins=(()=>{
   const F={L:[],T:0,at:0},pool=[],MAX=8;let G_=null;
   const WOOD=['#b08a5c','#9c7850','#c4a074','#7f6244'],PALE=['#d9d5ca','#c9c4b6','#b9b8b2','#8b8881'];
+  // The EF scale for homes: a roof can go from about 104 mph (expected at 122), and most walls from about 127 (expected at 152). In m/s.
+  const ROOF=46.5,WALLS=60;
   const rnd_=(i,a)=>HS(i,a,77);
   // loose lumber, drywall, shingles and pink insulation, thrown mostly one way
   function litter(l,n,r0,r1,seed,dir=.6){for(let i=0;i<n;i++){const a=rnd_(i,seed)*6.28,r=r0+Math.pow(rnd_(i,seed+1),1.4)*(r1-r0),x=Math.cos(a)*r+dir*r*.5,z=Math.sin(a)*r,k=i%9,h=rnd_(i,seed+2),y=.08+h*.35*(r<9?2.6:1),q=rnd_(i,seed+3);
@@ -44,8 +46,8 @@ const Ruins=(()=>{
   const person=i=>{build();const g=new T.Group(),[b,a]=G_.who[i%4],A=new T.Mesh(a,mat_());g.add(new T.Mesh(b,mat_()),A);A.position.set(.25,1.32,0);A.rotation.z=-2.8;g.userData.arm=A;g.scale.setScalar(1.12);return g};
   // each tornado: which houses stand in its core now
   function step(d){F.T-=d;if(F.T<=0){F.T=.3;for(const s of storms){const t=s&&s.tor;if(!t||t.str<.45)continue;const R=Field.coreAt(t);
-      for(const o of inst.house.items){if(o.hurt||F.L.length>=MAX)continue;const D=Math.hypot(o.x-t.x,o.z-t.z);if(D>R*1.25+7)continue;const v=Field.VMAX[t.type]*t.str*Math.min(1,Math.pow(R/Math.max(D-6,1),.75)),y0=o.y;
-        const q={x:o.x,z:o.z,y:y0,ry:o.ry,s:o.s,k:v>52?'flat':'torn'};F.L.push(q);s.home=q;hide(o);show(q);lodProps(lodAt.x,lodAt.z);
+      for(const o of inst.house.items){if(o.hurt||F.L.length>=MAX)continue;const D=Math.hypot(o.x-t.x,o.z-t.z);if(D>R*1.25+7)continue;const v=Field.VMAX[t.type]*t.str*Math.min(1,Math.pow(R/Math.max(D-6,1),.75)),y0=o.y;if(v<ROOF)continue;
+        const q={x:o.x,z:o.z,y:y0,ry:o.ry,s:o.s,k:v>WALLS?'flat':'torn'};F.L.push(q);s.home=q;hide(o);show(q);lodProps(lodAt.x,lodAt.z);
         const near=Math.hypot(o.x-P0.x,o.z-P0.z)<900;for(let i=0;i<(near?26:0);i++)puff(o.x+rnd(-7,7),y0+rnd(1,8),o.z+rnd(-7,7),rnd(-16,16),rnd(5,18),rnd(-16,16),2,8,1.8,i%3?DAYS[G.day].dust:'#cfc9ba',.7);if(near){Snd.crash(cl(1-Math.hypot(o.x-P0.x,o.z-P0.z)/900)*.8);for(let i=0;i<18;i++)chip(o.x+rnd(-6,6),y0+rnd(2,8),o.z+rnd(-6,6),rnd(-20,20),rnd(8,24),rnd(-20,20),'straw')}}}}
     // the land is rebuilt while you drive, so hide the whole houses again
     if(F.at!==built.x+built.z){F.at=built.x+built.z;let n=0;for(const q of F.L)for(const o of inst.house.items)if(!o.hurt&&Math.hypot(o.x-q.x,o.z-q.z)<3){hide(o);n++}if(n)lodProps(lodAt.x,lodAt.z)}}

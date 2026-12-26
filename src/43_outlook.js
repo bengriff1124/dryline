@@ -132,7 +132,7 @@ function choose(){if(chosen||going||!sel||!Trip.can(sel.p))return;const s=sel,w=
 // the extra fuel tank: leave the first town for a better sky. It is not a good forecast any more, only a good drive
 function driveOn(){if(!chosen||going||chosen.call==='good')return;const a=chosen,o=Trip.onward(a.p,M.good);if(!o)return;const w=fetchMap(o.s.p),go=()=>{going=false;if(G.mode!=='days'||chosen!==a)return;SAVE.towns={...(SAVE.towns||{}),[a.p.id]:1};chosen={...o.s,call:'late'};hop={from:a.p,more:o.g};start()};if(w){going=true;panel();w.then(go)}else go()}
 let hop=null;
-function start(){if(going)return;if(G.mode!=='days'||!chosen)return;cur={p:chosen.p,lvl:M.lvl,s:chosen,call:chosen.call,...hop};hop=null;made='';SAVE.towns={...(SAVE.towns||{}),[chosen.p.id]:1};begin(chosen.p.land)}
+function start(){if(going)return;if(G.mode!=='days'||!chosen)return;cur={p:chosen.p,lvl:M.lvl,doy:M.day,s:chosen,call:chosen.call,...hop};hop=null;made='';SAVE.towns={...(SAVE.towns||{}),[chosen.p.id]:1};begin(chosen.p.land)}
 let rollS=null;const take=()=>{const c=cur;cur=null;rollS=c&&c.s;last=c?c.call:null;return c}; // begin() asks once: which town, at what risk
 // ----- from a town to a sky -----
 function apply(s,L=riskNow()){ // s null: a plain, slightly random day
@@ -153,5 +153,5 @@ Mods.add({
       if(!zoom&&!chosen&&sp<25&&N[0][0]<40&&N[1][0]<34){zoom=[lo0+(a-r.width/2)/KX/sp,la0-(b-r.height/2)/sp];Snd.tick2();paint();return}if(N[0][0]<40)mark(N[0][1].id)});
     $('dayPan').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.id==='fGo')return start();if(b.id==='fOn')return driveOn();if(b.id==='baseGo'){if(Trip.rent(sel.p))Snd.win(4);else Snd.tick2();const y=$('dayPan').scrollTop;panel();paint();$('dayPan').scrollTop=y;return}if(b.id==='foreGo')return choose();if(b.dataset.r)return risk(+b.dataset.r);if(b.dataset.w){Trip.flip(b.dataset.w);Snd.tick2();panel();pins();return}if(b.dataset.l){layer=layer===b.dataset.l?null:b.dataset.l;Snd.tick2();panel();paint()}});
     setTimeout(()=>{window.dryline&&(dryline.Outlook=dryline.Forecast=Outlook)},0)}});
-return{driveOn,TOWNS,BASE,KINDS,make,at,open,paint,panel,mark,choose,start,take,apply,clues,fetchMap,risk,riskOpen,go(id,L=0){const p=TOWNS.find(q=>q.id===id),w=fetchMap(p),f=()=>{cur={p,lvl:L,s:null,call:null};begin(p.land)};if(!w)f();return Promise.resolve(w).then(()=>{if(w)f()})},
+return{driveOn,TOWNS,BASE,KINDS,make,at,open,paint,panel,mark,choose,start,take,apply,clues,fetchMap,risk,riskOpen,go(id,L=0,doy=null){const p=TOWNS.find(q=>q.id===id),w=fetchMap(p),f=()=>{cur={p,lvl:L,s:null,call:null,doy};begin(p.land)};if(!w)f();return Promise.resolve(w).then(()=>{if(w)f()})},
   get map(){return M},set map(m){M=m;chosen=sel=null},get sel(){return sel},get chosen(){return chosen},get now(){return now}}})();

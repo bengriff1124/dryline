@@ -206,7 +206,7 @@ const Trees=(()=>{
     else if(kind==='bare'){W=11.5;H_=11.5;grow(V(),V(.05,1,-.04),3.4,.3,0,{bend:.13,up:.05,levels:3,kids:[5,4,3],spread:[.6,.75,.8],ratio:[1.05,.68,.62],leafAt:2,leaves:1,size:2.6,dy:.42,fork:.5});flush(V(0,6,0),V(5,5,5))}
     else{W=5;H_=3.4;for(let k=0;k<30;k++){const g=k*2.4,r=1.75*Math.sqrt(k/30),e=V(Math.cos(g),0,Math.sin(g));spray(V(e.x*r,.75+.9*(1-r*r/4),e.z*r),V(e.x*.5,1,e.z*.5),rn(1.35,1.9),.05)}flush(V(0,.4,0),V(2.2,2.4,2.2))}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.setAttribute('ax',new T.Float32BufferAttribute(x,4));g.setIndex(ix);return{g,W,H:H_,tris:ix.length/3}}
-  const sway=`vec3 swayT(vec3 p,vec3 o,vec4 ax){float h=p.y-o.y,g=gustAt(o.xz);vec2 d=normalize(vec2(.8,.5));float b=h*h*.0045*g*(1.+.35*sin(uT*1.7+o.x));p.xz+=d*b;p.y-=b*.2;p+=ax.x*vec3(sin(uT*5.3+ax.z+p.x),sin(uT*4.1+ax.z*2.),cos(uT*4.7+ax.z))*.045*(.3+g);return p;}`;
+  const sway=`vec3 swayT(vec3 p,vec3 o,vec4 ax){float h=p.y-o.y,g=gustAt(o.xz);vec2 d=vec2(-.45,-.893);float b=h*h*.0045*g*(1.+.35*sin(uT*1.7+o.x));p.xz+=d*b;p.y-=b*.2;p+=ax.x*vec3(sin(uT*5.3+ax.z+p.x),sin(uT*4.1+ax.z*2.),cos(uT*4.7+ax.z))*.045*(.3+g);return p;}`;
   const LIT=`vec3 treeLight(vec3 P,vec3 N,vec3 v,float sh,float leaf){vec3 n=normalize(N-vec3(v.x,0.,v.z)*.35*leaf);float st=stormShade(P.xz);return lightAt(P,n,sh)+leaf*(uSkyUp*.22+uSunC*vec3(.95,1.,.6)*st*st*(.07+sh*.55*pow(max(dot(v,uSun),0.),3.)));}`;
   const nearM=k=>mat(LANDLIB+sway+`attribute vec4 ax;varying vec3 vP,vN;varying vec2 vU;varying vec4 vA;varying float vR;void main(){mat4 M=modelMatrix*instanceMatrix;vec3 o=M[3].xyz,p=(M*vec4(position,1.)).xyz;p=swayT(p,o,ax);vP=p;vN=normalize(mat3(M)*normal);vU=uv;vA=ax;vR=h1(o.xz);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
     LANDLIB+LIT+`uniform sampler2D uPl;uniform vec3 uTr;uniform float uBake,uA2C,uFar;varying vec3 vP,vN;varying vec2 vU;varying vec4 vA;varying float vR;void main(){vec3 e=vP-uEye;float D=length(e.xz);if(uBake<.5&&smoothstep(uFar*.86,uFar,D)>h1(gl_FragCoord.xy))discard;
@@ -311,6 +311,8 @@ function lodProps(px,pz){lodAt={x:px,z:pz};const kq=[.55,.8,1][Q.tier];Trees.lod
     I.near.m.count=a;I.near.m.instanceMatrix.needsUpdate=I.near.tn.needsUpdate=true;if(I.far){I.far.m.count=b;I.far.m.instanceMatrix.needsUpdate=I.far.tn.needsUpdate=true}}}
 Q.on.push(()=>{if(built.x<1e8)lodProps(lodAt.x,lodAt.z)});
 
+// Ahead of a storm the wind near the ground comes from the south-southeast: turbines and windmills face it, grass and trees lean away from it.
+const WIND=.467;
 function populate(px,pz){
   Fields.update(px,pz);built={x:px,z:pz};solids=[];marks=[];shops=[];spin=[];soft=[];for(const k in inst)inst[k].items.length=0;Trees.clear();Faces.clear();pads.count=0;
   const day=G.day|0,ci=Math.floor(px/S),cj=Math.floor(pz/S),cells=[];let wn=0;
@@ -329,13 +331,13 @@ function populate(px,pz){
       put('barn',x+16,z,0,1,0,bp);for(let q=-8;q<=8;q+=8)sol(x+16,z+q,8.5,'barn');mk(x+16,z,12,'barn');
       const ns=h(4)<.5?1:3;for(let q=0;q<ns;q++){put(ns>1?'bin':'silo',x+33,z-9+q*8.6,0);sol(x+33,z-9+q*8.6,4,'silo')}mk(x+33,z,15,'silo');
       put('house',x+4,z+32,-Math.PI/2,1,0,hp);sol(x+4,z+32,6.5,'house');put('tank',x+13,z+41,.4);put('lamp',x+28.5,z+17,0);
-      put('pump',x+30,z+27,0,1,0,PAINT.vane[h(16)*3|0]);sol(x+30,z+27,1.6,'pump');mk(x+30,z+27,12,'windmill');spin.push({o:put('fan',x+30,z+27,0,1,11.2),r:h(5)*6,w:2.6,f:.6});
+      put('pump',x+30,z+27,Math.PI+WIND,1,0,PAINT.vane[h(16)*3|0]);sol(x+30,z+27,1.6,'pump');mk(x+30,z+27,12,'windmill');spin.push({o:put('fan',x+30,z+27,Math.PI+WIND,1,11.2),r:h(5)*6,w:2.6,f:.6});
       {const mz=z+22,mx=rx(cx,mz)+hw(cx,'z',mz)+2.6;if(d<9)knock(put('mail',mx,mz,Math.PI/2,1,0,PAINT.mail[h(17)*3|0]))}
       for(let q=0;q<6;q++){const X=x+h(20+q)*46-4,Z=z+46+h(30+q)*22;if(near_(X,Z,6))continue;tree(X,Z,h(q)*6,.75+h(q+9)*.45,MIX[(h(q+40)*4)|0]);sol(X,Z,1,'tree')}
       for(let q=0;q<9;q++)tree(x-6+q*5.6,z-24+h(q+50)*2,q,.7+h(q+60)*.4,q%3?'cedar':'elm'); // windbreak behind the yard
       for(let q=0;q<9;q++)if(d<9)sol(x-6+q*5.6,z-24,1,'tree');
     }else if(ty===2){for(let q=0;q<13;q++){const id=cx+'_'+cz+'_'+q;if(gone.has(id))continue;const[X,Z]=sp(.24+.52*h(40+q),.24+.52*h(60+q));if(near_(X,Z,9))continue;put('bale',X,Z,h(q)*6);if(d<8)sol(X,Z,1.6,'bale',id)}}
-    else if(ty===3){const[X,Z]=Fields.spot(cx,cz,.5+.2*(h(6)-.5),.5+.2*(h(7)-.5));put('tower',X,Z,Math.PI-.8);sol(X,Z,2.6,'tower');mk(X,Z,90,'wind turbine');spin.push({o:put('rotor',X,Z,-.8,1,73),r:h(8)*6,w:1.3,f:5.9+1.1})}
+    else if(ty===3){const[X,Z]=Fields.spot(cx,cz,.5+.2*(h(6)-.5),.5+.2*(h(7)-.5));put('tower',X,Z,WIND);sol(X,Z,2.6,'tower');mk(X,Z,90,'wind turbine');spin.push({o:put('rotor',X,Z,Math.PI+WIND,1,73),r:h(8)*6,w:1.3,f:5.9+1.1})}
     else if(ty===4&&d<14){const[X0,Z0]=sp(.3+.4*h(9),.3+.4*h(10)),herd=h(18)*3|0;for(let q=0;q<11;q++){const X=X0+(h(q+11)-.5)*60,Z=Z0+(h(q+31)-.5)*60;if(!near_(X,Z,4))put(h(q+71)<.62?'cow2':'cow',X,Z,h(q+51)*6,.92+h(q+91)*.16,0,PAINT.cow[(herd*2+(h(q+81)<.75?0:1))%6])}}
     else if(ty===6)town(cx,cz,d);
     else if(ty===7&&d<30){for(let q=0;q<(d>12?34:62);q++){const[X,Z]=sp(.1+.8*HS(q,cx*7+cz,41),.1+.8*HS(q,cz*7+cx,42));if(near_(X,Z,7))continue;tree(X,Z,q*1.3,.6+HS(q,cx+cz,43)*.55,HS(q,cx-cz,44)<.3?'cedar':MIX[HS(q,cz,45)*5|0]);if(d<3)sol(X,Z,1,'tree');if(q%3===0&&d<8)Trees.add('bush',X+4,Z+3,q,.8)}}

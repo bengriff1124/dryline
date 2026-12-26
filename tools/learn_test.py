@@ -47,7 +47,7 @@ def logic(b):
     # every kind of page can be found by playing
     r=g.evaluate('''()=>{const d=dryline,by={};for(const[t,k]of[[0,'thin'],[1,'cone'],[2,'stove'],[3,'trunk'],[4,'wedge']]){POS(0,2.4,700,t);AIM();d.snap();d.endAir(true);d.G.mode='drive';by[k]=d.Learn.has(k)}
       POS(0,2.4,600,1,{t:195});AIM();d.snap();by.ropeout=d.Learn.has('ropeout');d.G.mode='drive';POS(0,2.4,600,1,{t:4,d:.6,str:0});AIM();d.snap();by.funnel=d.Learn.has('funnel');d.G.mode='drive';
-      for(const a of[2.3,3,3.7,1.8,4.2,2.7])for(const D of[420,800,1300,2000])for(const z of[.02,.15]){POS(0,a,D,null);AIM(z);if(D<900)d.K.oy+=.35;d.step(.01);d.snap();d.G.mode='drive'}
+      for(const a of[2.3,3,3.7,1.8,4.2,2.7,4.8,5.5])for(const D of[420,800,1300,2000])for(const z of[.02,.15]){POS(0,a,D,null);AIM(z);if(D<900)d.K.oy+=.35;d.step(.01);d.snap();d.G.mode='drive'}
       for(const k of['tower','base','wall','tail','rain','anvil','mammatus','striations','flank','slot','bow'])by[k]=d.Learn.has(k);
       POS(0,2.4,700,1);d.G.vel=false;d.openRadar();d.Learn.toggleLesson();d.step(.2);for(let i=0;i<6;i++){document.querySelector('#rTeach button').click();d.step(.2)}d.G.vel=true;document.getElementById('mVel').click();d.step(.2);for(const k of['refl','hook','notch','ball','seat','couplet'])by[k]=d.Learn.has(k);d.Learn.toggleLesson();d.closeRadar();document.getElementById('mRef').click();return by}''')
     check('pages open by playing',all(r.values()),[k for k in r if not r[k]] or len(r))

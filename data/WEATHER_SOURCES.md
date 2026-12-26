@@ -47,6 +47,11 @@ Two pages could not be opened by the tools used for checking, so nothing rests o
 | Night | https://www.weather.gov/lmk/ref_night |
 | Skywarn | https://www.weather.gov/skywarn/ |
 | Outlooks | https://www.weather.gov/ilx/swop-springtopics4 , https://www.weather.gov/media/ewx/iwt/SPC_WPC_Differences.pdf |
+| EF scale, homes | FEMA table for one- and two-family homes: https://webarchive.library.unt.edu/web/20161127152300/https://www.fema.gov/media-library-data/20130726-1827-25045-7585/tornado_mat_app_e_508.pdf ; SPC: https://www.spc.noaa.gov/efscale/ |
+| Sirens | NWS Quad Cities, who sounds the sirens: https://www.weather.gov/dvn/sirenFAQ |
+| After a tornado | CDC: https://www.cdc.gov/tornadoes/safety/stay-safe-after-a-tornado-safety.html ; NWS Omaha: https://www.weather.gov/oax/TipGuide |
+| Lightning share | NWS Rapid City: https://www.weather.gov/unr/lm ; Boccippio and others 2001, in-cloud share over the U.S. |
+| Harvest, corn | Deere harvest dates by state; Iowa State University, corn growth stages: https://crops.extension.iastate.edu/encyclopedia/corn-growth-stages |
 
 ## Entries
 | Entry | What was checked | Source |
@@ -98,7 +103,23 @@ Two pages could not be opened by the tools used for checking, so nothing rests o
 
 Dot's questions use the same facts as the entry named in their `k`.
 
+## The world itself (realism check, December 2026; tests in `tools/real_test.py`)
+| What | How it works in the game | Checked against |
+|---|---|---|
+| Sun | stands where it would on that date at that latitude: due west in early April, about 23 degrees north of west in June. So rainbows are found by looking east or a little south of east | sun geometry |
+| Fields | winter wheat is green in April, ripe in June, cut about two weeks later, and five days later for each degree north; corn comes up in May and is full height by mid July | Harvest, corn. The USDA table of usual dates could not be opened, so the days are close, not exact |
+| Sun behind rain | thick rain and cloud hide the sun's disc and its shine on a wet road | plain observation |
+| Wind near the ground | from the south-southeast ahead of a storm; windmills and turbines face it | Guide ingredients |
+| Homes | nothing below 104 mph; roof gone from 104 (expected at 122); walls down from 134 (expected at 152, possible from 127) | EF scale, homes |
+| Lightning | more flashes inside the cloud than strikes | Lightning share. In real life it is 60 to 90 percent; the game has a little over half, because strikes are what people photograph |
+| Thunder | five seconds for each mile on the radar, low and long from far away, none past six miles | JS lightning safety. Real thunder can carry about ten miles |
+| Sirens | Dot passes a report on; the town sounds its own sirens | Sirens |
+| Helping | wait until the tornado has gone; stay away from wires on the ground | After a tornado. In real life do not go into damaged areas unless officials ask |
+
 ## Where the game bends the truth, and where it says so
+- **Rigs are far too fast** (123 to 166 mph), get there in about a second, and drive through fields. It is an arcade racer.
+- **Nobody is ever hurt.** Homes are ruined, but everyone was in shelter. This is on purpose.
+- **Yellow boxes on the radar** stand for a severe storm that has begun to turn. In real life strong rotation on radar can bring a red tornado warning before there is any tornado.
 - **Everything is smaller and faster.** A storm here is about 1 km across; a real one is many times that. Miles on the radar are half size. A tornado's life is one or two minutes. (Said in `wall`, `ropeout` and at the foot of the guide.)
 - **Nearly every storm makes a tornado.** In real life about one in four or five supercells does, or fewer. (Said in `touch` and at the foot of the guide.)
 - **Driving close, or being picked up and set down unhurt, is pretend.** (Said in `spotter`, on the title and on the last card.)

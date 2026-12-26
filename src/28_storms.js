@@ -25,7 +25,7 @@ function stepStorm(s,dt,px,pz){
     if(s.t>s.dur){s.tor=null;s.left--;s.t=0;if(s.left>0){s.st='rot';s.dur=rnd(12,44)}else{s.st='die'}G.on&&ev('lift',s)}}
   else{s.g-=dt/12;if(s.g<=0)return respawn(s.k,px,pz)}
   if(D>3900&&s.st!=='tor'||D>6000)return respawn(s.k,px,pz);
-  s.zap-=dt*(D<2600?1:.4);if(s.zap<0&&s.g>.5){s.zap=rnd(1.8,6)/(DAYS[G.day].night>.6?1.7:1);const a=rnd(6.28),r=rnd(60,480);if(Math.random()<.68)strike(s.x+430*Math.random()+Math.cos(a)*r,s.z-330*Math.random()+Math.sin(a)*r);else{U.uFl.value.set(s.x+rnd(-400,400),rnd(500,900),s.z+rnd(-400,400),calm?.3:.8)}}
+  s.zap-=dt*(D<2600?1:.4);if(s.zap<0&&s.g>.5){s.zap=rnd(1.2,3.9)/(DAYS[G.day].night>.6?1.7:1);const a=rnd(6.28),r=rnd(60,480);if(Math.random()<.44)strike(s.x+430*Math.random()+Math.cos(a)*r,s.z-330*Math.random()+Math.sin(a)*r);else{U.uFl.value.set(s.x+rnd(-400,400),rnd(500,900),s.z+rnd(-400,400),calm?.25:rnd(.35,.7))}} // most lightning never reaches the ground
 }
 function respawn(k,px,pz,yaw=P0.yaw){let b=null;for(let n=0;n<14;n++){const a=yaw+rnd(-1.9,1.9),r=rnd(1300,2700),x=px+Math.sin(a)*r,z=pz-Math.cos(a)*r,q=Math.min(...storms.filter(o=>o&&o.k!==k).map(o=>Math.hypot(o.x-x,o.z-z)),1e9);if(!b||q>b.q)b={x,z,q};if(q>1500)break}return newStorm(k,b.x,b.z,'build')}
 // never let a whole minute pass with nothing on the ground nearby: the closest rotating storm gives in

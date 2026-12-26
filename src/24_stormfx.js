@@ -256,10 +256,15 @@ float lin(float z){return z>5e4?1e5:z;}
 #else
 ${linF}
 #endif
+#ifdef SKY
+// The sun's disc is so bright that it would shine like a moon through a rain curtain that lets one part in twenty pass. Thick rain and cloud hide it.
+uniform mat3 uCw;uniform vec3 uSun,uHor;
+vec4 hide(vec4 o){float T=1.-o.a,q=T*smoothstep(.9985,.9997,dot(normalize(uCw*vec3((vU*2.-1.)*uPj.xy,-1.)),uSun))*(1.-smoothstep(.12,.55,T));return vec4(o.rgb+q*uHor,o.a+q);}
+#endif
 void main(){
  vec2 nd=vU*2.-1.;float D=6e4;
 #ifdef SKY
- if(texture2D(c1,vU).y>5.9e4){gl_FragColor=texture2D(c0,vU);return;} // nothing solid in the neighbouring large pixels
+ if(texture2D(c1,vU).y>5.9e4){gl_FragColor=hide(texture2D(c0,vU));return;} // nothing solid in the neighbouring large pixels
 #else
  // on an outline the single stored depth may be the sky's: take the nearest neighbour's instead
  float z=texture2D(uDep,vU).r;if(lin(z)>5e4){vec2 q=1./vec2(textureSize(uDep,0));z=min(min(texture2D(uDep,vU+vec2(q.x,0.)).r,texture2D(uDep,vU-vec2(q.x,0.)).r),min(texture2D(uDep,vU+vec2(0.,q.y)).r,texture2D(uDep,vU-vec2(0.,q.y)).r));}
@@ -270,7 +275,11 @@ void main(){
  for(int i=0;i<4;i++){vec2 o=vec2(float(i&1),float(i>>1));vec2 u=(b+o+.5)/uRs.xy;vec4 a=texture2D(c1,u);
   float w=mix(1.-f.x,f.x,o.x)*mix(1.-f.y,f.y,o.y)*(a.y>D*.86?1.:.004)+1e-5;
   s+=w*texture2D(c0,u)*(a.y<D*1.15?1.:smoothstep(-.3,1.6,(D-a.x)/max(a.z-a.x,4.)));W+=w;}
- gl_FragColor=s/W;}`;
+ gl_FragColor=s/W;
+#ifdef SKY
+ gl_FragColor=hide(gl_FragColor);
+#endif
+}`;
 
 const Clouds=(()=>{
   const defs=[{STEPS:48,FINE:'1.6',LIT:0},{STEPS:64,FINE:'1.2',LIT:1},{STEPS:96,FINE:'.85',LIT:1}],scale=[.25,.35,.5];
@@ -278,7 +287,7 @@ const Clouds=(()=>{
   const march=mk(marchF,stormU);march.defines=Object.assign({},defs[Q.tier]);
   // two quads at the far plane: one passes the depth test only on bare-sky samples, the other only on solid ones,
   // so anti-aliased outlines get the right mix without a bright rim
-  const compU={c0:{value:null},c1:{value:null},uDep:{value:null},uPj:stormU.uPj,uRs:stormU.uRs};
+  const compU={c0:{value:null},c1:{value:null},uDep:{value:null},uPj:stormU.uPj,uRs:stormU.uRs,uCw:stormU.uCw,uSun:U.uSun,uHor:U.uHor};
   const cm=sky_=>{const m=Post.fs(compF,compU);m.vertexShader='varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,1.,1.);}';m.defines=sky_?{SKY:1}:{};
     return Object.assign(m,{depthTest:true,depthWrite:false,depthFunc:sky_?T.LessEqualDepth:T.GreaterDepth,transparent:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendEquation:T.AddEquation})};
   const compS=cm(true),compO=cm(false);

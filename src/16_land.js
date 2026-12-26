@@ -40,7 +40,17 @@ const Fields=(()=>{
   const MEAN={wheat:[.337,.221,.078],stub:[.34,.242,.096],corn:[.105,.16,.035],short:[.17,.176,.054],milo:[.1,.115,.03],tall:[.17,.164,.051],cotton:[.052,.088,.019]};
   const CARD=['wheat','stub','corn','stub','short','milo','tall','cotton'];
   const u={uCM:{value:tq},uFM:{value:tc},uKind:{value:[0,1,2,3,4].map(()=>new T.Vector4())},uTint:{value:[0,1,2,3,4].map(()=>V(1,1,1))},uTintV:{value:V(1,1,1)},uSoil:{value:C(0)},uGrav:{value:C(0)},uDry:{value:C(0)},uLq:{value:2}};
-  let day=-1;const own=new Float64Array(N*N);
+  // What stands in the fields on a day of the year (doy) at a latitude. Winter wheat is green in spring, gold for two weeks, then cut, about
+  // five days later for each degree north. Corn comes up in May and is taller than a rig by mid July. Without a date everything is grown.
+  let K=null,dressed=0;
+  const season=(k,doy,la)=>{if(doy==null)return[k,H[k]];const ripe=152+(la-35)*5,up=k===2?128+(la-40)*1.5:k===7?138+(la-40)*1.2:155,g=(a,b)=>sm(a,b,doy);
+    if(k===0)return doy<ripe-12?[0,H[0]*Math.max(.32,g(ripe-85,ripe-28)),'#5c7a3a']:doy<ripe+12?[0,H[0]]:[1,H[1],'#bda57c'];
+    if(k===2||k===5||k===7){if(doy<up)return[3,0,DAY_SOIL];const h=H[k]*g(up-6,up+(k===2?62:55));return k!==7&&h<.6?[7,Math.max(.16,h),'#5f8440']:[k,Math.max(.16,h),doy<up+45?'#58793a':null]}
+    if(k===4||k===6)return[k,H[k],null,.5*(1-g(100+(la-36)*3,140+(la-36)*3))]; // last year's dead grass still shows in April
+    return[k,H[k]]},DAY_SOIL='soil';
+  function dress(n){const d=DAYS[n],D=DAY[n],mixc=(a,b,t)=>'#'+C(a).lerp(C(b),t).getHexString();K=D.k.map(([k,share],i)=>{const[k1,h,c,dead]=season(k,d.doy,d.la);return[k1,share,h,c==='soil'?D.soil:c||(dead?mixc(LAND0[n].crop[i],D.dry,dead):LAND0[n].crop[i])]});d.crop=K.map(k=>k[3]);const v=season(4,d.doy,d.la)[3];d.verge=v?mixc(LAND0[n].verge,D.dry,v):LAND0[n].verge;dressed++}
+  const now=()=>K||(dress(Math.max(day,0)),K);
+  let day=-1,worn=-1;const own=new Float64Array(N*N);
   // a place inside a cell, u and v from its west and north road to its east and south road
   const spot=(cx,cz,u,v)=>{let x=(cx+u)*S,z=(cz+v)*S;for(let n=0;n<2;n++){z=mix(rz(cz,x),rz(cz+1,x),v);x=mix(rx(cx,z),rx(cx+1,z),u)}return[x,z]};
   // what stands in a cell: 1 farm, 2 bales, 3 wind turbine, 4 cattle, 6 town, 7 wood, 8 open grass, 0 nothing. Everything keeps clear of water, rails and missing roads.
@@ -54,24 +64,24 @@ const Fields=(()=>{
   const pivot=(cx,cz)=>{if(HS(cx>>1,cz>>1,211)*.6+HS(cx,cz,210)*.4>PIV[Math.max(day,0)]*1.35||Roads.cellThing(cx,cz)||type(cx,cz)===1||type(cx,cz)===3)return false;for(const[u,v]of[[0,0],[1,0],[0,1],[1,1]]){const c=cross(cz+v,cx+u);if(Math.abs(c.x-(cx+u)*S)>9||Math.abs(c.z-(cz+v)*S)>9)return false}for(let q=0;q<9;q++)if(Roads.gap((cx+.12+.38*(q%3))*S,(cz+.12+.38*(q/3|0))*S)<60)return false;return true};
   const at4=(cx,cz)=>{const y=type(cx,cz);if(y===1){const z=(cz+.3+.4*HS(cx,cz,2))*S;return[rx(cx,z)+44+HS(cx,cz,3)*12,z,1]}if(y===3){const[x,z]=spot(cx,cz,.5+.2*(HS(cx,cz,6)-.5),.5+.2*(HS(cx,cz,7)-.5));return[x,z,3]}if(y===6){const c=cross(cz,cx);return[c.x,c.z,6]}return[0,0,y]};
   // crop slot of a quarter cell; bales lie on stubble and cows graze on grass
-  function slot(cx,cz,sx,sz){const m=HS(cx,cz,201);if(m<.35)sx=0;else if(m<.7)sz=0;const D=DAY[Math.max(day,0)].k,y=type(cx,cz),want=y===2?1:y===4||y>6?4:-1;
+  function slot(cx,cz,sx,sz){const m=HS(cx,cz,201);if(m<.35)sx=0;else if(m<.7)sz=0;const D=now(),y=type(cx,cz),want=y===2?1:y===4||y>6?4:-1;
     if(want>=0){const s=D.findIndex(k=>k[0]===want);if(s>=0&&(y>6||!(sx&&sz)))return s}
     let r=HS(cx*2+sx,cz*2+sz,202);for(let s=0;s<5;s++){r-=D[s][1];if(r<0)return s}return 0}
-  const grass=()=>{const D=DAY[Math.max(day,0)].k,s=D.findIndex(k=>k[0]===4);return s<0?D.findIndex(k=>k[0]===6):s};
+  const grass=()=>{const D=now(),s=D.findIndex(k=>k[0]===4);return s<0?D.findIndex(k=>k[0]===6):s};
   const cell=(x,z)=>{const i=Math.round(z/S),j=Math.round(x/S),d1=z-rz(i,x),d2=x-rx(j,z);return{cx:d2>0?j:j-1,cz:d1>0?i:i-1,e:Math.min(Math.abs(d1)-hw(i,'x',x),Math.abs(d2)-hw(j,'z',z)),d1,d2,i,j}};
-  const kind=(cx,cz,sx,sz)=>DAY[Math.max(day,0)].k[pivot(cx,cz)?grass():slot(cx,cz,sx,sz)][0]; // along the edge of a cell
+  const kind=(cx,cz,sx,sz)=>now()[pivot(cx,cz)?grass():slot(cx,cz,sx,sz)][0]; // along the edge of a cell
   const kindAt=(x,z)=>{const c=cell(x,z);return kind(c.cx,c.cz,x>(c.cx+.5)*S?1:0,z>(c.cz+.5)*S?1:0)};
   // tint that takes a card's mean colour m to the field colour c; hue moves only part of the way so that heads and leaves keep their own colours
   const tone=(o,c,m,k)=>{const L=(a,b,c)=>a*.25+b*.65+c*.1,g=cl(L(c.r,c.g,c.b)/L(...m),.35,2.4);o.set(...[c.r/m[0],c.g/m[1],c.b/m[2]].map(v=>g*mix(1,cl(v/g,.4,2),k)))};
   function update(px,pz){
-    type(0,0);if(G.day!==day){day=G.day;tyC=new Map();ser++;const D=DAY[day],cr=DAYS[day].crop.map(C);D.k.forEach(([k],s)=>{u.uKind.value[s].set(k,H[k],ROW[k],0);tone(u.uTint.value[s],cr[s],MEAN[CARD[k]],k===2||k===5?.35:.75)});
+    type(0,0);if(G.day!==day||dressed!==worn){if(G.day!==day||!K)dress(G.day);day=G.day;worn=dressed;tyC=new Map();ser++;const D=DAY[day],cr=DAYS[day].crop.map(C);K.forEach(([k,,h],s)=>{u.uKind.value[s].set(k,h,ROW[k],0);tone(u.uTint.value[s],cr[s],MEAN[CARD[k]],k===2||k===5?.35:.75)});
       tone(u.uTintV.value,C(DAYS[day].verge),MEAN.tall,.75);u.uSoil.value.set(D.soil);u.uGrav.value.set(D.grav);u.uDry.value.set(D.dry)}
     const ci=Math.floor(px/S),cj=Math.floor(pz/S),w=(a,n)=>((a%n)+n)%n,tag=ser*1e8;let fresh=0;
     for(let b=-20;b<=20;b++)for(let a=-20;a<=20;a++){const cx=ci+a,cz=cj+b,m=HS(cx,cz,201),o=(w(cz,N)*N+w(cx,N))*4,id=tag+(cz+4000)*10000+cx+4000;if(own[o>>2]===id)continue;own[o>>2]=id;fresh=1;const f=at4(cx,cz);c[o]=f[0];c[o+1]=f[1];c[o+2]=f[2];c[o+3]=Roads.station(cz,cx)?1:0;const pv=pivot(cx,cz);
       for(let y=0;y<2;y++)for(let x=0;x<2;x++){const p=(w(cz*2+y,M)*M+w(cx*2+x,M))*4,rx_=m<.35?0:x,rz_=m>=.35&&m<.7?0:y;q[p]=slot(cx,cz,pv?x:x,y);if(pv&&HS(cx*2+x,cz*2+y,212)<.85)q[p]+=64+8*grass();q[p+1]=HS(cx*2+rx_,cz*2+rz_,203)*255;q[p+2]=(HS(cx*2+rx_,cz*2+rz_,204)<.5?1:0)+(pv||m>=.35?2:0)+(pv||m<.35||m>=.7?4:0);q[p+3]=HS(cx*2+rx_,cz*2+rz_,205)*255}}
     if(fresh)tq.needsUpdate=tc.needsUpdate=true}
   Q.on.push(n=>u.uLq.value=n);
-  return{u,update,cell,kindAt,kind,slot,type,spot,pivot,H,MEAN}})();
+  return{u,update,dress,season,get now(){return now()},cell,kindAt,kind,slot,type,spot,pivot,H,MEAN}})();
 
 // shader code shared by the ground, the plants and the trees
 const LANDLIB=`
@@ -96,7 +106,7 @@ vec3 lampAt(vec2 p,vec4 f,float d1,float d2){if(uNight<.3)return vec3(0.);vec3 l
  if(abs(f.z-1.)<.3){vec2 q=p-f.xy;vec2 a=q-vec2(27.,17.),b=q-vec2(-2.5,31.);l+=vec3(.72,.86,1.)*.34/(1.+dot(a,a)*.035);l+=vec3(1.,.66,.3)*.14*exp(-dot(b,b)*.02);}
  else if(abs(f.z-6.)<.3){vec2 q=p-f.xy;if(min(q.x,q.y)>-12.&&q.x<290.&&q.y<220.){vec2 a=abs(mod(q-7.,70.)-0.);a=min(a,70.-a);l+=vec3(1.,.72,.38)*.42/(1.+dot(a,a)*.03);}}return l*uNight;}
 // moving gusts, 0 calm to 1 bent over; stronger near the storms
-float gustAt(vec2 p){float w=.35;for(int k=0;k<3;k++)w+=.75*uSt[k].z*exp(-length(p-uSt[k].xy)*.0021);float g=texture2D(uN,p*.0052-vec2(.021,.013)*uT).b*.65+texture2D(uN,p*.019-vec2(.05,.03)*uT).g*.35;return clamp(w,0.,1.3)*(.35+1.1*g);}
+float gustAt(vec2 p){float w=.35;for(int k=0;k<3;k++)w+=.75*uSt[k].z*exp(-length(p-uSt[k].xy)*.0021);float g=texture2D(uN,p*.0052+vec2(.011,.022)*uT).b*.65+texture2D(uN,p*.019+vec2(.026,.052)*uT).g*.35;return clamp(w,0.,1.3)*(.35+1.1*g);}
 // plants catch light like many small upright leaves: bend the normal toward the viewer, and let the sun glow through when looking into it
 vec3 vegLight(vec3 wp,vec3 N,vec3 v,float sh,float thru){vec3 n=normalize(N*.55-vec3(v.x,.1*v.y,v.z)*.62);vec3 L=lightAt(wp,n,sh);float st=stormShade(wp.xz);
  return L+uSunC*vec3(.95,1.,.55)*sh*st*st*thru*pow(max(dot(v,uSun),0.),4.);}
@@ -239,7 +249,7 @@ void main(){
   if(wa>.01){vec2 q=(texture2D(uN,p*.21+uT*vec2(.018,.011)).rg-.5)+(texture2D(uN,p.yx*.47-uT*vec2(.02,.026)).rg-.5)*.6;Nr=normalize(mix(Nr,normalize(vec3(q.x,mix(8.,22.,smoothstep(20.,300.,D)),q.y)),wa));}
   float nv=max(dot(-v,Nr),0.),F=.03+.97*pow(1.-nv,5.);vec3 rv=reflect(v,Nr);rv.y=abs(rv.y);vec3 sk=skyR(rv,p);
   float dry=(1.-max(wt,pud))*gloss;col=mix(col,sk,F*clamp(max(wt*.72,pud*.97),0.,1.));col+=sk*F*dry*.3;
-  float st=stormShade(p);vec3 H=normalize(uSun-v);float nh=max(dot(Nr,H),0.);col+=uSunC*sh*st*st*F*(pow(nh,mix(40.,700.,pud))*mix(.5,14.,pud)*max(wt,pud)+pow(nh,24.)*dry*1.4);
+  float st=stormShade(p);vec3 H=normalize(uSun-v);float nh=max(dot(Nr,H),0.);col+=uSunC*sh*st*st*sunVis(p)*F*(pow(nh,mix(40.,700.,pud))*mix(.5,14.,pud)*max(wt,pud)+pow(nh,24.)*dry*1.4);
   col+=beam(vW)*F*max(wt,pud)*.25;}
  gl_FragColor=vec4(aerial(col,e),1.);}`,{},Object.assign({},LandTex.u,Fields.u)));
 ground.frustumCulled=false;scene.add(ground);
@@ -296,7 +306,7 @@ void main(){
  vec2 wd=vec2(sz.x*mix(clamp(wide,.75,1.5),1.,.3)*rep*uR.z,h);
  float a=r*6.2832+r2*2.;if(E>12.&&(k>.5&&k<1.5||k>4.5&&k<5.5||k>6.5))a=(ax>.5?0.:1.5708)+(r-.5)*.3+step(.5,r2)*3.1416;vec2 cd=vec2(cos(a),sin(a));vec3 P=vec3(w.x,hgt(w),w.y);float y=position.y,gu=gustAt(w);
  P.xz+=cd*position.x*wd.x+vec2(-cd.y,cd.x)*y*h*(r2-.5)*lean;P.y+=y*wd.y*(1.-.94*pr)-.02;P.xz+=(uCar.zw+cd*(r2-.5)*.7)*y*wd.y*.95*pr;
- float fl=sin(uT*(3.1+r)+r2*6.+w.x*.3)*.35+sin(uT*7.3+r*9.)*.12;vec2 dir=normalize(vec2(.8,.5));
+ float fl=sin(uT*(3.1+r)+r2*6.+w.x*.3)*.35+sin(uT*7.3+r*9.)*.12;vec2 dir=vec2(-.45,-.893);
  float st0=uSt[0].z*exp(-length(w-uSt[0].xy)*.0021);dir=normalize(dir+(uSt[0].xy-w)*.004*st0);
  float bend=y*y*h*sway*(gu*(.42+.2*fl)+.04);P.xz+=dir*bend;P.y-=bend*bend*.35/max(h,.1);
  // light, per vertex: shade gathers at the root

@@ -57,4 +57,4 @@ with sync_playwright() as p:
                 q=re.search(r'#define SHADER_NAME (.*)',v);bad.setdefault((n,a[n],c[n]),set()).add(q[1] if q else '?')
     print(len(pr),'programs checked')
     for k,v in bad.items():print('BAD',k[0],'vertex',k[1],'fragment',k[2],'in',sorted(v)[:6])
-    print('ALL GOOD' if not bad else f'{len(bad)} PROBLEMS');b.close()
+    print('ALL GOOD' if not bad else f'{len(bad)} PROBLEMS');b.close();raise SystemExit(bool(bad))

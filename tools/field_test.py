@@ -61,7 +61,7 @@ with sync_playwright() as p:
     say(r['locked'] and r['cash']==100 and r['own']=={'pods':1,'sparrow':1} and r['henLocked'] and r['podsOwned'] and r['tray']==['sparrow','pods'] and r['single']==['sparrow'],'shop: locked, then bought; single chase lends a Sparrow',r)
     load();r=E('()=>{const d=dryline;d.Career.on=true;return[d.Field.data().own,d.Career.s.cash]}');say(r==[{'pods':1,'sparrow':1},100],'kept after a reload',r)
     pg.evaluate("localStorage.setItem('dryline.v1',JSON.stringify({hype:5000,best:{0:{h:3000,s:1}},crew:2,career:{v:1,cash:300,hype:9000,earned:900,show:4,gear:{cam:1},hires:0,fav:0,last:null,tier:1}}))");load()
-    r=E('()=>{const d=dryline;d.goHub();d.goShop();const n=document.querySelectorAll("#fieldShop [data-f]").length;d.begin(0);T_.run(2);const g=document.getElementById("bGear").hidden;return{n,g,own:d.Field.data().own,crew:d.G.crew}}');say(r['n']==9 and r['g'] and r['own']=={},'an old save opens, with nothing owned and no Gear button',r)
+    r=E('()=>{const d=dryline;d.goHub();d.goShop();const n=document.querySelectorAll("#fieldShop [data-f]").length;d.begin(0);T_.run(2);const g=document.getElementById("bGear").hidden;return{n,g,own:d.Field.data().own,crew:d.G.crew}}');say(r['n']==12 and r['g'] and r['own']=={},'an old save opens, with nothing owned and no Gear button',r)
     pg.evaluate("localStorage.setItem('dryline.v1',JSON.stringify({field:{own:null}}))");load();say(E('()=>{dryline.begin(0);T_.run(1);return!document.getElementById("bGear").hidden}'),'a damaged field save still works')
     # ----- the same by touch and by keyboard, with real taps and keys
     for W,HH in((320,568),(390,844),(844,390),(1280,720)):

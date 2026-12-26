@@ -25,9 +25,9 @@ with sync_playwright() as p:
         g.tap('#bPause')
         g.wait_for_timeout(100);n=g.locator('#bSide');n.scroll_into_view_if_needed();n.tap();g.wait_for_timeout(600);ok('sides swap',ev("document.getElementById('bGo').getBoundingClientRect().left<innerWidth/2||document.documentElement.classList.contains('lefty')"));g.tap('#bSide');g.wait_for_timeout(300);g.tap('#bRes');g.wait_for_timeout(300)
         t0=ev("dryline.G.t");st(20);ok(f'{w}x{h} clock waits for the first Go',ev("dryline.G.t")==t0)
-        # nothing in the control strip overlaps or leaves the screen
+        # nothing in the control strip overlaps or leaves the screen (the shifter is T-shaped, on the pad, with the gear button in its corner: tools/shifter_test.py checks those)
         ok('controls fit',ev("""()=>{const q=['pad','gate','bDrift','bGo','bCam','bVid','spd','rig','bGear','bCrew'].map(i=>document.getElementById(i)).filter(e=>e&&e.offsetParent!==null).map(e=>[e.id,e.getBoundingClientRect()]).filter(x=>x[1].width);const o=[];for(const[i,r]of q){if(r.left<0||r.right>innerWidth||r.bottom>innerHeight)o.push(i+' off')}
-          for(let a=0;a<q.length;a++)for(let b=a+1;b<q.length;b++){const A=q[a][1],B=q[b][1];if(A.left<B.right-1&&B.left<A.right-1&&A.top<B.bottom-1&&B.top<A.bottom-1&&!['bCam'].includes(q[a][0])&&!['bCam'].includes(q[b][0]))o.push(q[a][0]+'/'+q[b][0])}return o}""")==[],ev("""()=>{const r=i=>document.getElementById(i).getBoundingClientRect();return 'pad '+[r('pad').left,r('pad').right].map(Math.round)+' drift '+[r('bDrift').left,r('bDrift').right].map(Math.round)+' go '+Math.round(r('bGo').right)}"""))
+          for(let a=0;a<q.length;a++)for(let b=a+1;b<q.length;b++){const A=q[a][1],B=q[b][1];if(A.left<B.right-1&&B.left<A.right-1&&A.top<B.bottom-1&&B.top<A.bottom-1&&!['bCam'].includes(q[a][0])&&!['bCam'].includes(q[b][0])&&!(q[a][0]==='pad'&&q[b][0]==='gate')&&!(q[a][0]==='gate'&&q[b][0]==='bGear'))o.push(q[a][0]+'/'+q[b][0])}return o}""")==[],ev("""()=>{const r=i=>document.getElementById(i).getBoundingClientRect();return 'pad '+[r('pad').left,r('pad').right].map(Math.round)+' drift '+[r('bDrift').left,r('bDrift').right].map(Math.round)+' go '+Math.round(r('bGo').right)}"""))
         down(1,'#bGo');st(5);ok('go',ev("dryline.inp.go")==1);down(2,'#bPause');up(2);ok('pause with Go held',ev("dryline.G.mode")=='pause');up(1);g.tap('#bRes')
         down(1,'#bGo');down(2,'#bRadar');up(2);ok('radar with Go held',ev("dryline.G.mode")=='radar');down(2,'#bRX');up(2);ok('close radar',ev("dryline.G.mode")=='drive');up(1);ok('go released',ev("dryline.inp.go")==0)
         x,y=mid('#pad');W=ev("document.getElementById('pad').getBoundingClientRect().width");down(1,(x+W*.05,y));ok('landing near the middle is straight on',ev("dryline.inp.ana")==0);move(1,(x-W*.2,y));ok('then slides left',ev("dryline.inp.ana")<-.4,ev("dryline.inp.ana"));down(2,(x+5,y));up(2);move(1,(x-W*.22,y));ok('a second finger does not steal the pad',ev("dryline.inp.ana")<-.4);up(1);ok('pad lets go',ev("dryline.inp.ana")==0)
@@ -38,3 +38,4 @@ with sync_playwright() as p:
         ok('no errors',not errs,errs);c.close()
     b.close()
 print('ALL GOOD' if not bad else f'{bad} PROBLEMS')
+import sys;sys.exit(bool(bad))

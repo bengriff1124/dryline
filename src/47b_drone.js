@@ -97,7 +97,7 @@ const Drone=(()=>{
     const dx=P0.x-D.x,dz=P0.z-D.z,away=Math.hypot(dx,dz),agl=D.y-g;D.away=away;D.agl=agl;
     let gx,gz,uy;const top=k.air*.92,fx=Math.sin(D.yaw),fz=-Math.cos(D.yaw);
     if(D.st==='up'){const u=D.t-D.t0;gx=gz=0;uy=Math.min(k.rise,9)*cl(u*2);if(u>1.7){D.st='fly';note(k.wing?'It circles by itself. Steer whenever you want':matchMedia('(hover:hover) and (pointer:fine)').matches?'Arrows or W A S D to fly, Space up, Shift down':'Right thumb flies. Left thumb goes up and down','',4.5)}}
-    else if(D.st==='home'){const q=Math.max(away,.01),sp=Math.min(top,away*.9+(away>3?2:0)),low=away<26;gx=dx/q*sp;gz=dz/q*sp;const want=low?mix(roofY(),P0.y+16,cl(away/26)):Math.max(P0.y,g)+34;uy=cl((want-D.y)*1.6,-k.rise,k.rise);if(away<2.2&&D.y<roofY()+.9)return landed()}
+    else if(D.st==='home'){const q=Math.max(away,.01),sp=Math.min(k.wing?Math.max(top,32):top,away*.9+(away>3?2:0)),low=away<26;gx=dx/q*sp;gz=dz/q*sp;const want=low?mix(roofY(),P0.y+16,cl(away/26)):Math.max(P0.y,g)+34;uy=cl((want-D.y)*1.6,-k.rise,k.rise);if(away<2.2&&D.y<roofY()+.9)return landed()}
     else if(k.wing){[gx,gz,uy]=glide(d,agl)}
     else{let f=ctl.f,s=ctl.s;const l=Math.hypot(f,s);if(l>1){f/=l;s/=l}gx=(fx*f-fz*s)*top;gz=(fz*f+fx*s)*top;uy=ctl.u*k.rise*(ctl.u<0&&agl<8?.35:1)}
     // push back against the wind, as hard as the propellers can
@@ -125,7 +125,7 @@ const Drone=(()=>{
   // wings: no hovering. Sideways turns it, forward and back change its speed. Left alone for a second and a half, it flies a wide circle
   function glide(d,agl){const turn=cl(ctl.s+(D.lock?0:ctl.y),-1,1),hands=Math.abs(turn)>.1||Math.abs(ctl.f)>.1||Math.abs(ctl.u)>.1;D.own=hands?1.5:Math.max(0,(D.own||0)-d);
     let sp=22+(ctl.f>0?8:7)*ctl.f,up=ctl.u*KIND.glider.rise*(ctl.u<0&&agl<14?0:1),b=turn;
-    if(D.own<=0){const s=target(),o=D.book||!s?P0:s.tor||s,R=D.book||!s?250:s.tor?Math.max(420,Field.coreAt(s.tor,agl)*4.5):480,dx=D.x-o.x,dz=D.z-o.z,r=Math.hypot(dx,dz)||1,a=Math.atan2(dx,-dz)-Math.PI/2+cl((R-r)/160,-1.35,1.35);b=cl(angd(D.hd,a)*1.6,-1,1);const want=D.book?70:95;up=cl((want-agl)*.3,-4,5)}
+    if(D.own<=0){const s=target(),o=D.book||!s?P0:s.tor||s,R=D.book||!s?250:s.tor?Math.max(420,Field.coreAt(s.tor,agl)*4.5):480,dx=D.x-o.x,dz=D.z-o.z,r=Math.hypot(dx,dz)||1,a=Math.atan2(dx,-dz)-Math.PI/2+cl((R-r)/160,-1.35,1.35);const nt=Field.nearTor(D.x,D.z,900),ng=nt?nt.D-Field.coreAt(nt.t,agl):1e9,A_=ng<230?Math.atan2(D.x-nt.t.x,-(D.z-nt.t.z)):a;b=cl(angd(D.hd,A_)*1.6,-1,1);if(ng<230)sp=30;const want=D.book?70:95;up=cl((want-agl)*.3,-4,5)}
     D.bank=(D.bank||0)+(b-(D.bank||0))*(1-Math.exp(-d*3));D.hd=angd(0,D.hd+D.bank*.75*d);return[Math.sin(D.hd)*sp,-Math.cos(D.hd)*sp,up]}
   function bump(v,t){D.stress+=v;D.hits++;D.vx+=rnd(-9,9);D.vz+=rnd(-9,9);D.vy+=rnd(-2,6);D.kick=1;Snd.crash(.25);if(D.stress<1)note(t,'warn',1.2)}
   // straw and dust streaming past, so that you can see the wind

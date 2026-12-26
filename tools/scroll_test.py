@@ -34,3 +34,4 @@ with sync_playwright() as p:
         c.close()
     b.close()
 print('ALL GOOD' if not bad else f'{bad} PROBLEMS')
+import sys;sys.exit(bool(bad))

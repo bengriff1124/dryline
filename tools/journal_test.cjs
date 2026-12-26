@@ -2,7 +2,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const source=fs.readFileSync(__dirname+'/../src/49_journal.js','utf8');
 const hooks={},G={shots:[{}, {wasClip:1}],hype:1250},P0={vx:3,vz:4,air:0,road:{onAny:true,gravel:true},hail:.4};
 function el(){return {style:{},children:[],append(...items){this.children.push(...items);this.firstElementChild=this.children[0]},after(...items){this.append(...items)},replaceChildren(){this.children=[]}}}
-const end=el(),ctx={G,P0,SAVE:{},DAYS:[{name:'Test day'}],K:{rain:.4},Mods:{add:m=>Object.assign(hooks,m)},document:{createElement:el},$:()=>end};
+const end=el(),ctx={G,P0,SAVE:{},DAYS:[{name:'Test day'}],K:{rain:.4},KM:()=>false,Mods:{add:m=>Object.assign(hooks,m)},document:{createElement:el},$:()=>end};
 vm.runInNewContext(source,ctx);
 hooks.init();
 hooks.begin(0);hooks.step(60);hooks.step(0);P0.air=1;hooks.step(3);hooks.finish();hooks.ended();

@@ -6,7 +6,7 @@ const dialog={dataset:{},querySelectorAll:()=>buttons,showModal(){this.open=true
 const clicks={},SAVE={},Career={on:false},G={mode:'title'};
 let screen='title';
 const context={SAVE,Career,G,$:id=>id==='driveChoice'?dialog:{getAttribute:()=> 'true'},tap:(id,f)=>clicks[id]=f,
-  syncDriving(){},save(){},goCrew(){screen='crew'},goHub(){screen='hub'},Touch:{resetCruise(){}},inp:{},P0:{}};
+  syncDriving(){},save(){},DriveHelp:{show(){}},goCrew(){screen='crew'},goHub(){screen='hub'},Touch:{resetCruise(){}},inp:{},P0:{}};
 vm.runInNewContext(game.match(/const advancedDrive=.*;/)[0]+
   play.slice(play.indexOf('  const choice='),play.indexOf("  tap('bPause'"))+
   play.slice(play.indexOf("tap('bCareer'"),play.indexOf("tap('hubGo'")),context);

@@ -75,13 +75,14 @@ function worth(e,kind,scale=1){
 function finishScore(e,r,kind,secs=0){
   let pts=r.sum;const T=r.tags,t=e.main.s&&e.main.s.tor,x=(t,p,c='')=>T.push({t,p,c});
   if(e.main.k==='tor'&&t&&t.down&&t.first>0){t.first=0;const p=pts*.4;pts+=p;x('First on scene',p,'new')}
-  if(lv('cam')){const p=pts*[0,.1,.2,.35][lv('cam')];pts+=p;x('Better camera',p)}
-  if(kind==='clip'&&lv('gim')){const p=pts*[0,.15,.3,.5][lv('gim')];pts+=p;x('Gimbal',p)}
+  if(lv('cam')){const p=pts*CAMX[lv('cam')]/100;pts+=p;x('Better camera',p)}
+  if(kind==='clip'&&lv('gim')){const p=pts*GIMX[lv('gim')]/100;pts+=p;x('Gimbal',p)}
+  if(kind==='clip'&&lv('mic')&&e.main.k==='tor'&&e.main.D<520){const p=pts*[0,.1,.2,.3][lv('mic')];pts+=p;x('Storm sound',p)}
   if(Career.on)for(const i of e.items)if(SALES[i.key]&&!Career.sold[i.key]){Career.sold[i.key]=i.t.toLowerCase();T.push({t:'TV sale '+money(SALES[i.key]),p:0,c:'cash'})}
   if(crew().lens>1){const p=pts*.25;pts+=p;x('Long lens',p)}
-  if(r.n>=3&&r.like<.62){G.streak=G.streakT>0?G.streak+1:1;G.streakT=80;if(G.streak>1){const p=pts*.2*Math.min(G.streak-1,4);pts+=p;x('Streak of '+G.streak,p)}}else if(r.like>.8)G.streak=0;
+  if(r.n>=3&&r.like<.62){G.streak=G.streakT>0?G.streak+1:1;G.streakT=[80,100,120,150][lv('sat')];if(G.streak>1){const p=pts*.2*Math.min(G.streak-1,4);pts+=p;x('Streak of '+G.streak,p)}}else if(r.like>.8)G.streak=0;
   const a=G.ask&&G.ask.k,m=e.main,ok=a==='tor'?m.k==='tor'&&m.full&&m.down:a==='wide'?m.k==='wide'&&m.q>.5:a==='bolt'?e.bolt:a==='mark'?m.k==='tor'&&e.mark:a==='close'?m.k==='tor'&&m.D<402:a==='hail'?e.hail:a==='wall'?m.k==='wall'||m.k==='tor'&&!m.down:a==='twin'?e.tors.length>1:a==='combo'?e.items.some(i=>i.key==='torbolt'):a==='clip'?kind==='clip'&&m.k==='tor'&&secs>=5:false;
-  if(ok){pts+=G.ask.b;x('Dot’s request',G.ask.b,'new');newAsk()}
+  if(ok){const b=G.ask.b*(1+[0,.2,.4,.6][lv('prd')]);pts+=b;x('Dot’s request',b,'new');newAsk()}
   return Math.round(pts/5)*5}
 const chipRow=T=>T.filter(t=>t.p>=5||t.c==='dull'||t.c==='cash').map(t=>t.c==='cash'?`<li class="sign cash">${t.t}</li>`:`<li class="sign ${t.c}">${t.t} +${(Math.round(t.p/5)*5).toLocaleString('en-US')}</li>`).join('');
 

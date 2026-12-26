@@ -92,8 +92,11 @@ body:has(#hud:is(.asking,:has(#crewPic.on),:has(#dot.talk),:has(#dot.radio),:has
 #phH{white-space:nowrap}@media (max-width:760px){#phH{font-size:clamp(15px,min(4.9vw,20px),20px)!important}#phS svg{width:17px;height:17px}}
 @media (orientation:landscape) and (max-width:760px){#days .day>span>span{display:none}#days .day{min-height:52px;align-items:center}}
 #air:has(.lesson) .say{display:none}
-#shTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#shTabs button{font:inherit;font-weight:800;font-size:17px;min-height:46px;border:0;border-radius:9px;background:#0c0f10;color:#d9dcd4;box-shadow:inset 0 0 0 1px #ffffff2e;padding:4px 6px 1px}#shTabs [aria-selected=true]{background:var(--yel);color:var(--ink)}
-#shop[data-tab=rig]>:is(.tF,.tC),#shop[data-tab=field]>:is(.tR,.tC),#shop[data-tab=crew]>:is(.tR,.tF){display:none!important}
+#shTabs{display:flex;gap:6px}#shTabs button{flex:1 1 auto;font:inherit;font-weight:800;font-size:clamp(14px,4vw,17px);min-height:46px;border:0;border-radius:9px;background:#0c0f10;color:#d9dcd4;box-shadow:inset 0 0 0 1px #ffffff2e;padding:4px 6px 1px}#shTabs [aria-selected=true]{background:var(--yel);color:var(--ink)}
+#shop:not([data-tab=field])>.tF,#shop:not([data-tab=crew])>.tC,#shop:is([data-tab=field],[data-tab=crew])>.tR,#shop:not([data-tab=rig])>#rigNow,#shop[data-tab=rig] .item:is(.g-sky,.g-show),#shop[data-tab=sky] .item:is(.g-rig,.g-show),#shop[data-tab=show] .item:is(.g-rig,.g-sky){display:none!important}
+#gear .item>b{width:92px;max-width:none}#gear .item>b small{font-weight:700;font-size:13.5px;line-height:1.2}#gear .item small>b{font-size:14.5px;max-width:none;text-align:left}#gear .item .why{margin-top:5px;font-size:14px;opacity:.86}
+#rigNow{background:#0c0f10d9;border-radius:12px;padding:13px 16px 12px}#rigNow>div{display:grid;grid-template-columns:96px 1fr 78px;gap:10px;align-items:center;font-size:15px;padding:3px 0}#rigNow b{text-align:right;font-variant-numeric:tabular-nums}#rigNow i{position:relative;height:10px;border-radius:5px;background:#ffffff1f;overflow:hidden}#rigNow :is(u,s){position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--yel);transition:width .3s}#rigNow s{background:#f2efe6}
+@media (max-width:359px){#shop .bar2 h2{font-size:22px;white-space:nowrap}#gear .item{padding-left:13px;padding-right:12px;gap:8px}#gear .item>b{width:74px;font-size:16px}}
 #shop .bar2{position:sticky;top:calc(0px - var(--st));z-index:3;background:#181c1e;padding:6px 0}
 /* ---- every phone, both ways up (tools/phone_test.py) ---- */
 /* a screen taller than the phone starts at its top and scrolls, instead of losing its top edge */
@@ -121,8 +124,8 @@ body:has(#hud:is(.asking,:has(#crewPic.on),:has(#dot.talk),:has(#dot.radio),:has
 @media (orientation:landscape){#fSay{max-width:min(300px,calc(54vw - 96px - var(--sl) - var(--sr)))}.tab #fSay{max-width:min(420px,calc(100vw - 604px));top:max(22px,calc(8px + var(--st)))}.tab .cbar{padding-bottom:calc(26px + var(--sb) + var(--lift))}}
 @media (orientation:portrait){.tab .cbar{padding-left:30px;padding-right:30px}.tab .cbar>*{width:100%}.tab .cbtn{grid-template-columns:auto 1fr auto}.tab .cbtn #aim{order:1;justify-self:center;max-width:none}.tab .cbtn #shut{order:2}}
 </style>`);
-  $('shop').querySelector('.bar2').insertAdjacentHTML('afterend','<div id="shTabs" role="tablist"><button role="tab" data-t="rig">Rig</button><button role="tab" data-t="field">Field gear</button><button role="tab" data-t="crew">Crew</button></div>');
-  $('gear').classList.add('tR');$('team').parentNode.classList.add('tC');
+  $('shop').querySelector('.bar2').insertAdjacentHTML('afterend','<div id="shTabs" role="tablist"><button role="tab" data-t="rig">Rig</button><button role="tab" data-t="sky">Weather</button><button role="tab" data-t="show">Show</button><button role="tab" data-t="field">Field</button><button role="tab" data-t="crew">Crew</button></div>');
+  $('gear').insertAdjacentHTML('beforebegin','<div id="rigNow"></div>');$('gear').classList.add('tR');$('team').parentNode.classList.add('tC');
   $('shTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){shopTab(b.dataset.t);$('shop').scrollTop=0;Snd.tick2()}});
   $('hubShop').addEventListener('click',()=>shopTab($('hubShop').textContent.includes('field')?'field':'rig'),true);shopTab('rig')},
   shop(){const f=$('fieldShop');if(f)f.classList.add('tF')}});

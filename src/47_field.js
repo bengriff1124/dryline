@@ -85,7 +85,7 @@ woodM=pbr({})};
       const over=p.min<240&&(!n||n.t.key!==p.k||n.D-coreAt(n.t)>Math.max(120,p.min+90));
       if(over){F.pods.splice(F.pods.indexOf(p),1);ch=true;result(p)}else if(p.t>170||Math.hypot(p.x-P0.x,p.z-P0.z)>3200){F.pods.splice(F.pods.indexOf(p),1);ch=true}}
     if(ch)setPods()}
-  function result(p){const read=`${Math.round(mph(p.peak))} mph, air pressure down ${Math.round(p.dp)} millibars (${p.dp>50?'a huge drop':p.dp>15?'a big drop':'a small drop'})`;
+  function result(p){const read=`${spd(p.peak)}, air pressure down ${Math.round(p.dp)} millibars (${p.dp>50?'a huge drop':p.dp>15?'a big drop':'a small drop'})`;
     F.last={t:9,h:p.min<0?'Direct hit':p.min<45?'Close pass':'Missed',b:p.min<45?read:`${ft(p.min)} feet from the wind`,tr:p.tr};
     if(p.min<0){earn('pod','Straight over the pod',900,{w:5});sell('Pod data for the storm lab',140,280);say(`Your pod sat inside it. ${read}. Scientists wait years for that.`,'talk',5)}
     else if(p.min<45){earn('podn','Pod caught the edge',350);sell('Pod data for the storm lab',50,280);say(`Close pass. ${read}.`,'talk',4.4)}
@@ -198,8 +198,8 @@ woodM=pbr({})};
   // ----- live readings: one small panel under the top strip -----
   let liveK='';
   function live(){const e=$('fLive'),p=F.pods.find(p=>p.live),b=F.bal;let h='',tr=null;
-    if(p){h=`<b>Pod: ${Math.round(mph(p.v))} mph</b><span>Pressure down ${Math.round(p.dpn)} mb</span>`;tr=p.tr}
-    else if(b){const u=cl(b.t/BAL),alt=Math.round(u*30)*1000,T0=[86,82,78,74][G.day],spd=Math.round(mix(16,95,Math.pow(u,.8)));h=`<b>Balloon: ${alt.toLocaleString('en-US')} ft</b><span>${Math.round(T0-u*30*3.7)}°F, wind ${spd} mph <i style="transform:rotate(${Math.round(mix(-45,95,Math.min(1,u*1.5)))}deg)">↑</i></span>`}
+    if(p){h=`<b>Pod: ${spd(p.v)}</b><span>Pressure down ${Math.round(p.dpn)} mb</span>`;tr=p.tr}
+    else if(b){const u=cl(b.t/BAL),alt=Math.round(u*30)*1000,T0=[86,82,78,74][G.day],spd=Math.round(mix(16,95,Math.pow(u,.8)));h=`<b>Balloon: ${alt.toLocaleString('en-US')} ft</b><span>${Math.round(T0-u*30*3.7)}°F, wind ${KM()?Math.round(spd*1.609)+' km/h':spd+' mph'} <i style="transform:rotate(${Math.round(mix(-45,95,Math.min(1,u*1.5)))}deg)">↑</i></span>`}
     else if(F.fc){
       const f=F.fc,current=storms[f.s.k]===f.s&&f.s.st===f.st&&f.s.cy===f.cy;
       h=!current?'<b>Storm changed</b><span>Recheck radar and your exit route.</span>':

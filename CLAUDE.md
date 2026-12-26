@@ -81,7 +81,7 @@ python3 tools/osm/test_convert.py                      # the OpenStreetMap conve
 
 ## Field gear (Dec 23)
 - `src/47_field.js`: `Field.wind(x,y,z)` (vortex, inflow, rain outflow, in m/s), the Gear button and tray, pods, balloon, hail kit, barn survey, roof camera, lightning trigger, and the "Field gear" shop section (`ITEMS`: prices and the star power that opens each). Saved in `SAVE.field`. Single chase lends a Sparrow.
-- `src/47b_drone.js`: `G.mode` 'fly'. The drone can push back up to `air` m/s against the wind; more than that and it is carried off. `KIND` holds the tuning. While it flies, `Media.eye` is where pictures are taken from, so `readFrame` measures from the drone. The `frame` hook adds the air-only bonuses.
+- `src/47b_drone.js`: `G.mode` 'fly'. The drone can push back up to `air` m/s against the wind; more than that and it is carried off. `KIND` holds the tuning. While it flies, `Media.eye` is where pictures are taken from, so `readFrame` measures from the drone. The `frame` hook adds the air-only bonuses. A Dandelion never comes home, so its Home button is a kill switch (`kill`, two taps).
 - "Drone rules" follow 14 CFR 107 in simple words: 400 ft, in sight, 3 miles visibility, not over people or moving cars, give way to aircraft. Barn survey numbers are the EF scale's degrees of damage for small barns.
 - `world()` materials do not show on an `InstancedMesh`; use separate meshes or a basic material.
 - Test: `tools/field_test.py [seed]` and `tools/drone_touch_test.py` (thumbs held on the sticks while cards and pauses hide them: a hidden element has no width, so never divide by it). Money: `tools/career.py` compares careers with and without field gear (keep it within 15%).

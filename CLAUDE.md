@@ -145,3 +145,11 @@ Phones refuse a program whose vertex and fragment stages declare the same unifor
 - `glider` in `KIND` of `47b_drone.js` never hovers: hands off, it circles the storm.
 - In a career a drone that is not on the rig when the show ends, or when the player quits, is gone (`settle`). A drone that crashed can be picked up at the D until then. One-way gear and the drone a single chase lends are not affected.
 - Test: `python3 tools/newgear_test.py [picture folder [393x852 ...]]`.
+
+## Realism (Dec 26)
+- `setToday(day, place, risk, doy)` in `10_core.js`: the forecast's date (`doy`, day of the year) and the town's latitude set the sun (`sunAt`, steps of 4 degrees) and the fields (`Fields.season` in `16_land.js`: green, ripe or cut wheat, corn by height). Without a date everything is grown and the sun is that of late May. Never read `DAY[n].k` for what grows: use `Fields.now`.
+- `WIND` in `20_props.js`: turbines, windmills, grass and trees agree on a wind from the south-southeast.
+- A house is hurt by wind speed (`ROOF`, `WALLS` in `47b_ruins.js`), and `Rescue.list(v)` keeps weak tornadoes from ruining homes.
+- Thunder waits on `U.uT` in `Snd.late` and is dropped when the show ends. Never schedule a sound seconds ahead on the audio clock.
+- What is true, what is bent on purpose, and the sources: the last two sections of `data/WEATHER_SOURCES.md`.
+- Test: `python3 tools/real_test.py [picture folder]`.

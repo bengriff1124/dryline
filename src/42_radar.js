@@ -38,7 +38,7 @@ function drawRadar(cv,range,big){
   x.beginPath();draw(ways[4]);x.lineWidth=(big?3.2:2.8)*px;x.strokeStyle='#0b1012b0';x.stroke();x.lineWidth=(big?1.5:1.3)*px;x.strokeStyle='#d9d3c2';x.stroke();
   // range rings, one per mile
   x.lineWidth=.9*px;x.strokeStyle='#c8dcd838';const rm=ringM();for(let m=1;m*rm<range*1.3;m++){x.beginPath();x.arc(P0.x,P0.z,m*rm,0,7);x.stroke()}
-  // warnings: red boxes for a tornado, yellow for rotation, narrow behind the storm and wide ahead of it
+  // warnings, in the colors of the weather service: red for a tornado warning, yellow for a severe storm (here: one that has begun to turn), narrow behind the storm and wide ahead of it
   for(const s of storms){if(!s)continue;const t=s.tor&&s.tor.d>.5;if(!t&&s.st!=='rot')continue;const ca=s.vx,sa=s.vz;x.beginPath();for(const[d,o]of[[-330,-250],[-330,270],[700,560],[1720,620],[1720,-520]])x.lineTo(s.x+ca*d+sa*o,s.z+sa*d-ca*o);x.closePath();
     x.lineWidth=(big?4:3.4)*px;x.strokeStyle='#080b0cc0';x.stroke();x.lineWidth=(big?2.2:1.8)*px;x.strokeStyle=t?'#ff3a2e':'#ffd21f';x.stroke()}
   // where each storm is heading, ticked in steps

@@ -26,6 +26,7 @@ const Snd=(()=>{let tires,tread,spray,skid;let A,M,N,eng,o1,o2,lp,wind,windF,roa
     sir=A.createOscillator();sir.type='triangle';sirG=g(0,M);const sl=A.createBiquadFilter();sl.type='lowpass';sl.frequency.value=900;sir.connect(sl);sl.connect(sirG);sir.start();on=true};
   const note=(f,t,d,v,type='triangle',to=M,f2)=>{if(!on)return;const o=A.createOscillator(),n=g(0,to);o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);n.gain.setValueAtTime(0,t);n.gain.linearRampToValueAtTime(v,t+.008);n.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(n);o.start(t);o.stop(t+d+.02)};
   const hit=(t,d,v,type,f,to=M,f2)=>{if(!on)return;const s=A.createBufferSource();s.buffer=N;s.loop=true;const b=A.createBiquadFilter();b.type=type;b.frequency.setValueAtTime(f,t);if(f2)b.frequency.exponentialRampToValueAtTime(f2,t+d);const n=g(0,to);n.gain.setValueAtTime(v,t);n.gain.exponentialRampToValueAtTime(.0008,t+d);s.connect(b);b.connect(n);s.start(t,Math.random());s.stop(t+d+.02)};
+  let late=[];const boom=D=>{const t=now(),f=cl(D/4800),v=cl(1-D/4000,.07,1);if(D<500)hit(t,.18,v*.6,'highpass',900);hit(t,2.4+f*2.6,v*.95,'lowpass',mix(260,120,f),M,mix(60,38,f))};
   const now=()=>A.currentTime;const set=(p,v,k=.08)=>p.setTargetAtTime(v,A.currentTime,k);
   // a small driving loop: minor pulse bass, hats and a plucked line
   const BAR=[45,45,41,43],ARP=[0,7,12,15,12,7,10,7];
@@ -33,7 +34,7 @@ const Snd=(()=>{let tires,tread,spray,skid;let A,M,N,eng,o1,o2,lp,wind,windF,roa
       if(s%4===0)note(130,mt,.16,.5,'sine',mg,42);if(s%8===4)hit(mt,.13,.24,'highpass',1500,mg);if(s%2)hit(mt,.035,.09,'highpass',7000,mg);
       if(s%4!==0)note(f(r-12),mt,.16,.2,'sawtooth',mg);if((beat>>6)%2&&s%2===0)note(f(r+12+ARP[(s/2+(beat>>4))%8]),mt,.22,.075,'square',mg);beat++;mt+=st}};
   return{init(){init();if(A&&A.state!=='running')A.resume()},pause(){A&&A.suspend()},
-    tick(d){if(!on)return;set(M.gain,G.snd?.7:0);if(!G.snd)return;const drive=G.on&&!d.menu;const sp=Math.abs(d.sp);const gr=sp<14?sp/14:((sp-14)%15)/15;const rp=drive?48+gr*62+sp*.35+(d.boost?26:0):40;
+    tick(d){if(!on)return;if(!G.on||G.mode==='end')late=[];else if(!d.menu)for(let i=late.length-1;i>=0;i--)if(late[i].at<=U.uT.value)boom(late.splice(i,1)[0].D);set(M.gain,G.snd?.7:0);if(!G.snd)return;const drive=G.on&&!d.menu;const sp=Math.abs(d.sp);const gr=sp<14?sp/14:((sp-14)%15)/15;const rp=drive?48+gr*62+sp*.35+(d.boost?26:0):40;
       set(o1.frequency,rp,.05);set(o2.frequency,rp*.502,.05);set(lp.frequency,260+gr*500+(d.boost?900:0));set(eng.gain,drive?.085+.03*gr:0);
       set(wind.gain,drive?cl(sp/75)*.13:.03,.2);set(windF.frequency,380+sp*11);set(roar.gain,d.roar*1.5,.3);set(rain.gain,d.rain*.13,.3);set(mg.gain,G.mus?(drive?.34:.24):0,.3);
       // Reuse three filtered noise loops. Tire sound follows wheel contact,
@@ -45,7 +46,10 @@ const Snd=(()=>{let tires,tread,spray,skid;let A,M,N,eng,o1,o2,lp,wind,windF,roa
       set(spray.gain,roll*cl(d.rain||0)*.14*(1-.65*loose),.18);
       set(skid.gain,roll*cl((Math.abs(P0.slip||0)-1.5)/7)*.095*(1-.7*loose),.06);
       set(sirG.gain,d.siren*.05,.6);set(sir.frequency,420+150*(.5+.5*Math.sin(now()*.75)),.1);music()},
-    thunder(D){if(!on)return;const t=now()+cl(D/1600,0,2.2),v=cl(1-D/3600,.1,1);if(D<500)hit(t,.18,v*.6,'highpass',900);hit(t,2.6,v*.95,'lowpass',240,M,60)},
+    // Five seconds for each mile on the radar, as in the lessons. It waits on the clock of the world, so that it stops with a pause and never rolls into a menu.
+    // Near thunder cracks; far thunder is a low, long rumble; past six miles there is none.
+    thunder(D){if(on&&D<4800&&late.length<12)late.push({at:U.uT.value+D/161,D})},
+    get late(){return late},
     hum(f,v){if(!on||!(f||hum0))return;if(!hum0){const l=A.createBiquadFilter();l.type='lowpass';l.frequency.value=1500;hum0={g:g(0,M),o:[1,1.012,2.02].map(k=>{const o=A.createOscillator();o.type='sawtooth';o.connect(l);o.start();return[o,k]})};l.connect(hum0.g)}if(f)for(const[o,k]of hum0.o)set(o.frequency,f*k,.06);set(hum0.g.gain,v,.1)}, // drone propellers
     shut(){if(!on)return;const t=now();hit(t,.05,.6,'highpass',2500);hit(t+.09,.06,.5,'highpass',1800)},
     win(n){if(!on)return;const t=now()+.12;[0,4,7,12,16].slice(0,n).forEach((k,i)=>note(523*Math.pow(2,k/12),t+i*.085,.32,.2))},

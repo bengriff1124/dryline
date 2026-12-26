@@ -52,11 +52,16 @@ const STATES={KS:'Kansas',OK:'Oklahoma',TX:'Texas',NM:'New Mexico',CO:'Colorado'
 // A chase is a town (its look and its real map) and a risk 0 to 3 (storms, hail, goals). begin(day) without a town gives the look its own risk.
 const LAND0=DAYS.map(d=>({...d})),RISK=LAND0.slice(0,4).map(({risk,n,col,storms,wedge,goal,hail})=>({risk:risk.split(',')[0],n,col,storms,wedge,goal,hail}));
 const riskNow=()=>DAYS[G.day].n-2;
-function setToday(day,place=null,lvl=null){
-  G.place=place;const d=Object.assign(DAYS[day],{sky:day},LAND0[day]);d.sky=day;if(!place)return;
+// The low sun of a storm evening: due west in early April, well north of west by June. sun: an old direction, of which the height is kept.
+function sunAt(sun,la,doy){const L=Math.hypot(...sun),y=sun[1]/L,c=Math.sqrt(1-y*y),dec=.4093*Math.sin((doy-81)/365.25*6.2832),f=la/57.2958,az=Math.acos(Math.max(-1,Math.min(1,(Math.sin(dec)-Math.sin(f)*y)/(Math.cos(f)*c))));
+  const a=Math.round(az*57.2958/4)*4/57.2958;return[-Math.sin(a)*c,y,-Math.cos(a)*c]} // in steps of 4 degrees, so that the baked cloud light can be kept from one chase to the next
+const LANDLA=[38.8,35,42,36,39.3,41.5,44.5,40.3]; // a usual latitude for each kind of country
+// doy: day of the year, from the forecast. Without one it is the end of May.
+function setToday(day,place=null,lvl=null,doy=null){
+  G.place=place;const d=Object.assign(DAYS[day],{sky:day},LAND0[day]);d.sky=day;d.doy=doy;d.la=place?place.la:LANDLA[day];const light=()=>{if(d.night<1)d.sun=sunAt(d.sun,d.la,doy??150)};Fields.dress(day);if(!place)return light();
   Object.assign(d,RISK[lvl],{name:place.n+', '+STATES[place.st],hail:(RISK[lvl].hail+LAND0[day].hail)/2});
   // after dark only on a high risk, dusk only from a moderate one
-  const sky=lvl>2?(Math.random()<.5?3:7):day===3||day===7&&lvl<2?5:day;if(sky!==day)Object.assign(d,{sky,night:LAND0[sky].night,sun:LAND0[sky].sun})}
+  const sky=lvl>2?(Math.random()<.5?3:7):day===3||day===7&&lvl<2?5:day;if(sky!==day)Object.assign(d,{sky,night:LAND0[sky].night,sun:LAND0[sky].sun});light()}
 
 // ===== Renderer: everything is drawn in linear light to an HDR buffer, then developed like film in 12_light.js =====
 // Quality level: 2 full, 1 medium, 0 light. The frame loop lowers it on slow phones; every effect must respect it.

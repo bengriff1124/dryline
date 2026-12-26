@@ -34,20 +34,22 @@ const Rescue=(()=>{
     scene.add(g)}
   const drop=q=>{if(!q.g)return;for(const c of q.cars){c.userData.used=0;c.userData.fly=0;c.rotation.set(0,0,0,'YXZ')}for(const m of q.fl){m.geometry.dispose();m.material.dispose()}scene.remove(q.g);q.g=null};
   const herd=q=>{if(q.k!=='cows')return;for(let i=0;i<7;i++){const c=Math.cos(q.a),s=Math.sin(q.a),x=(HS(i,2,q.hx|0)-.5)*26,z=q.ok?-14+HS(i,3,8)*9:q.gap-6+HS(i,3,8)*9,X=q.hx+x*c+z*s,Z=q.hz-x*s+z*c;put(i%2?'cow':'cow2',X,Z,HS(i,4,9)*6,1,0,PAINT.cow[i%6])}for(let i=0;i<5;i++){const c=Math.cos(q.a),s=Math.sin(q.a),x=-10+i*5,X=q.hx+x*c+s*(q.gap-9),Z=q.hz-x*s+c*(q.gap-9);put('fpost',X,Z,q.a,1,0,null,q.ok?0:1.2+HS(i,1,3)*.3)}lodProps(lodAt.x,lodAt.z)};
-  const reset=()=>{for(const q of[...F.spots,...F.done])drop(q);Object.assign(F,{spots:[],done:[],help:0,T:0,told:0,wait:0,card:0,at:0});build();ring(0)};
+  const reset=()=>{for(const q of[...F.spots,...F.done])drop(q);Object.assign(F,{spots:[],done:[],help:0,T:0,told:0,wire:0,wait:0,card:0,at:0});build();ring(0)};
   const wid=o=>hw(o.k,o.ax,o.t),FREE=(x,z,r)=>Roads.gap(x,z)>r&&!Roads.townAt(x,z)&&!solids.some(s=>Math.hypot(s.x-x,s.z-z)<s.r+r-3);
   // where a tornado last crossed or passed a road
   function watch(){for(const s of storms){const t=s&&s.tor;if(!t||t.str<.5)continue;const o=Roads.nearest(t.x,t.z);if(!o||o.d>150)continue;const x=o.ax==='x'?o.t:rx(o.k,o.t),z=o.ax==='x'?rz(o.k,o.t):o.t;if(Roads.gap(x,z)<14)continue;s.road={x,z,ax:o.ax,w:wid(o),v:Field.VMAX[t.type]}}}
+  // what a tornado of that wind speed (m/s) could have done: a weak one never ruins a home
+  const LIST=v=>v>60?['home','cellar','roof']:v>48?['roof','cows','tree']:['cows','tree'];
   function plan(s){let r=s.road;const h=s.home&&s.home!==s.homeUsed&&s.home;
     if(h){const o=Roads.nearest(h.x,h.z);if(o&&o.d<75){const x=o.ax==='x'?o.t:rx(o.k,o.t),z=o.ax==='x'?rz(o.k,o.t):o.t;s.homeUsed=h;return{x,z,hx:h.x,hz:h.z,a:Math.atan2(x-h.x,z-h.z),gap:Math.max(9,o.d-wid(o)),k:h.k==='flat'?'home':'roof',real:1}}}
-    if(!r)return null;const list=r.v>60?['home','cellar','roof']:['roof','cows','tree','cellar'],k0=list[(F.n+F.spots.length+(G.runs||0))%list.length];
+    if(!r)return null;const list=LIST(r.v),k0=list[(F.n+F.spots.length+(G.runs||0))%list.length];
     for(const k of[k0,'cows','tree'])for(const sd of[1,-1]){const gap=k==='tree'?5:k==='cows'?13:19,d=(r.w+gap)*sd,hx=r.x+(r.ax==='x'?0:d),hz=r.z+(r.ax==='x'?d:0);if(k!=='tree'&&!FREE(hx,hz,k==='cows'?9:14))continue;return{x:r.x,z:r.z,hx,hz,a:Math.atan2(r.x-hx,r.z-hz),gap,k}}return null}
   const toRoad=q=>Math.min(Math.hypot(q.x-P0.x,q.z-P0.z),Math.hypot(q.hx-P0.x,q.hz-P0.z));
   function step(d){F.T-=d;if(F.T<=0){F.T=.5;watch()}if(F.card>0&&(F.card-=d)<=0)$('resc').classList.remove('on','ty');
     if(F.at!==built.x+built.z){F.at=built.x+built.z;for(const q of[...F.spots,...F.done])herd(q)}
     const q=F.spots.find(q=>toRoad(q)<45);if(!q||P0.air>0||Math.abs(P0.sp)>3||G.mode!=='drive'){if(F.help){F.help=0;ring(0)}return}
     if(Field.nearTor(P0.x,P0.z,600)){if(!F.wait){F.wait=1;pop('Wait until the tornado has gone')}return}F.wait=0;
-    if(!F.help){F.card=0;Snd.near();F.cam=null}F.help+=d;F.q=q;G.t=Math.max(0,G.t-d);ring(cl(F.help/need()),KIND[q.k].w);if(F.help<need())return;
+    if(!F.help){F.card=0;Snd.near();F.cam=null;if(!F.wire&&q.k!=='cows'){F.wire=1;say('Stay away from every wire on the ground, honey. Any of them could be live.','talk',5)}}F.help+=d;F.q=q;G.t=Math.max(0,G.t-d);ring(cl(F.help/need()),KIND[q.k].w);if(F.help<need())return;
     F.help=0;ring(0);F.spots.splice(F.spots.indexOf(q),1);F.done.push(q);if(F.done.length>2)drop(F.done.shift());q.ok=1;q.t1=K.t;F.at=0;const kit=Field.own('aid'),h=Field.earn('aid','You helped',kit?500:250);sun(LIGHT());Field.sell('Thank-you from the county',kit?60:30,180);const L=KIND[q.k].q,pay=Career.on?`<b>+${money(kit?60:30)}</b>`:'';
     F.card=6;const e=$('resc');e.className='on ty';e.innerHTML=`<strong>Thank you!</strong><p>“${L[F.n++%L.length]}”</p><div><b>+${h} hype</b><b>+${LIGHT()} s of light</b>${pay}</div>`}
   let rk='';function ring(u,t){const e=$('resc');if(!e)return;if(!t){document.body.classList.remove('helping');if(F.card<=0)e.className='';rk='';return}document.body.classList.add('helping');e.className='on';if(rk!==t){rk=t;e.innerHTML=`<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18"/><circle id="rescR" cx="22" cy="22" r="18" pathLength="100"/></svg><span><strong>${t}</strong><small>The clock is stopped</small></span>`}$('rescR').style.strokeDashoffset=100-u*100}
@@ -70,4 +72,4 @@ const Rescue=(()=>{
     init(){setTimeout(()=>{if(window.dryline)dryline.Rescue=Rescue},0)}});
   // for tests and pictures: put one kind of place beside the road ahead
   function demo(k,ahead=26){const o=roadAt(P0.x,P0.z,P0.yaw),x0=P0.x+Math.sin(o.a)*ahead,z0=P0.z-Math.cos(o.a)*ahead,x=o.ax==='x'?x0:rx(o.k,z0),z=o.ax==='x'?rz(o.k,x0):z0;const gap={tree:5,cows:13}[k]||19;let q;for(const sd of[1,-1]){const d=(o.hw+gap)*sd;q={x,z,hx:x+(o.ax==='x'?0:d),hz:z+(o.ax==='x'?d:0),gap,k};q.a=Math.atan2(q.x-q.hx,q.z-q.hz);if(FREE(q.hx,q.hz,13))break}F.spots.push(q);dress(q);herd(q);return q}
-  return{F,ITEM,KIND,need,LIGHT,demo}})();
+  return{F,ITEM,KIND,need,LIGHT,demo,list:LIST}})();

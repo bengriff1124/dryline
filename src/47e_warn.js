@@ -1,6 +1,6 @@
 // ===== Warnings: Dot speaks up when a storm heads for a town or a farm =====
 // Real chasers and spotters call in what they see, and that is how many warnings get confirmed. Here a photo or clip of that
-// storm is the report: it sets off the sirens and pays a bonus. If nobody sends one, the sirens still go off in time. Nobody is ever hurt.
+// storm is the report. Dot passes it on, the town sounds its sirens, and it pays a bonus. If nobody sends one, the sirens still go off in time. Nobody is ever hurt.
 const Warn=(()=>{
   const F={L:[],T:0,seen:new Set(),n:0,quiet:0,towns:0,farms:0},TOWN=130,FARM=60;
   // seconds until the storm is closest to a place, and how far it misses by
@@ -14,10 +14,10 @@ const Warn=(()=>{
       Roads.near(Roads.map.towns,o.x,o.z,2300,(t,X,Z)=>{const x=X+Roads.TW/2,z=Z+Roads.TH/2,p=pass(o,s,x,z),k='t'+t.n;if(F.quiet>20||F.towns>1||!p||p.t<6||p.t>TOWN||p.d>Roads.TW/2+110||F.seen.has(k))return;if(!hit||p.t<hit.t)hit={k,x,z,t:p.t,n:t.n,town:1}});
       if(!hit&&tor&&F.quiet<=0&&F.farms<1)for(const h of inst.house.items){if(h.hurt||Roads.townAt(h.x,h.z))continue;const p=pass(o,s,h.x,h.z),k='f'+s.id+Math.round(h.x)+'_'+Math.round(h.z);if(!p||p.t<6||p.t>FARM||p.d>95||F.seen.has(k))continue;if(!hit||p.t<hit.t)hit={k,x:h.x,z:h.z,t:p.t,n:null,town:0}}
       if(!hit)continue;F.seen.add(hit.k);F.quiet=70;hit.town?F.towns++:F.farms++;F.L.push({...hit,s,id:s.id,end:hit.t+25});const near=tor?'tornado':'storm';
-      say(hit.town?`${hit.n} is in that ${near}’s path! Send a picture and I will sound the sirens.`:`A farm is in that tornado’s path! Send a picture and I will call them.`,'warn',5.5,{ttl:14});Snd.alert()}}
-  function step(d){F.quiet-=d;F.T-=d;if(F.T<=0){F.T=1;look()}for(let i=F.L.length-1;i>=0;i--){const w=F.L[i];w.end-=d;const gone=storms[w.s.k]!==w.s||w.s.id!==w.id||w.s.st!=='rot'&&w.s.st!=='tor';if(w.end>0&&!gone)continue;F.L.splice(i,1);const who=w.town?`Everyone in ${w.n}`:'The family on that farm';say(w.ok?`${who} got to shelter in time. Your report did that.`:`The sirens went off. ${who} got to shelter in time.`,'talk',4.6)}}
+      say(hit.town?`${hit.n} is in that ${near}’s path! Send a picture and I will call it in.`:`A farm is in that tornado’s path! Send a picture and I will call them.`,'warn',5.5,{ttl:14});Snd.alert()}}
+  function step(d){F.quiet-=d;F.T-=d;if(F.T<=0){F.T=1;look()}for(let i=F.L.length-1;i>=0;i--){const w=F.L[i];w.end-=d;const gone=storms[w.s.k]!==w.s||w.s.id!==w.id||w.s.st!=='rot'&&w.s.st!=='tor';if(w.end>0&&!gone)continue;F.L.splice(i,1);const who=w.town?`Everyone in ${w.n}`:'The family on that farm';say(w.ok?`${who} got to shelter in time. Your report helped.`:`The sirens went off. ${who} got to shelter in time.`,'talk',4.6)}}
   Mods.add({begin(){F.L=[];F.seen.clear();F.T=2;F.quiet=0;F.n=F.towns=F.farms=0;aimed()},step,
-    deliver(o){const s=o.e&&o.e.main&&(o.e.main.k==='tor'||o.e.main.k==='wall'||o.e.main.k==='wide')&&o.e.main.s,w=s&&F.L.find(w=>w.s===s&&!w.ok)||o.e&&o.e.tors&&F.L.find(w=>!w.ok&&o.e.tors.some(t=>t.s===w.s));if(!w||!o.n)return;w.ok=1;const p=[400,300,200][Math.min(F.n++,2)];o.pts+=p;o.tags.unshift({t:'Warning report',p,c:'new'});o.line=w.town?`Got it. The sirens are on in ${w.n}. That is why we do this, honey.`:'Got it. I called the farm, and they are heading for the cellar.'},
+    deliver(o){const s=o.e&&o.e.main&&(o.e.main.k==='tor'||o.e.main.k==='wall'||o.e.main.k==='wide')&&o.e.main.s,w=s&&F.L.find(w=>w.s===s&&!w.ok)||o.e&&o.e.tors&&F.L.find(w=>!w.ok&&o.e.tors.some(t=>t.s===w.s));if(!w||!o.n)return;w.ok=1;const p=[400,300,200][Math.min(F.n++,2)];o.pts+=p;o.tags.unshift({t:'Warning report',p,c:'new'});o.line=w.town?`Got it. I called it in, and the sirens are on in ${w.n}. That is why we do this, honey.`:'Got it. I called the farm, and they are heading for the cellar.'},
     radar(x,pt,big,u,N){for(const w of F.L){let[a,b]=pt(w.x,w.z);const r=(big?13:9)*u;if(a<r||b<r||a>N-r||b>N-r)continue;const q=calm?.5:(K.t*.9)%1;x.lineWidth=2.4*u;x.strokeStyle=w.ok?'#5fd08a':'#ff9d1e';x.beginPath();x.arc(a,b,r*(w.ok?1:.7+q*.7),0,7);x.stroke();x.beginPath();const h=r*.5;x.moveTo(a-h,b+h);x.lineTo(a-h,b-h*.15);x.lineTo(a,b-h);x.lineTo(a+h,b-h*.15);x.lineTo(a+h,b+h);x.closePath();x.fillStyle=x.strokeStyle;x.fill()}},
     init(){setTimeout(()=>{if(window.dryline)dryline.Warn=Warn},0)}});
   return{F,look,pass,lean}})();

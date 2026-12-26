@@ -2,7 +2,7 @@
 """tools/camset_test.py [picture folder] : the camera settings, by touch and keyboard, on small and large screens.
 Build first (tools/build.sh). Exits with 1 if anything fails."""
 import sys,os,io,threading,http.server,functools
-from PIL import Image,ImageStat
+from PIL import Image,ImageStat,ImageChops
 from playwright.sync_api import sync_playwright
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));PICS=sys.argv[1] if len(sys.argv)>1 else None;bad=[]
 class H(http.server.SimpleHTTPRequestHandler):
@@ -22,8 +22,8 @@ with sync_playwright() as p:
         g=page(w,h);E=g.evaluate;n=f'{w}x{h} ';m=E(OPEN,True)
         r=E("""()=>{const o=[],B=['bCamS','bCamX','shut'].map(i=>[i,document.getElementById(i).getBoundingClientRect()]);for(const[i,r]of B){if(r.left<0||r.top<0||r.right>innerWidth||r.bottom>innerHeight)o.push(i+' off screen');if(r.height<44)o.push(i+' small');for(const[j,q]of B)if(i<j&&r.left<q.right-1&&q.left<r.right-1&&r.top<q.bottom-1&&q.top<r.bottom-1)o.push(i+' on '+j)}for(const e of document.querySelectorAll('.cl button'))if(e.scrollWidth>e.clientWidth+1)o.push('cut '+e.id);const z=document.querySelector('.lens').getBoundingClientRect();if(z.bottom>B[0][1].top+1)o.push('buttons on the lens');return o}""");ok(n+'the buttons fit',m=='cam' and not r,r)
         if PICS: os.makedirs(PICS,exist_ok=True);E('dryline.render()');g.screenshot(path=f'{PICS}/{w}_cam.png')
-        F=E('dryline.K.fr');shot=lambda:ImageStat.Stat(Image.open(io.BytesIO(g.screenshot(clip={'x':F['x'],'y':F['y'],'width':F['w'],'height':F['h']})))).mean;E('for(let i=0;i<3;i++){dryline.step(.03);dryline.render()}');s0=shot()
-        g.locator('#bCamS').tap();E('dryline.step(.03);dryline.render()');s1=shot();ok(n+'the picture still shows behind the panel',max(abs(x-y) for x,y in zip(s0,s1))<6,[[round(x) for x in s] for s in(s0,s1)])
+        F=E('dryline.K.fr');shot=lambda:Image.open(io.BytesIO(g.screenshot())).convert('RGB').crop([round(q) for q in(F['x'],F['y'],F['x']+F['w'],F['y']+F['h'])]);E('for(let i=0;i<3;i++){dryline.step(.03);dryline.render()}');s0=shot()
+        g.locator('#bCamS').tap();E('dryline.step(.03);dryline.render()');df=max(ImageStat.Stat(ImageChops.difference(s0,shot())).mean);ok(n+'the picture still shows beside the panel',df<12,round(df,1))
         r=E("""()=>{const o=[],p=document.getElementById('csB'),f=document.getElementById('fr').getBoundingClientRect(),q=document.getElementById('camSet').getBoundingClientRect();if(p.scrollWidth>p.clientWidth+1)o.push('too wide');if(q.top<f.bottom-1&&q.left<f.right-1)o.push('covers the picture');for(const e of p.querySelectorAll('button')){if(e.scrollWidth>e.clientWidth+1)o.push('cut '+e.textContent);if(e.getBoundingClientRect().height<44)o.push('small '+e.textContent)}return o}""");ok(n+'the panel fits beside the picture',E('dryline.CamSet.open') and not r,r)
         if PICS: E('dryline.render()');g.screenshot(path=f'{PICS}/{w}_set.png')
         for k,v in(('trig',0),('grid',0),('aim',2)): g.locator(f'#camSet [data-k={k}][data-v="{v}"]').tap()
@@ -37,7 +37,7 @@ with sync_playwright() as p:
     r=[round(lum(v)) for v in(0,1,2)];ok('brightness changes the picture',r[0]+8<r[1]<r[2]-8,r)
     def turn(v): E("v=>{dryline.SAVE.cam={aim:v};dryline.K.ox=0}",v);g.keyboard.press('ArrowRight');return E('dryline.K.ox')
     r=[turn(v) for v in(0,1,2)];ok('aiming speed',0<r[0]<r[1]<r[2],r)
-    E("dryline.SAVE.cam={find:0}");E("dryline.closeCam&&0");g.keyboard.press('Escape');E("dryline.openCam();for(let i=0;i<3;i++)dryline.step(.03)");a=E("[!dryline.K.sub,Math.abs(dryline.K.zoom-.2)<.01]");E("dryline.SAVE.cam={}");g.keyboard.press('Escape');E("dryline.openCam()");ok('finding the storm can be turned off',a==[True,True] and E("!!dryline.K.sub"),a)
+    E(OPEN,True);E("dryline.SAVE.cam={find:0}");g.keyboard.press('Escape');E("dryline.openCam();for(let i=0;i<3;i++)dryline.step(.03)");a=E("[!dryline.K.sub,Math.abs(dryline.K.zoom-.2)<.01]");E("dryline.SAVE.cam={};dryline.storms[0].g=1");g.keyboard.press('Escape');E("dryline.openCam()");ok('finding the storm can be turned off',a==[True,True] and E("!!dryline.K.sub"),a)
     sh="()=>{const d=dryline,l=[];for(let i=0;i<40;i++){d.step(.03);l.push(d.cam.rotation.z)}return Math.max(...l)-Math.min(...l)}";E("dryline.SAVE.cam={shake:0}");x=E(sh);E("dryline.SAVE.cam={}");y=E(sh);ok('hand shake',x==0 and y>0,[x,y])
     g.keyboard.press('s');q=E('dryline.CamSet.open');g.keyboard.press('Space');ok('keyboard: S opens, Space presses Done and takes no photo',q and not E('dryline.CamSet.open') and E('dryline.G.mode')=='cam');g.keyboard.press('s');g.keyboard.press('Escape');ok('Escape closes only the panel',E('[dryline.CamSet.open,dryline.G.mode]')==[False,'cam'])
     b.close()

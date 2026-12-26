@@ -13,7 +13,7 @@ const Howto=(()=>{
   const back=()=>{show(from);Snd.tick2()};
   Mods.html(`<style>
 #how{overflow:clip;flex-direction:column;align-items:center;gap:10px;background:linear-gradient(#ffffff0a,#fff0 300px),var(--leather) 0 0/96px,#181c1e;z-index:5}#how.on{display:flex}#how>*{width:min(760px,100%);flex:none}
-#how #hBody{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:2px 2px 16px}
+#how #hBody{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:0 2px 16px}
 .hs{background:#fbf8ee;color:var(--ink);border-radius:9px;margin-bottom:8px}.hs summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:50px;padding:6px 15px 3px;font-weight:900;font-size:18px;line-height:1.15}.hs summary::-webkit-details-marker{display:none}
 .hs summary::after{content:"";flex:none;width:9px;height:9px;border:solid #006a4b;border-width:0 3px 3px 0;transform:translateY(-3px) rotate(45deg)}.hs[open] summary::after{transform:translateY(2px) rotate(225deg)}.hs summary:focus-visible{outline:3px solid #ffc61a;outline-offset:-3px;border-radius:9px}
 .hx{padding:0 15px 12px;font-size:16.5px;line-height:1.4}.hx p{margin:0 0 9px}.hx ol{margin:0 0 9px;padding-left:24px}.hx li{padding:2px 0}.hx h4{margin:12px 0 5px;font-size:16px;font-weight:900;color:#006a4b}.hx dl{margin:0}.hx dt{font-weight:800}.hx dd{margin:0 0 8px;color:#39423f}

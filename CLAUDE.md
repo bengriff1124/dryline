@@ -160,6 +160,6 @@ Phones refuse a program whose vertex and fragment stages declare the same unifor
 - Test: `python3 tools/real_test.py [picture folder]`.
 
 ## Camera settings, How to play (Dec 26)
-- `src/49_camset.js`: the Settings button on the camera (S on a keyboard). `CamSet.get(k)` reads `SAVE.cam`: `trig` lightning trigger (shown only to owners), `light` brightness, `aim` drag and arrow speed, `find` point at the storm, `shake`, `grid`. No `SAVE.cam` must behave exactly as before. The clock waits while the panel is open. Only the list inside the panel scrolls: a scrolling box with its own solid background was painted over the picture by Chrome.
+- `src/49_camset.js`: the Settings button on the camera (S on a keyboard). `CamSet.get(k)` reads `SAVE.cam`: `trig` lightning trigger (shown only to owners), `light` brightness, `aim` drag and arrow speed, `find` point at the storm, `shake`, `grid`. No `SAVE.cam` must behave exactly as before. The clock waits while the panel is open. The list inside the panel needs `will-change:transform`: without it Chrome covered the picture on an upright phone.
 - `src/49_howto.js` draws the How to play page and the versions; the words are in `src/48_howto.js`. Chasers, parts, field gear, towns and risks are read from the game. The button on the title, pause and career screens says so when there is a version the player has not seen (`SAVE.seenV`).
 - Tests: `python3 tools/camset_test.py [picture folder]`, `python3 tools/howto_test.py [picture folder]`.

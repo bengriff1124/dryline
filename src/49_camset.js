@@ -1,5 +1,5 @@
 // ===== Camera settings: a Settings button on the camera, and a panel over the camera body =====
-// Only the list scrolls: a scrolling box with a solid background was painted a second time, over the picture, by Chrome.
+// Only the list scrolls, on a layer of its own (will-change): without that, Chrome covered the picture on an upright phone.
 // The picture stays in view, so a change shows at once, and the world waits while the panel is open. Saved in SAVE.cam; {} is normal.
 const CamSet=(()=>{
   const N={trig:1,find:1,shake:1,grid:1,aim:1,light:1},ON=['Off','On'];
@@ -14,10 +14,10 @@ const CamSet=(()=>{
 .cl{display:grid;gap:8px;justify-self:start}.cl .alt{min-height:50px;padding-left:12px;padding-right:12px;font-family:Overpass,Arial,sans-serif}.cl #bCamX{justify-self:stretch}
 #fr.nogrid{background:radial-gradient(ellipse at center,#0000 62%,#0005 100%)}#ev i{margin-left:calc(-4px + var(--evb,0px))}
 #cbar>#camSet{display:none;position:absolute;inset:0;width:auto;z-index:3;grid-template-rows:auto minmax(0,1fr);background:#1b2022;color:#fffdf5;font-family:Overpass,Arial,sans-serif}
-#cbar>#camSet.on{display:grid}#csB{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;display:grid;align-content:start;gap:13px;padding:0 16px calc(16px + var(--sb))}@media (orientation:landscape){#cbar>#camSet{padding-right:var(--sr)}}
+#cbar>#camSet.on{display:grid}#csB{will-change:transform;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;display:grid;align-content:start;gap:13px;padding:0 16px calc(16px + var(--sb))}@media (orientation:landscape){#cbar>#camSet{padding-right:var(--sr)}}
 .ch{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px 8px}.ch b{font-size:18px;font-weight:900;line-height:1.1}.ch .alt{min-height:46px;padding-left:15px;padding-right:15px}
 .cr span{display:block;font-weight:700;font-size:16px;line-height:1.2;margin-bottom:5px}.cr small{display:block;font-size:14px;line-height:1.25;color:#cfd4cd;margin-top:5px}.cr div{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:5px}
-.cr button,#csN{min-height:44px;padding:2px;border-radius:9px;border:0;font:700 15px/1.1 Overpass,Arial,sans-serif;background:#2c404b;color:#fffdf5}.cr [aria-pressed=true]{background:#ffcd48;color:#14191b}#csN{background:none;color:#ffda6b}#csN:disabled{opacity:.45}
+.cr button,#csN{touch-action:pan-y;min-height:44px;padding:2px;border-radius:9px;border:0;font:700 15px/1.1 Overpass,Arial,sans-serif;background:#2c404b;color:#fffdf5}.cr [aria-pressed=true]{background:#ffcd48;color:#14191b}#csN{background:none;color:#ffda6b}#csN:disabled{opacity:.45}
 .cr button:focus-visible,#csN:focus-visible{outline:3px solid #fff;outline-offset:-3px}
 @media (max-height:620px) and (orientation:portrait){.cl{gap:6px}.cl .alt{min-height:44px;font-size:15px;padding-left:9px;padding-right:9px}}
 @media (orientation:landscape) and (max-width:700px){.cbtn #shut{width:92px;height:92px}.cl .alt{min-height:46px;font-size:14.5px;padding-left:7px;padding-right:7px}.cr button{font-size:13.5px}.ch b{font-size:16px}.ch .alt{padding-left:10px;padding-right:10px;font-size:15px}}

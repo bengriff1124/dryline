@@ -243,7 +243,7 @@ const Post=(()=>{
       const wet=this.wet,mud=this.mud,gl2=wet>.02||mud>.02;if(gl2){const q=glass.uniforms;q.tm.value=calm?3:U.uT.value;q.wet.value=wet;q.mud.value=mud;q.asp.value=w/h;q.run.value=sp*.01;pass(glass,gls);u.dirt.value.copy(U.uDust.value).multiplyScalar(.22).multiply(U.uSkyUp.value)}
       const hy=.5+Math.tan(-cam.rotation.x)/pr.value.y*.5,tele=cl(40/cam.fov,.4,3);
       u.t.value=main.texture;u.b.value=chain[1].texture;u.m.value=blur?mo.texture:chain[0].texture;u.ai.value=air?air.texture:null;u.g.value=gls.texture;u.ad.value=ad[0].texture;
-      u.expo.value=this.expo;u.tm.value=calm?0:U.uT.value;u.res.value.set(w,h);
+      u.expo.value=this.expo*(photo?CamSet.expo:1);u.tm.value=calm?0:U.uT.value;u.res.value.set(w,h);
       u.k.value.set(full?.011:0,full?.9:mid?.6:0,blur,lit);u.sh.value.set(hy,full&&!calm&&day>.7&&U.uWet.value<.1?2.6*tele:0,gl2?1:0,photo?.022:.015);
       pass(dev,null)}}})();
 Q.on.push(()=>Post.lock||Post.size());

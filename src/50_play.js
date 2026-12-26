@@ -25,7 +25,7 @@ function subject(){ // what the lens should swing to
 function subjPoint(s,o){const t=s.tor;if(t&&t.d>.35)return o.set(mix(t.x,s.x,.5),hgt(t.x,t.z)+CLOUD*.5,mix(t.z,s.z,.5));const D=Math.hypot(s.x-P0.x,s.z-P0.z);return s.st==='rot'&&D<1300?o.set(s.x,300,s.z):o.set(s.x+120*s.g,620,s.z-90*s.g)}
 function subjFill(s){const t=s.tor,D=Math.hypot(s.x-P0.x,s.z-P0.z);return t&&t.d>.35?[CLOUD,D]:s.st==='rot'&&D<1300?[640,D]:[1300,D]}
 function openCam(){if(G.mode!=='drive'||P0.air>0||Media.rec)return;if(Media.photo>0){pop('Still sending the last one');return}G.mode='cam';finder();K.camAt=performance.now();K.ox=K.oy=0;K.sub=subject();inp.ana=0;padDot(0);
-  if(K.sub){const[h,D]=subjFill(K.sub),a=2*Math.atan(h/2/D),want=a/.6;K.zoom=fovZoom(cl(2*Math.atan(Math.tan(Math.min(want,2.4)/2)/(K.fr.h/H))*57.3,8,108))}else K.zoom=.2;$('zoom').value=K.zoom*100;K.zoom=cl(K.zoom);
+  if(K.sub){const[h,D]=subjFill(K.sub),a=2*Math.atan(h/2/D),want=a/.6;K.zoom=fovZoom(cl(2*Math.atan(Math.tan(Math.min(want,2.4)/2)/(K.fr.h/H))*57.3,8,108))}else K.zoom=.2;$('zoom').value=K.zoom*100;K.zoom=cl(K.zoom);if(!CamSet.get('find'))CamSet.point();CamSet.look();
   $('cam').classList.add('on');$('hud').classList.remove('on');rig.visible=false;Snd.tick2()}
 function closeCam(){G.mode='drive';$('cam').classList.remove('on');$('hud').classList.add('on');rig.visible=true}
 const _cp=V(),_cq=new T.Quaternion();
@@ -39,7 +39,7 @@ function setCam(dt){
   else if(G.mode==='cam'||G.mode==='air'){
     const ex=k.x,ez=k.z,ey=k.y+2.7;cam.position.set(ex,ey,ez);cam.fov=zoomFov(K.zoom);let a=k.yaw,p=.05;
     if(K.sub&&storms[K.sub.k]===K.sub){subjPoint(K.sub,_v);a=Math.atan2(_v.x-ex,-(_v.z-ez));p=Math.atan2(_v.y-ey,Math.hypot(_v.x-ex,_v.z-ez))}
-    const th=Math.tan(cam.fov/114.6);a+=K.ox;p=cl(p+K.oy,-.5,1.25)-Math.atan((H/2-K.fr.cy)/(H/2)*th);const sh=calm?0:.0012+cl(1-(k.near||999)/260)*.005;cam.rotation.set(p+wob(K.t,1)*sh,-a+wob(K.t*.9,5)*sh,wob(K.t*.7,3)*sh*.8,'YXZ')}
+    const th=Math.tan(cam.fov/114.6);a+=K.ox;p=cl(p+K.oy,-.5,1.25)-Math.atan((H/2-K.fr.cy)/(H/2)*th);const sh=calm||!CamSet.get('shake')?0:.0012+cl(1-(k.near||999)/260)*.005;cam.rotation.set(p+wob(K.t,1)*sh,-a+wob(K.t*.9,5)*sh,wob(K.t*.7,3)*sh*.8,'YXZ')}
   else if(G.mode==='title'||G.mode==='days'){const t=calm?0:Math.sin(K.t*.18)*.05;const a=k.yaw+t,sx=Math.sin(a),sz=-Math.cos(a);cam.fov=pt?72:46;cam.position.set(k.x-sx*9-sz*3.2,k.y+1.7,k.z-sz*9+sx*3.2);cam.position.y=Math.max(cam.position.y,hgt(cam.position.x,cam.position.z)+.9);cam.rotation.set(pt?.03:.1,-(k.yaw-(pt?.30:.17)+t*.5),0,'YXZ')}
   else if(G.mode==='garage')garageCam(dt,pt);
   else if(G.mode==='crew'){const a=-.62+(calm?0:Math.sin(K.t*.3)*.3),rr=pt?10.5:8.6;cam.fov=pt?70:42;cam.position.set(k.x+Math.sin(a)*rr,k.y+2.3,k.z+Math.cos(a)*rr);const L=Math.atan2(k.x-cam.position.x+(pt?0:3.1),-(k.z-cam.position.z));cam.rotation.set(pt?-.3:-.2,-L,0,'YXZ')}
@@ -63,7 +63,7 @@ function setCam(dt){
 // ===== Photos =====
 function project(x,y,z){_v.set(x,y,z).project(cam);if(_v.z>1)return null;const f=K.fr;return[((_v.x+1)/2*W-f.cx)/(f.w/2),((1-_v.y)/2*H-f.cy)/(f.h/2)]}
 function snap(){
-  if(G.mode!=='cam')return;const e=readFrame(K.fr);render();const f=K.fr,c=$('ph'),x=c.getContext('2d'),v=R.domElement,sx=v.width/W,sy=v.height/H;x.drawImage(v,f.x*sx,f.y*sy,f.w*sx,f.h*sy,0,0,c.width,c.height);
+  if(G.mode!=='cam'||CamSet.open)return;const e=readFrame(K.fr);render();const f=K.fr,c=$('ph'),x=c.getContext('2d'),v=R.domElement,sx=v.width/W,sy=v.height/H;x.drawImage(v,f.x*sx,f.y*sy,f.w*sx,f.h*sy,0,0,c.width,c.height);
   Snd.shut();$('fl').className='';void $('fl').offsetWidth;if(!calm)$('fl').className='on';
   if(!e.main){G.streak=0;Media.photo=2;Snd.bad();return deliver({title:'',n:0,pts:0,tags:[{t:'No storm',p:0,c:'dull'}],line:lineOf('none')})}
   Media.photo=Media.PHOTO_WAIT;const r=worth(e,'photo'),pts=finishScore(e,r,'photo');
@@ -139,7 +139,7 @@ function drawRing(){if(K.ring===K.zoom)return;K.ring=K.zoom;const c=$('ring'),w=
   x.textAlign='center';x.textBaseline='middle';const mm=lensMM(zoomFov(K.zoom));let last=-99;for(const f of[15,20,28,35,50,70,100,135,200,300]){const z=mmZoom(f);if(z<-.005||z>1.005)continue;const a=at(z);if(a-last<33||a<14||a>w-14)continue;last=a;const near=Math.abs(Math.log(mm/f))<.12;x.font='700 14px B612,Overpass,Arial,sans-serif';x.fillStyle=near?'#ffc94a':'#eef2f0';x.globalAlpha=near?1:.55+.45*cl(Math.cos(Math.asin(cl((a-w/2)/R,-1,1)))*1.2);x.fillText(f,a,11.5);x.fillRect(a-.75,20,1.5,6);x.globalAlpha=1}
   x.fillStyle='#000a';x.fillRect(X-3.5,y0,7,y1-y0);x.fillStyle='#ff9d1e';x.fillRect(X-2,y0-3,4,y1-y0+1);x.fillStyle='#ffd79a';x.fillRect(X-2,y0-3,1.2,y1-y0+1)}
 function step(dt){ // dt is real time
-  K.t+=dt;const slow={cam:.13,air:.03,radar:.05,pause:0,end:.15,...Mods.slow}[G.mode]??1;const d=dt*slow;U.uT.value+=G.on?d:dt;
+  K.t+=dt;const slow={cam:.13,air:.03,radar:.05,pause:0,end:.15,...Mods.slow}[G.mode]??1;const d=dt*(CamSet.open?0:slow);U.uT.value+=G.on?d:dt;
   for(const b of bolts)if(b.t>0){b.t-=d+(G.on?0:0);if(!G.on)b.t-=dt;b.m.material.opacity=cl(b.t/b.life*1.6)*(calm?1:.65+.35*Math.sin(b.t*70));if(b.t<=0)b.m.visible=false}
   U.uFl.value.w*=Math.exp(-(G.on?d:dt)*5);
   if(G.on&&d>0){
@@ -164,7 +164,7 @@ function step(dt){ // dt is real time
 }
 
 // ===== Screens =====
-const show=id=>{for(const s of document.querySelectorAll('.scr'))s.classList.toggle('on',s.id===id);$('hud').classList.toggle('away',!!id);K.cover=/^(hub|shop|days|end|guide|quiz|mates|meet|fore|who|fam)$/.test(id)};
+const show=id=>{for(const s of document.querySelectorAll('.scr'))s.classList.toggle('on',s.id===id);$('hud').classList.toggle('away',!!id);K.cover=/^(hub|shop|days|end|guide|how|quiz|mates|meet|fore|who|fam)$/.test(id)};
 function poster(q){ // the scene behind the menus; q puts the storm behind the parked rig
   const d=Math.min(DAYS.length-1,0);place(d);P0.sp=0;const s=newStorm(0,P0.x+760,P0.z-150,'tor',30);s.dur=1e9;touch(s,1,1e9);Object.assign(s.tor,{d:1,str:1,x:P0.x+715,z:P0.z-150,down:true});if(q){s.x=P0.x+430;s.z=P0.z-600;s.tor.x=s.x-30;s.tor.z=s.z+20}s.t=40;s.g=1;setRig()}
 function title(){Trip.home();Career.on=false;G.on=false;G.mode='title';show('title');$('hud').classList.remove('on');$('cam').classList.remove('on');$('rank').textContent=SAVE.hype?`${rankOf(SAVE.hype)}, ${SAVE.hype.toLocaleString('en-US')} career hype`:'Pick a chaser, race to the storm, get the shot';$('bStart').textContent='Single chase';$('bCareer').hidden=false;$('bCareer').textContent=SAVE.career?'Continue career':'Start career';if(SAVE.career)$('rank').textContent=(SAVE.career.fav?'Dot’s favorite':'Show '+(SAVE.career.show+1))+' · '+rankOf(SAVE.hype||0)+' · '+(SAVE.hype||0).toLocaleString('en-US')+' hype'}
@@ -314,7 +314,7 @@ if(!noGL){
   document.addEventListener('visibilitychange',()=>{if(document.hidden)resetPad()});
   // viewfinder: drag to aim, pinch or slide to zoom
   // One finger, the mouse or a trackpad swipe aims and never zooms. Zoom needs a clear pinch, the lens ring, a wheel or + and -.
-  const pts=new Map(),cv=$('cam');let pd=0,pinch=0;const setZoom=z=>{K.zoom=cl(z);$('zoom').value=K.zoom*100},aim=(dx,dy)=>{const s=cam.fov/57.3/H;K.ox=cl(K.ox-dx*s,-3.1,3.1);K.oy=cl(K.oy+dy*s,-.8,.8)};
+  const pts=new Map(),cv=$('cam');let pd=0,pinch=0;const setZoom=z=>{K.zoom=cl(z);$('zoom').value=K.zoom*100},aim=(dx,dy)=>{const s=cam.fov/57.3/H*CamSet.speed;K.ox=cl(K.ox-dx*s,-3.1,3.1);K.oy=cl(K.oy+dy*s,-.8,.8)};
   const gap=()=>{const[a,b]=[...pts.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])};
   cv.addEventListener('pointerdown',e=>{if(e.target.closest('button,input')||pts.size>1)return;if($('zoom')===document.activeElement)$('zoom').blur();cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);pinch=0;if(pts.size===2)pd=gap()});
   cv.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;
@@ -331,7 +331,7 @@ if(!noGL){
       else inp[KEY[k]]=1;
       e.preventDefault()
     }else if(e.repeat)return;else if(k==='x')togglePark();else if(k==='c')openCam();else if(k==='v')rollClip();else if(k==='r')openRadar();else if(k==='p'||k==='Escape')park(true)}
-    else if(m==='cam'){if(k.startsWith('Arrow')){e.preventDefault();$('zoom').blur()}const s=cam.fov/57.3*.05;if(k==='ArrowLeft')K.ox-=s;else if(k==='ArrowRight')K.ox+=s;else if(k==='ArrowUp')K.oy+=s;else if(k==='ArrowDown')K.oy-=s;else if(k==='+'||k==='=')setZoom(K.zoom+.05);else if(k==='-')setZoom(K.zoom-.05);else if((k===' '||k==='c')&&!e.repeat){e.preventDefault();snap()}else if(k==='Escape')closeCam()}
+    else if(m==='cam'){if(k.startsWith('Arrow')){e.preventDefault();$('zoom').blur()}const s=cam.fov/57.3*.05*CamSet.speed;if(k==='ArrowLeft')K.ox-=s;else if(k==='ArrowRight')K.ox+=s;else if(k==='ArrowUp')K.oy+=s;else if(k==='ArrowDown')K.oy-=s;else if(k==='+'||k==='=')setZoom(K.zoom+.05);else if(k==='-')setZoom(K.zoom-.05);else if((k===' '||k==='c')&&!e.repeat){e.preventDefault();snap()}else if(k==='Escape')closeCam()}
     else if(m==='air'&&!e.repeat)endAir();else if(m==='radar'&&(k==='r'||k==='Escape'))closeRadar();else if(m==='pause'&&(k==='p'||k==='Escape'))park(false);else if(m==='garage'){if(e.target.id!=='gPlate')garageKey(k,e)}else if(k==='Escape'&&!e.repeat&&(m==='crew'||m==='days'))$(m==='crew'?'bBack1':'bBack2').click();else if(m==='crew'){if(k==='ArrowLeft')turn(-1);if(k==='ArrowRight')turn(1)}});
   addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(k===" "){inp.hand=0;if(!advancedDrive())inp.drift=0}else if(KEY[k]==="drift")pedalUp();else if(KEY[k])inp[KEY[k]]=0});
   addEventListener('blur',()=>{for(const k in inp)inp[k]=0;resetPad();pts.clear();pinch=0});addEventListener('contextmenu',e=>e.preventDefault());
@@ -346,9 +346,9 @@ if(!noGL){
   tap('bGfx',()=>{Boot.fall=0;try{localStorage.removeItem('dryline.fall2');localStorage.removeItem('dryline.safe2')}catch(e){}const k=Object.keys(GFX);setGfx(k[(k.indexOf(SAVE.gfx||'auto')+1)%3])});if(window.dryStop)K.dpr=1.75;else{setGfx(SAVE.gfx||'auto')}
   const frame=t=>{requestAnimationFrame(frame);if(window.dryStop)return;const ms=Pace.tick(t);if(ms===false)return;
     step(Math.min(.05,ms/1000||.016));if(G.mode!=='pause'&&G.mode!=='days'&&!K.cover)Boot.draw(render)};
-  window.dryline={Boot,Snd,rainbowIn,inst,Family,get PLAYERS(){return PLAYERS},title,Pace,Vol,Trees,Roads,Fields,Mods,radio,goGarage,garageTab,setLook,GARAGE,RigKit,layout,G,fitGear,Career,get SAVE(){return SAVE},goHub,goShop,buy,GEAR,HIRES,priceOf,levelOf,Parts,power,place5,paycheck,readFrame,P0,K,U,storms,inp,step,render,begin,openCam,snap,endAir,rollClip,Media,finish,title,goCrew,goDays,route,touch,openRadar,closeRadar,cars,turn,resize,setTier,Q,Post,Env,scene,cam,R,strike,place,populate,poster,setRig,roadAt,rx,rz,hgt,cross,SLOT,LOOK,T,marks:()=>marks,get rig(){return rig},get solids(){return solids},get msg(){return msg},finishScore,Parts,maxOf,opensAt,helpOf};
+  window.dryline={CamSet,Howto,Field,Boot,Snd,rainbowIn,inst,Family,get PLAYERS(){return PLAYERS},title,Pace,Vol,Trees,Roads,Fields,Mods,radio,goGarage,garageTab,setLook,GARAGE,RigKit,layout,G,fitGear,Career,get SAVE(){return SAVE},goHub,goShop,buy,GEAR,HIRES,priceOf,levelOf,Parts,power,place5,paycheck,readFrame,P0,K,U,storms,inp,step,render,begin,openCam,snap,endAir,rollClip,Media,finish,title,goCrew,goDays,route,touch,openRadar,closeRadar,cars,turn,resize,setTier,Q,Post,Env,scene,cam,R,strike,place,populate,poster,setRig,roadAt,rx,rz,hgt,cross,SLOT,LOOK,T,marks:()=>marks,get rig(){return rig},get solids(){return solids},get msg(){return msg},finishScore,Parts,maxOf,opensAt,helpOf};
   // the ground and plant pictures are half the download, and nothing waits for them: the grass comes in when they do
-  const land=()=>{const e=document.createElement('script');e.src='data_land.js';e.onload=()=>LandTex.start();document.head.appendChild(e)};
+  const land=()=>{const e=document.createElement('script');e.src='data_land.js';e.onload=()=>LandTex.start();const f=document.createElement('script');f.src='data_folk.js';setTimeout(()=>document.head.appendChild(f),1500);document.head.appendChild(e)};
   if(window.dryStop){land();requestAnimationFrame(frame)}
   else{document.documentElement.classList.add('boot');$('bStart').textContent='Loading the storm';requestAnimationFrame(()=>requestAnimationFrame(frame));setTimeout(land,400)} // Boot shows the menu after the first picture
 }

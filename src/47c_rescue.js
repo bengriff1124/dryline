@@ -26,9 +26,9 @@ const Rescue=(()=>{
     if(q.k==='home'){if(!q.real)add(Ruins.mesh('flat'),0,0);who(0,-2,f);who(1,-.9,f+.5,.2);who(2,.1,f+.1,-.2);car('sedan','#8f9aa3',9.5,5,.8,1);car('pickup','#5b6f86',-9,out-2.5,1.5)}
     else if(q.k==='roof'){if(!q.real)add(Ruins.mesh('torn'),0,0);who(0,-1.5,f);who(2,-.3,f+.3,.2);car('suv','#7d3b34',-8.5,out-2.5,1.6)}
     else if(q.k==='cellar'){add(Ruins.mesh('cellar'),4,3);add(Ruins.mesh('flat'),-6,-9,.3);who(1,2.6,6.4,.1);who(0,3.6,6.8,-.1);car('pickup','#a8a294',-7,out-2.5,1.5)}
-    else if(q.k==='cows'){who(3,0,out-4);who(2,1.4,out-4.4);car('pickup','#3f5f4a',-7,out-2.5,1.5)}
+    else if(q.k==='cows'){who(4,0,out-4);who(2,1.4,out-4.4);car('pickup','#3f5f4a',-7,out-2.5,1.5)}
     else{add(new T.Mesh(tree,Ruins.mesh('cellar').material),0,out+1,1.25);who(2,4,out-2.5);car('pickup','#c9c3b4',8,out-1.5,1.6)}
-    const n=1+Math.min(2,Career.on?Crew.active().length:1);for(let i=0;i<n;i++){const p=add(Ruins.person(3),-3+i*2.6+(q.k==='tree'?3:0),(q.k==='tree'?out:f-3.2),i*2);p.visible=false;p.userData.i=i;q.crew.push(p)}
+    const n=1+Math.min(2,Career.on?Crew.active().length:1);for(let i=0;i<n;i++){const p=add(Ruins.person(i%2?5:3),-3+i*2.6+(q.k==='tree'?3:0),(q.k==='tree'?out:f-3.2),i*2);p.visible=false;p.userData.i=i;q.crew.push(p)}
     // amber flashers on the parked car, seen from far away
     q.fl=[-1,1].map(s=>{const m=new T.Mesh(new T.SphereGeometry(.13,8,6),new T.MeshBasicMaterial({color:'#ff9d1e'}));const c=q.cars[q.cars.length-1];const a=-c.rotation.y;m.position.set(c.position.x+Math.cos(a)*s*.72-Math.sin(a)*2.35,c.position.y+.85,c.position.z+Math.sin(a)*s*.72+Math.cos(a)*2.35);g.add(m);return m});
     scene.add(g)}
@@ -54,8 +54,8 @@ const Rescue=(()=>{
     F.card=6;const e=$('resc');e.className='on ty';e.innerHTML=`<strong>Thank you!</strong><p>“${L[F.n++%L.length]}”</p><div><b>+${h} hype</b><b>+${LIGHT()} s of light</b>${pay}</div>`}
   let rk='';function ring(u,t){const e=$('resc');if(!e)return;if(!t){document.body.classList.remove('helping');if(F.card<=0)e.className='';rk='';return}document.body.classList.add('helping');e.className='on';if(rk!==t){rk=t;e.innerHTML=`<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18"/><circle id="rescR" cx="22" cy="22" r="18" pathLength="100"/></svg><span><strong>${t}</strong><small>The clock is stopped</small></span>`}$('rescR').style.strokeDashoffset=100-u*100}
   function tick(){if(!G.on)return;const t=K.t;for(const q of[...F.spots,...F.done]){if(!q.g)continue;const D=Math.hypot(q.hx-P0.x,q.hz-P0.z);q.g.visible=D<1100;if(D>400)continue;const busy=F.help>0&&F.q===q,on=(t*1.5%1)<.5;for(const m of q.fl)m.visible=on;
-      q.who.forEach((p,i)=>{const near=!q.ok&&!busy||q.ok&&t-q.t1<9;p.userData.arm.rotation.z=near?-2.75+(calm?.1:Math.sin(t*5.5+i*1.9)*.38):-Math.PI-.0+.16;const w=Math.atan2(P0.x-p.position.x,-(P0.z-p.position.z));p.rotation.y=-w});
-      q.crew.forEach(p=>{p.visible=busy||q.ok&&t-q.t1<9;if(!p.visible)return;const u=t*1.1+p.userData.i*2.1,b=busy?Math.max(0,Math.sin(u*2)):0;p.rotation.x=-b*.55;p.rotation.y=p.userData.a0+Math.sin(u*.5)*1.2;p.userData.arm.rotation.z=busy?-3+b*.8:-2.8+Math.sin(t*6)*.3})}}
+      q.who.forEach((p,i)=>{const near=!q.ok&&!busy||q.ok&&t-q.t1<9;const u=p.userData,e=u.e=mix(u.e??0,near&&(i===0||q.ok||Math.sin(t*.55+i*2.4)>-.2)?1:0,.08),v=calm?.5:.5+.5*Math.sin(t*5.2+i*1.9);Ruins.pose(p,e*(1-v),e*v);const w=Math.atan2(P0.x-p.position.x,-(P0.z-p.position.z));p.rotation.y=-w});
+      q.crew.forEach(p=>{p.visible=busy||q.ok&&t-q.t1<9;if(!p.visible)return;const u=t*1.1+p.userData.i*2.1,b=busy?Math.max(0,Math.sin(u*2)):0;const z=b*b*(3-2*b);if(!p.userData.m)p.rotation.x=-b*.55;p.rotation.y=p.userData.a0+Math.sin(u*.5)*1.2;Ruins.pose(p,z,busy?(1-z)*.9:0)})}}
   // while you help, the picture swings round to show the place, from the road side and clear of the rig
   function camera(dt,pt){if(!(F.help>0)||G.mode!=='drive'||!F.q){F.cam=null;return false}const q=F.q,c=Math.cos(q.a),s=Math.sin(q.a),ex=P0.x-q.hx,ez=P0.z-q.hz,rx_=ex*c-ez*s,near=q.k==='tree'||q.k==='cows',tz=q.k==='tree'?q.gap+1:q.k==='cows'?q.gap-2:q.real?7:4.5,R_=(q.k==='tree'?7:near?11:12)*(pt?1.15:1);
     if(!F.cam){const o=q.k==='tree'?[-9,-13,9,13]:[5,9,-5,14];F.cam={p:cam.position.clone(),r:cam.quaternion.clone(),f:cam.fov,t:0,x:o.find(v=>Math.abs(v-rx_)>5.5)??o[0]}}const C_=F.cam;C_.t+=dt;const lx=C_.x+(calm?0:Math.sin(C_.t*.3)*1.6),lz=tz+R_,x=q.hx+lx*c+lz*s,z=q.hz-lx*s+lz*c,X=q.hx+tz*s,Z=q.hz+tz*c,y=hgt(x,z)+(near?2.9:4.3),Y=hgt(X,Z)+(near?1:1.2);

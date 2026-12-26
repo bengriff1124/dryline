@@ -10,6 +10,11 @@ Played on a phone (touch) and on a laptop (keyboard). Both matter equally.
 - Third-party assets must be CC0 or an open licence, with the licence read and the source added to `data/CREDITS.md`.
 - Text on screen is in sentence case, short and plain. No emoji.
 
+## Every change that a player can notice
+1. Add a version on top of `VERSIONS` in `src/48_howto.js`: number, date, title, and what changed in a player's words. While a version is not live yet, add lines to it instead of making another.
+2. Correct the matching part of `HOWTO` in the same file. It is the tutorial the owner asked to keep current.
+3. `python3 tools/howto_test.py` fails when the game differs from `origin/main` without a new version. Run it after `git fetch origin main`.
+
 ## Run it
 ```
 bash tools/build.sh                      # src/ + data/ -> dist/ (index.html and data_*.js)
@@ -141,7 +146,7 @@ Phones refuse a program whose vertex and fragment stages declare the same unifor
 - `src/47b_ruins.js`: a house in a tornado's core becomes a wreck (`Ruins.F.L`, at most 8, `flat` or `torn` by wind speed). `populate()` rebuilds the land while driving, so `Ruins` hides the whole house again each time. It also builds the people (`Ruins.person`).
 - `src/47c_rescue.js`: when a tornado lifts, a place that needs help appears as an H on the radar (`KIND`: home, roof, cellar, cows, tree; a wrecked real house comes first). Stopping there freezes the show clock and `sun(s)` gives daylight back. Surveys use `sun` too. Everybody can help; the kit (`aid`) doubles it. **Nobody is ever hurt, and every line says they were in shelter.** `Rescue.demo(kind, metres)` puts one ahead for pictures.
 - `src/47e_warn.js`: Dot warns when a storm heads for a town (at most 2 a show) or a farm (1). A picture of that storm is the report and pays once. Without one the sirens still go off in time. Some storms start out aimed at a town, or real maps would hardly ever show this.
-- `src/47d_rocket.js`: modes `aimr` and `rocket`. Yellow dots must always mean a hit, so a locked rocket follows the tornado's small swerves.
+- `src/47d_rocket.js`: modes `aimr` and `rocket`. Plain rockets (`rocket`) hit from yellow dots up close and miss about one long shot in ten when the funnel sways; the owner wants that. Guided ones (`grocket`) steer and must never miss from yellow.
 - `glider` in `KIND` of `47b_drone.js` never hovers: hands off, it circles the storm.
 - In a career a drone that is not on the rig when the show ends, or when the player quits, is gone (`settle`). A drone that crashed can be picked up at the D until then. One-way gear and the drone a single chase lends are not affected.
 - Test: `python3 tools/newgear_test.py [picture folder [393x852 ...]]`.
@@ -153,3 +158,12 @@ Phones refuse a program whose vertex and fragment stages declare the same unifor
 - Thunder waits on `U.uT` in `Snd.late` and is dropped when the show ends. Never schedule a sound seconds ahead on the audio clock.
 - What is true, what is bent on purpose, and the sources: the last two sections of `data/WEATHER_SOURCES.md`.
 - Test: `python3 tools/real_test.py [picture folder]`.
+
+## Camera settings, How to play (Dec 26)
+- `src/49_camset.js`: the Settings button on the camera (S on a keyboard). `CamSet.get(k)` reads `SAVE.cam`: `trig` lightning trigger (shown only to owners), `light` brightness, `aim` drag and arrow speed, `find` point at the storm, `shake`, `grid`. No `SAVE.cam` must behave exactly as before. The clock waits while the panel is open. The list inside the panel needs `will-change:transform`: without it Chrome covered the picture on an upright phone.
+- `src/49_howto.js` draws the How to play page and the versions; the words are in `src/48_howto.js`. Chasers, parts, field gear, towns and risks are read from the game. The button on the title, pause and career screens says so when there is a version the player has not seen (`SAVE.seenV`).
+- Tests: `python3 tools/camset_test.py [picture folder]`, `python3 tools/howto_test.py [picture folder]`.
+
+## People and cattle (Dec 26)
+- `data/data_folk.js` (made by `tools/art/folk.py`, fetched after the first frames) holds six people: 0 farmer, 1 mother, 2 daughter, 3 and 5 crew, 4 rancher. Each has three poses: standing, and the two ends of a wave or a lift. `Ruins.person(i)` makes one and `Ruins.pose(p,a,b)` blends the poses. Without the file the old simple figures are used. Clothes must stay loose and modest.
+- `data/data_cattle.js` (made by `tools/art/cattle.py`) holds a standing and a grazing cow, near and far. The coat takes `PAINT.cow`; pale coats read as sheep.

@@ -41,15 +41,16 @@ const Field=(()=>{
     {id:'pods',n:'Storm pods',s:'Pods',c:500,p:100,i:ic('<path d="M4 22h24L22 13H10zM16 13V6M12 6h8M10 26h12"/>'),d:'Three heavy pods for every show. Monitor wind and pressure remotely. Keep travel lanes clear.'},
     {id:'balloon',n:'Weather balloons',s:'Balloon',c:350,p:100,i:ic('<circle cx="16" cy="11" r="8"/><path d="M16 19v5M13 24h6v5h-6z"/>'),d:'Two for every show. Sample the air aloft and review the nearest storm’s current trend.'},
     {id:'hail',n:'Hail kit',s:'Hail',c:200,p:100,i:ic('<circle cx="13" cy="12" r="7"/><path d="M4 26h24M8 26v-3M13 26v-4M18 26v-3M23 26v-4"/>'),d:'A roof sensor estimates hail size. Check readings from inside the rig.'},
-    {id:'trig',n:'Lightning trigger',c:300,p:100,d:'Works by itself: when a bolt lands in your frame, the camera fires before you could.'},
+    {id:'trig',n:'Lightning trigger',c:300,p:100,d:'Works by itself: when a bolt lands in your frame, the camera fires before you could. Turn it off in the camera settings.'},
     {id:'survey',n:'Survey kit',s:'Survey',c:250,p:350,i:ic('<path d="M4 27V14l12-8 12 8v13zM12 27v-8h8v8M9 6l3 6"/>'),d:'After a tornado crosses an empty barn, park there and rate the damage like the experts do. It gives you more daylight.'},
     {id:'dand',n:'Dandelions, pack of 3',s:'Dandelion',c:150,p:350,pack:3,i:ic('<circle cx="16" cy="10" r="3"/><path d="M16 13v15M16 7V2M13 8 8 4M19 8l5-4M12 11H5M20 11h7"/>'),d:'Foam drones built for one trip. Fly one into the funnel and it reports until it is gone. Shut it off to give up on one.'},
     {id:'owl',n:'Roof 360 camera',c:900,p:350,d:'Works by itself: when a tornado comes close, it saves a slow-motion replay from all around your rig.'},
-    {id:'rocket',n:'Sensor rockets, pack of 3',s:'Rocket',c:180,p:350,pack:3,i:ic('<path d="M16 3q6 6 6 14v5H10v-5q0-8 6-14zM10 17l-5 6v4l5-3M22 17l5 6v4l-5-3M14 27h4"/><circle cx="16" cy="13" r="2"/>'),d:'Aim at a tornado and fire. If one goes in, you get readings from inside the funnel.'},
+    {id:'rocket',n:'Sensor rockets, pack of 3',s:'Rocket',c:180,p:350,pack:3,i:ic('<path d="M16 3q6 6 6 14v5H10v-5q0-8 6-14zM10 17l-5 6v4l5-3M22 17l5 6v4l-5-3M14 27h4"/><circle cx="16" cy="13" r="2"/>'),d:'Aim at a tornado and fire. If one goes in, you get readings from inside the funnel. Nothing steers them, so the tornado can swerve away on a long shot. Get close and aim low to be sure.'},
+    {id:'grocket',n:'Guided rockets, pack of 3',s:'Guided',c:390,p:800,pack:3,i:ic('<path d="M16 3q6 6 6 14v5H10v-5q0-8 6-14zM10 17l-5 6v4l5-3M22 17l5 6v4l-5-3M13 27h6M4 10q0-5 5-7M28 10q0-5-5-7"/><circle cx="16" cy="13" r="2"/>'),d:'They steer themselves. Get the dots close to the funnel, wait for yellow, and they never miss. They stay inside longer, so the storm lab pays more.'},
     {id:'glider',n:'Longwing glider',s:'Glider',c:1200,p:350,i:ic('<path d="M2 17q14-7 28 0M16 6v20M11 26h10"/><circle cx="16" cy="8" r="2.5"/>'),d:'A drone with wings. It circles a storm by itself, farther and longer than any other. It cannot stop in the air.'},
     {id:'hen',n:'Thunderhen',s:'Big drone',c:1800,p:800,i:ic(QUAD+'<path d="M14 9q2-5 4 0"/>'),d:'Heavy, stubborn and fast. It can fly right beside the funnel and argue back.'}];
   const byId=Object.fromEntries(ITEMS.map(o=>[o.id,o]));
-  const data=()=>{const f=SAVE.field||(SAVE.field={});f.own??={};f.hail??=0;f.dand??=0;f.rocket??=0;f.clean??=0;return f};
+  const data=()=>{const f=SAVE.field||(SAVE.field={});f.own??={};f.hail??=0;f.dand??=0;f.rocket??=0;f.grocket??=0;f.clean??=0;return f};
   const own=id=>Career.on?!Trip.noGear()&&(byId[id]&&byId[id].pack?data()[id]>0:!!data().own[id]):id==='sparrow';
 
   // ----- this chase -----
@@ -175,7 +176,7 @@ woodM=pbr({})};
     deliver({title:'Roof camera',n:n>1?3:4,pts:p,tags:[{t:o.air?'All the way around, in the air':'All the way around',p,c:n<2?'new':''}],line:o.air?'You were flying, honey. The truck was flying. Play it again.':'I can see the whole thing, all the way around. How close was that?',clip:f})}
 
   // ----- lightning trigger -----
-  function stepTrig(){const on=G.mode==='cam'&&own('trig')&&!(Drone.on);$('fTrig').classList.toggle('on',on);if(!on){F.trig=0;return}if(F.trig||performance.now()-K.camAt<350)return;
+  function stepTrig(){const on=G.mode==='cam'&&own('trig')&&CamSet.get('trig')&&!Drone.on;$('fTrig').classList.toggle('on',on);if(!on||CamSet.open){F.trig=0;return}if(F.trig||performance.now()-K.camAt<350)return;
     if(bolts.some(l=>l.t>0&&seen(spot(K.fr,l.x,120,l.z),1))){F.trig=1;snap()}}
 
   // ----- cards: a page that waits for you -----
@@ -193,7 +194,7 @@ woodM=pbr({})};
     $('fTray').innerHTML=l.map((o,i)=>{const c=count(o.id),d=Math.ceil(F.cd[o.id]||0);return`<button class="fi" data-id="${o.id}" ${spent(o.id)?'data-off="1"':''}><kbd>${i+1}</kbd>${o.i}<span>${o.s}</span>${c===null?'':`<em>${c}</em>`}${d?`<u>${d}s</u>`:Drone.away(o.id)?'<u>Out</u>':''}</button>`}).join('')+`<button class="fi" data-id="book" aria-pressed="${!!data().book}"><kbd>B</kbd>${ic('<path d="M6 5h9v22H6zM15 5h11v22H15M19 11h4M19 16h4"/>')}<span>Drone rules: ${data().book?'on':'off'}</span></button>`}
   function shut(){F.open=false;const b=$('fTray');if(b)b.classList.remove('on')}
   function toggle(){if(G.mode!=='drive'||P0.air>0)return;if(!tools().length)return;F.open=!F.open;keyT='';tray();$('fTray').classList.toggle('on',F.open);F.openT=8;Snd.tick2()}
-  const USE={pods:dropPod,balloon:launch,hail:pickHail,survey,sparrow:()=>Drone.ask('sparrow'),hen:()=>Drone.ask('hen'),dand:()=>Drone.ask('dand'),glider:()=>Drone.ask('glider'),rocket:()=>Rocket.aim()};
+  const USE={pods:dropPod,balloon:launch,hail:pickHail,survey,sparrow:()=>Drone.ask('sparrow'),hen:()=>Drone.ask('hen'),dand:()=>Drone.ask('dand'),glider:()=>Drone.ask('glider'),rocket:()=>Rocket.aim(),grocket:()=>Rocket.aim('grocket')};
   function use(id){if(id==='book'){data().book=data().book?0:1;save();keyT='';tray();F.openT=8;pop(data().book?'By the book: drone rules on':'By the book: off');Snd.tick2();return}
     if(G.mode!=='drive'||!own(id))return;if(F.cd[id]>0)return no(`${byId[id].s} ready in ${Math.ceil(F.cd[id])} seconds`);if(Drone.away(id))return no('It is out in a field. Follow the D on your radar');shut();USE[id]()}
 

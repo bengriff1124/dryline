@@ -87,7 +87,7 @@ const Family=(()=>{
     db.collection('players').onSnapshot(q=>{clearTimeout(slow);if(state!=='read'&&!q.metadata.fromCache)state='live';for(const c of q.docChanges()){const id=c.doc.id;if(!okId(id))continue;if(c.type==='removed'){if(id!==P.cur&&seen[id])delete P.list[id]}else{seen[id]=1;mix(id,c.doc.data())}}
       keep();paint();if(P.cur&&state==='live'&&!seen[P.cur]){isDirty=true;push()}},()=>{clearTimeout(slow);state='off';paint()})}
   const paint=()=>{chip();if(G.mode==='fam')board()};
-  const chip=()=>{const p=cur();$('bWho').textContent=p?'Logged in as '+p.n:'Log in'};
+  const chip=()=>{const p=cur();$('bWho').innerHTML=p?`Logged in as <b>${esc(p.n)}</b>`:'Log in';$('bWho').className='alt fam'+(p?' in':'')};
   // one screen for everything: each player's row is their score and also how they log in
   function goBoard(b){for(const i of['whoN','famK','mvN'])$(i).value='';for(const i of['famX','mvX','whoS'])$(i).textContent='';sure='';$('grown').open=false;if(fam)pulse();back=b||'title';G.mode='fam';show('fam');$('fam').scrollTop=0;board()}
   const goWho=goBoard;

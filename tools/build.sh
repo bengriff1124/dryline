@@ -15,7 +15,7 @@ import glob,os,subprocess
 fail=lambda p:' onerror="window.DRY_FAIL=1"' if 'data_rigs' in p else '' # the game can do without the other files
 parts=sorted(glob.glob('src/*'))
 s=''.join(open(p).read() for p in parts)
-d=''.join(f'<script src="{os.path.basename(p)}"{fail(p)}></script>\n' for p in sorted(glob.glob('data/data_*.js')) if 'data_land' not in p) # data_land.js is fetched later, by the page itself
+d=''.join(f'<script src="{os.path.basename(p)}"{fail(p)}></script>\n' for p in sorted(glob.glob('data/data_*.js')) if 'data_land' not in p and 'data_folk' not in p) # these two are fetched later, by the page itself
 s=s.replace('<!--DATA-->\n',d)
 import json
 assert '/*PLACES*/[]' in s;s=s.replace('/*PLACES*/[]',json.dumps(json.load(open('data/places.json')),ensure_ascii=False,separators=(',',':')))

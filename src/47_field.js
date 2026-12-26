@@ -37,18 +37,20 @@ const Field=(()=>{
   const ic=d=>`<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const QUAD='<path d="M12 14h8v5h-8zM12 14 8 10M20 14l4-4M12 19l-4 4M20 19l4 4M3 10h10M19 10h10M3 23h10M19 23h10"/>';
   const ITEMS=[
-    {id:'sparrow',n:'Sparrow',s:'Drone',c:400,p:100,i:ic(QUAD),d:'A small camera drone. Air photos pay more. Strong wind wins every argument with it.'},
+    {id:'sparrow',n:'Sparrow',s:'Drone',c:400,p:100,i:ic(QUAD),d:'A small camera drone. Air photos pay more. Bring it home before the show ends, or you lose it.'},
     {id:'pods',n:'Storm pods',s:'Pods',c:500,p:100,i:ic('<path d="M4 22h24L22 13H10zM16 13V6M12 6h8M10 26h12"/>'),d:'Three heavy pods for every show. Monitor wind and pressure remotely. Keep travel lanes clear.'},
     {id:'balloon',n:'Weather balloons',s:'Balloon',c:350,p:100,i:ic('<circle cx="16" cy="11" r="8"/><path d="M16 19v5M13 24h6v5h-6z"/>'),d:'Two for every show. Sample the air aloft and review the nearest storm’s current trend.'},
     {id:'hail',n:'Hail kit',s:'Hail',c:200,p:100,i:ic('<circle cx="13" cy="12" r="7"/><path d="M4 26h24M8 26v-3M13 26v-4M18 26v-3M23 26v-4"/>'),d:'A roof sensor estimates hail size. Check readings from inside the rig.'},
     {id:'trig',n:'Lightning trigger',c:300,p:100,d:'Works by itself: when a bolt lands in your frame, the camera fires before you could.'},
-    {id:'survey',n:'Survey kit',s:'Survey',c:250,p:350,i:ic('<path d="M4 27V14l12-8 12 8v13zM12 27v-8h8v8M9 6l3 6"/>'),d:'After a tornado crosses an empty barn, park there and rate the damage like the experts do.'},
+    {id:'survey',n:'Survey kit',s:'Survey',c:250,p:350,i:ic('<path d="M4 27V14l12-8 12 8v13zM12 27v-8h8v8M9 6l3 6"/>'),d:'After a tornado crosses an empty barn, park there and rate the damage like the experts do. It gives you more daylight.'},
     {id:'dand',n:'Dandelions, pack of 3',s:'Dandelion',c:150,p:350,pack:3,i:ic('<circle cx="16" cy="10" r="3"/><path d="M16 13v15M16 7V2M13 8 8 4M19 8l5-4M12 11H5M20 11h7"/>'),d:'Foam drones built for one trip. Fly one into the funnel and it reports until it is gone. Shut it off to give up on one.'},
     {id:'owl',n:'Roof 360 camera',c:900,p:350,d:'Works by itself: when a tornado comes close, it saves a slow-motion replay from all around your rig.'},
+    {id:'rocket',n:'Sensor rockets, pack of 3',s:'Rocket',c:180,p:350,pack:3,i:ic('<path d="M16 3q6 6 6 14v5H10v-5q0-8 6-14zM10 17l-5 6v4l5-3M22 17l5 6v4l-5-3M14 27h4"/><circle cx="16" cy="13" r="2"/>'),d:'Aim at a tornado and fire. If one goes in, you get readings from inside the funnel.'},
+    {id:'glider',n:'Longwing glider',s:'Glider',c:1200,p:350,i:ic('<path d="M2 17q14-7 28 0M16 6v20M11 26h10"/><circle cx="16" cy="8" r="2.5"/>'),d:'A drone with wings. It circles a storm by itself, farther and longer than any other. It cannot stop in the air.'},
     {id:'hen',n:'Thunderhen',s:'Big drone',c:1800,p:800,i:ic(QUAD+'<path d="M14 9q2-5 4 0"/>'),d:'Heavy, stubborn and fast. It can fly right beside the funnel and argue back.'}];
   const byId=Object.fromEntries(ITEMS.map(o=>[o.id,o]));
-  const data=()=>{const f=SAVE.field||(SAVE.field={});f.own??={};f.hail??=0;f.dand??=0;f.clean??=0;return f};
-  const own=id=>Career.on?!Trip.noGear()&&(id==='dand'?data().dand>0:!!data().own[id]):id==='sparrow';
+  const data=()=>{const f=SAVE.field||(SAVE.field={});f.own??={};f.hail??=0;f.dand??=0;f.rocket??=0;f.clean??=0;return f};
+  const own=id=>Career.on?!Trip.noGear()&&(byId[id]&&byId[id].pack?data()[id]>0:!!data().own[id]):id==='sparrow';
 
   // ----- this chase -----
   const F={cd:{},cm:{},pods:[],podN:0,balN:0,bal:null,fc:null,sites:[],sales:{},n:{},hintT:0,mean:0,pathT:0,owlT:0,open:false,trig:0};
@@ -140,7 +142,7 @@ woodM=pbr({})};
   const EF=[['EF0','65 to 85 mph','Some roof metal peeled off'],['EF1','86 to 110 mph','Roof down, walls leaning'],['EF2','111 to 135 mph','Nothing left standing']];
   function stepSites(d){F.siteT=(F.siteT||0)-d;if(F.siteT>0)return;F.siteT=.3;if(!own('survey'))return;
     for(const s of storms){const t=s&&s.tor;if(!t||t.str<.4)continue;const R=coreAt(t);for(const m of marks)if(m.t==='barn'){const D=Math.hypot(m.x-t.x,m.z-t.z);if(D>R*1.5+45)continue;const id=Math.round(m.x)+'_'+Math.round(m.z),v=mph(VMAX[t.type]*t.str*Math.min(1,Math.pow(R/Math.max(D-8,1),.75))),ef=v>111?2:v>86?1:0,o=F.sites.find(q=>q.id===id);
-        if(!o){if(F.sites.length>4)continue;F.sites.push({id,x:m.x,z:m.z,ef,v,t:0});dressSites();hint('It just went over an empty barn. Park beside it and do a survey.')}else if(!o.done&&v>o.v){o.v=v;if(ef>o.ef){o.ef=ef;dressSites()}}}}
+        if(!o){if(F.sites.length>4)continue;F.sites.push({id,x:m.x,z:m.z,ef,v,t:0});dressSites();hint('It just went over an empty barn. Park beside it and do a survey. The clock stops, and you get extra light.')}else if(!o.done&&v>o.v){o.v=v;if(ef>o.ef){o.ef=ef;dressSites()}}}}
     if(F.siteX!==built.x+built.z)dressSites()}
   // lean, sink or flatten the barn itself, and throw boards around it. The land is rebuilt as you drive, so this is repeated.
   function dressSites(){F.siteX=built.x+built.z;while(rubble.length>F.sites.length){const m=rubble.pop();scene.remove(m);m.geometry.dispose()}
@@ -151,8 +153,8 @@ woodM=pbr({})};
     if(F.sites.length)lodProps(lodAt.x,lodAt.z)}
   function survey(){const q=F.sites.filter(q=>!q.done).sort((a,b)=>Math.hypot(a.x-P0.x,a.z-P0.z)-Math.hypot(b.x-P0.x,b.z-P0.z))[0];if(!q)return no('Nothing to survey yet');const D=Math.hypot(q.x-P0.x,q.z-P0.z);if(D>95)return no('Drive to the barn mark on your radar');if(Math.abs(P0.sp)>5)return no('Stop first');const n=nearTor(P0.x,P0.z,600);if(n)return no('Wait until the tornado has gone');
     q.done=1;card(`<h2>How strong was it?</h2><canvas id="fCv" width="640" height="300"></canvas><p>This barn was empty. Look at the damage and pick the wind that did it.</p><div class="fq">${EF.map((e,i)=>`<button class="sign" data-ef="${i}"><strong>${e[0]}</strong>${e[1]}</button>`).join('')}</div>`,'',0);drawBarn($('fCv'),q.ef);
-    $('fCard').querySelector('.fq').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const ok=+b.dataset.ef===q.ef,h=earn(ok?'surv':'survn',ok?'Good eye':'Survey sent',ok?350:120);sell('Damage survey',ok?120:50,120);save();
-      card(`<h2>${ok?'Right':'Not quite'}: ${EF[q.ef][0]}</h2><canvas id="fCv" width="640" height="300"></canvas><p><b>${EF[q.ef][2]}. That takes about ${EF[q.ef][1]}.</b> Nobody measures most tornadoes from the inside. Teams look at the damage and work back to the wind.</p><p>${['A barn starts to lose roof metal at about 74 mph.','A barn’s walls fall at about 97 mph.','A small barn is gone at about 112 mph. To rate anything higher, teams need stronger buildings to look at.'][q.ef]}</p>`,`+${h} hype`);drawBarn($('fCv'),q.ef)},{once:true})}
+    $('fCard').querySelector('.fq').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const ok=+b.dataset.ef===q.ef,h=earn(ok?'surv':'survn',ok?'Good eye':'Survey sent',ok?350:120);sell('Damage survey',ok?120:50,120);sun(ok?25:15);save();
+      card(`<h2>${ok?'Right':'Not quite'}: ${EF[q.ef][0]}</h2><canvas id="fCv" width="640" height="300"></canvas><p><b>${EF[q.ef][2]}. That takes about ${EF[q.ef][1]}.</b> Nobody measures most tornadoes from the inside. Teams look at the damage and work back to the wind.</p><p>${['A barn starts to lose roof metal at about 74 mph.','A barn’s walls fall at about 97 mph.','A small barn is gone at about 112 mph. To rate anything higher, teams need stronger buildings to look at.'][q.ef]}</p>`,`+${h} hype and ${ok?25:15} more seconds of light`);drawBarn($('fCv'),q.ef)},{once:true})}
   function drawBarn(c,ef){const x=c.getContext('2d'),W=c.width,H=c.height;let g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#7f8c90');g.addColorStop(.7,'#cfc7ae');g.addColorStop(.71,'#8a8152');g.addColorStop(1,'#5f5a35');x.fillStyle=g;x.fillRect(0,0,W,H);
     const B=(a,b,w,h,r,col)=>{x.save();x.translate(a,b);x.rotate(r);x.fillStyle=col;x.fillRect(-w/2,-h/2,w,h);x.fillStyle='#0003';x.fillRect(-w/2,h/2-2,w,2);x.restore()},poly=(p,col)=>{x.beginPath();p.forEach(q=>x.lineTo(q[0],q[1]));x.closePath();x.fillStyle=col;x.fill()};
     x.save();x.translate(320,232);if(ef===1)x.transform(1,0,-.16,1,0,0);
@@ -183,7 +185,7 @@ woodM=pbr({})};
   const no=t=>{pop(t);Snd.bad();return false};
 
   // ----- the Gear button and its tray -----
-  const count=id=>id==='pods'?F.podN:id==='balloon'?F.balN:id==='dand'?data().dand:null;
+  const count=id=>id==='pods'?F.podN:id==='balloon'?F.balN:byId[id]&&byId[id].pack?data()[id]:null;
   const tools=()=>ITEMS.filter(o=>o.s&&own(o.id));
   const spent=id=>count(id)===0||F.cd[id]>0||Drone.away(id);
   let keyT='';
@@ -191,7 +193,7 @@ woodM=pbr({})};
     $('fTray').innerHTML=l.map((o,i)=>{const c=count(o.id),d=Math.ceil(F.cd[o.id]||0);return`<button class="fi" data-id="${o.id}" ${spent(o.id)?'data-off="1"':''}><kbd>${i+1}</kbd>${o.i}<span>${o.s}</span>${c===null?'':`<em>${c}</em>`}${d?`<u>${d}s</u>`:Drone.away(o.id)?'<u>Out</u>':''}</button>`}).join('')+`<button class="fi" data-id="book" aria-pressed="${!!data().book}"><kbd>B</kbd>${ic('<path d="M6 5h9v22H6zM15 5h11v22H15M19 11h4M19 16h4"/>')}<span>Drone rules: ${data().book?'on':'off'}</span></button>`}
   function shut(){F.open=false;const b=$('fTray');if(b)b.classList.remove('on')}
   function toggle(){if(G.mode!=='drive'||P0.air>0)return;if(!tools().length)return;F.open=!F.open;keyT='';tray();$('fTray').classList.toggle('on',F.open);F.openT=8;Snd.tick2()}
-  const USE={pods:dropPod,balloon:launch,hail:pickHail,survey,sparrow:()=>Drone.ask('sparrow'),hen:()=>Drone.ask('hen'),dand:()=>Drone.ask('dand')};
+  const USE={pods:dropPod,balloon:launch,hail:pickHail,survey,sparrow:()=>Drone.ask('sparrow'),hen:()=>Drone.ask('hen'),dand:()=>Drone.ask('dand'),glider:()=>Drone.ask('glider'),rocket:()=>Rocket.aim()};
   function use(id){if(id==='book'){data().book=data().book?0:1;save();keyT='';tray();F.openT=8;pop(data().book?'By the book: drone rules on':'By the book: off');Snd.tick2();return}
     if(G.mode!=='drive'||!own(id))return;if(F.cd[id]>0)return no(`${byId[id].s} ready in ${Math.ceil(F.cd[id])} seconds`);if(Drone.away(id))return no('It is out in a field. Follow the D on your radar');shut();USE[id]()}
 
@@ -220,8 +222,8 @@ woodM=pbr({})};
   // ----- the shop section -----
   const tierName=p=>p<=100?100:p;
   function shop(s){const p=power(s),f=data(),e=$('fieldShop');const open=p>=100||Object.keys(f.own).length;
-    e.innerHTML=`<h3>Field gear</h3><p>${open?'The serious stuff. Use it with the Gear button while you drive.':`The serious stuff: drones, pods, balloons and more. Opens at 100 star power. You have ${num(p)}.`}</p>`+(open?ITEMS.map(o=>{const has=!!f.own[o.id]&&!o.pack,lock=p<o.p,poor=s.cash<o.c;return`<button class="sign item" data-f="${o.id}" ${has||lock||poor?'disabled':''}><span><strong>${o.n}</strong>${o.d}<small>${o.pack?`You have ${f.dand}`:has?'Yours to keep':lock?`Opens at ${o.p} star power`:''}</small></span><b>${has?'Owned':money(o.c)}</b></button>`}).join('')+'<p>In real life, researchers fly drones near storms with training and permission. Flying a drone in severe weather is dangerous and often not allowed, so leave that part to the game.</p>':'')}
-  function buyIt(id){const s=Career.s,o=byId[id],f=data();if(!o||power(s)<o.p||s.cash<o.c||f.own[id]&&!o.pack)return false;s.cash-=o.c;if(o.pack)f.dand+=o.pack;else f.own[id]=1;save();return true}
+    e.innerHTML=`<h3>Field gear</h3><p>${open?'The serious stuff. Use it with the Gear button while you drive.':`The serious stuff: drones, pods, balloons and more. Opens at 100 star power. You have ${num(p)}.`}</p>`+(open?ITEMS.map(o=>{const has=!!f.own[o.id]&&!o.pack,lock=p<o.p,poor=s.cash<o.c;return`<button class="sign item" data-f="${o.id}" ${has||lock||poor?'disabled':''}><span><strong>${o.n}</strong>${o.d}<small>${o.pack?`You have ${f[o.id]}`:has?'Yours to keep':lock?`Opens at ${o.p} star power`:''}</small></span><b>${has?'Owned':money(o.c)}</b></button>`}).join('')+'<p>In real life, researchers fly drones near storms with training and permission. Flying a drone in severe weather is dangerous and often not allowed, so leave that part to the game.</p>':'')}
+  function buyIt(id){const s=Career.s,o=byId[id],f=data();if(!o||power(s)<o.p||s.cash<o.c||f.own[id]&&!o.pack)return false;s.cash-=o.c;if(o.pack)f[id]+=o.pack;else f.own[id]=1;save();return true}
 
   // ----- radar marks -----
   function radar(x,pt,big,u,N){const mark=(X,Z,t,c)=>{const[a,b]=pt(X,Z);if(a<6*u||b<6*u||a>N-6*u||b>N-6*u)return;const w=(big?9:7)*u;x.beginPath();x.arc(a,b,w,0,7);x.fillStyle='#0a0d0e';x.fill();x.lineWidth=1.6*u;x.strokeStyle=c;x.stroke();x.fillStyle=c;x.font=`700 ${(big?12:9.5)*u}px B612,Overpass,Arial,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(t,a,b+.5*u)};

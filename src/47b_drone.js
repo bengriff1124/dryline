@@ -6,15 +6,19 @@ const Drone=(()=>{
   const KIND={
     sparrow:{n:'Sparrow',air:25,rise:9,tough:40,range:950,bat:95,size:1,body:'#c79a5b',belly:'#f1e8d2',trim:'#5a3a22',pts:500},
     hen:{n:'Thunderhen',air:40,rise:14,tough:66,range:1400,bat:140,size:1.35,body:'#30363b',belly:'#8a9094',trim:'#d3231a',pts:750},
+    // wing: it always moves. Hands off, it circles the storm by itself (or your rig, when you fly by the book)
+    glider:{n:'Longwing',air:36,rise:8,tough:44,range:3600,bat:260,size:1.5,body:'#e9e4d3',belly:'#f7f4ea',trim:'#2f6f9e',pts:650,wing:1},
     dand:{n:'Dandelion',air:34,rise:14,tough:50,range:1600,bat:80,size:.95,body:'#f6f3e4',belly:'#ffd23c',trim:'#5d9a3a',pts:1100,oneWay:1}};
   const LIMIT=122,SIGHT=460; // 400 feet; and about 1,500 feet, as far as you can really follow a small drone by eye
-  let D=null;const lost={},ctl={f:0,s:0,y:0,u:0},st={l:[0,0],r:[0,0]},held={},W={x:0,y:0,z:0},_a=V(),_b=V();
+  let D=null;const lost={},back={},ctl={f:0,s:0,y:0,u:0},st={l:[0,0],r:[0,0]},held={},W={x:0,y:0,z:0},_a=V(),_b=V();
   const self={get on(){return!!D},get d(){return D},ctl,KIND,lost,away:id=>!!lost[id]||!!(D&&D.id===id)};
 
   // ----- models -----
   let rigs=null,blades,discs,lamps,junk=[],heli,heliR,shade;
   function build(){if(rigs)return;rigs={};const m=pbr({roughness:.5,metalness:.05});
     for(const id in KIND){const k=KIND[id],hen=id==='hen',dan=id==='dand',l=[];
+      if(k.wing){l.push(P(sph(.1,16,10),k.body,0,0,0,0,0,0,.8,.75,3.4),P(box(1.7,.022,.2),k.belly,0,.05,-.02),P(box(.34,.024,.17),k.trim,.72,.052,-.02),P(box(.34,.024,.17),k.trim,-.72,.052,-.02),P(box(.5,.016,.12),k.belly,0,.03,.46),P(box(.016,.2,.14),k.trim,0,.12,.47),P(sph(.045,12,8),'#15181a',0,-.05,-.24),P(cyl(.02,.03,.08,8),'#22272a',0,.03,-.36,Math.PI/2),P(box(.34,.012,.03),'#2a2e30',0,.03,-.4,0,0,.5));
+        const g=new T.Mesh(merge(l),m);g.visible=false;g.scale.setScalar(k.size);scene.add(g);rigs[id]=g;continue}
       l.push(P(sph(.17,18,12),k.body,0,0,0,0,0,0,.85,.55,1.35),P(sph(.155,18,10),k.belly,0,-.035,0,0,0,0,.84,.5,1.32),P(box(.09,.012,.3),k.trim,0,.093,.02));   // a rounded body, light belly, stripe
       l.push(P(sph(.052,14,10),'#15181a',0,-.075,-.17),P(cyl(.03,.03,.03,14),'#4c5a66',0,-.075,-.215,Math.PI/2),P(box(.13,.018,.05),k.trim,0,-.02,-.2));          // camera ball under a brow
       for(const sx of[-1,1])for(const sz of[-1,1]){const x=sx*.31,z=sz*.27;l.push(P(cyl(.016,.022,.36,8),k.trim,sx*.18,.015,sz*.155,0,-sx*sz*.72+(sx>0?0:0),Math.PI/2),P(cyl(.036,.042,.075,12),'#22272a',x,.03,z),P(cyl(.012,.012,.03,8),'#b9bfc1',x,.078,z),P(cyl(.008,.012,.13,6),'#22272a',x,-.065,z))}
@@ -38,9 +42,9 @@ const Drone=(()=>{
   const _qa=new T.Quaternion(),_qb=new T.Quaternion(),_m2=new T.Matrix4();
   function pose(){for(const id in rigs)rigs[id].visible=false;let id=D&&D.id,g,x,y,z;
     if(!D){for(const k in lost){const q=lost[k];if(Math.hypot(q.x-P0.x,q.z-P0.z)<400){const o=rigs[k];o.visible=true;o.position.set(q.x,q.y+.12,q.z);o.rotation.set(.5,q.x,.9)}}blades.visible=discs.visible=lamps.visible=shade.visible=false;return}
-    const fpv=D.shoot||Media.rec&&D.st!=='ride'&&D.st!=='spin'||D.st==='gone';g=rigs[id];g.visible=!fpv;blades.visible=discs.visible=lamps.visible=!fpv;x=D.x;y=D.y;z=D.z;g.position.set(x,y,z);_e.set(D.pitch,-D.yaw,D.roll,'YXZ');g.quaternion.setFromEuler(_e);_e.order='XYZ';
+    const fpv=D.shoot||Media.rec&&D.st!=='ride'&&D.st!=='spin'||D.st==='gone';g=rigs[id];g.visible=!fpv;blades.visible=discs.visible=lamps.visible=!fpv&&!KIND[id].wing;x=D.x;y=D.y;z=D.z;g.position.set(x,y,z);_e.set(D.pitch,-(D.k.wing?D.hd:D.yaw),D.roll,'YXZ');g.quaternion.setFromEuler(_e);_e.order='XYZ';
     const h=y-hgt(x,z);shade.visible=!fpv&&h<45;shade.position.set(x,hgt(x,z)+.07,z);shade.scale.setScalar((.7+h*.03)*KIND[id].size);shade.material.opacity=.34*cl(1-h/45)*(1-U.uNight.value*.6);
-    if(fpv)return;g.updateMatrix();const nt=U.uNight.value,q=.55-.5*nt;discs.material.color.setRGB(q,q,q);discs.material.opacity=D.dead?0:.16;
+    if(fpv||KIND[id].wing)return;g.updateMatrix();const nt=U.uNight.value,q=.55-.5*nt;discs.material.color.setRGB(q,q,q);discs.material.opacity=D.dead?0:.16;
     [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b],i)=>{_m.compose(_v.set(a*.31,.094,b*.27),_q.setFromAxisAngle(_a.set(0,1,0),D.dead?i:D.t*(i%3?71:-71)+i),_s.set(1,1,1));_m2.multiplyMatrices(g.matrix,_m);blades.setMatrixAt(i,_m2);discs.setMatrixAt(i,_m2);
       _m.compose(_v.set(a*.31,-.005,b*.27+b*.045),_q.identity(),_s.set(1,1,1));_m2.multiplyMatrices(g.matrix,_m);lamps.setMatrixAt(i,_m2);const c=b<0?[3,.15,.1]:[.1,2.6,.5];_c.setRGB(...c);lamps.setColorAt(i,_c)});
     _m.compose(_v.set(0,.11,.12),_q.identity(),_s.setScalar(1.3));_m2.multiplyMatrices(g.matrix,_m);lamps.setMatrixAt(4,_m2);const fl=calm?1:(D.t*1.1%1)<.12?9:.05;_c.setRGB(fl,fl,fl);lamps.setColorAt(4,_c);
@@ -67,7 +71,7 @@ const Drone=(()=>{
   const roofY=()=>P0.y+(crew().id==='skillet'||crew().id==='kingfisher'?3.1:2.5);
   function launch(id){if(D||G.mode!=='drive'||P0.air>0||lost[id])return false;const k=KIND[id];if(k.oneWay){const f=Field.data();if(f.dand<1)return false;f.dand--;save()}
     if(Media.rec)cutClip();if(G.mode!=='drive')return false;setPark(1);for(const q in inp)inp[q]=0;padDot(0);build();
-    D={id,k,st:'wait',t:0,x:P0.x,y:roofY(),z:P0.z,vx:0,vy:0,vz:0,yaw:P0.yaw,pit:0,pitch:0,roll:0,bat:1,sig:1,stress:0,lock:true,book:Field.data().book?1:0,slip:{},slips:0,g:{},air:0,cam:0,hits:0,wn:0,deb:0,core:0,far:0,time:0,heliAt:Field.data().book&&Math.random()<.6?rnd(14,26):1e9,heli:null,say:0};
+    D={id,k,st:'wait',t:0,x:P0.x,y:roofY(),z:P0.z,vx:0,vy:0,vz:0,yaw:P0.yaw,hd:P0.yaw,own:0,pit:0,pitch:0,roll:0,bat:1,sig:1,stress:0,lock:true,book:Field.data().book?1:0,slip:{},slips:0,g:{},air:0,cam:0,hits:0,wn:0,deb:0,core:0,far:0,time:0,heliAt:Field.data().book&&Math.random()<.6?rnd(14,26):1e9,heli:null,say:0};
     G.mode='fly';document.body.classList.add('flying');$('hud').classList.remove('on');$('fly').classList.add('on');note(Math.abs(P0.sp)>6?'Stopping to launch':'Up it goes','');K.fly=null;Snd.near();return true}
   function stop(o={}){if(!D)return;const id=D.id;if(Media.rec&&G.mode!=='owl'){if(G.on&&Media.rec.t>2&&!o.quiet&&!D.dead){const d=D;G.mode='drive';cutClip();if(G.mode==='air'){D=d;D.leave=o;return}}Media.rec=null;$('rec').classList.remove('on')}
     D=null;Media.eye=null;Snd.hum(0,0);hideAll();document.body.classList.remove('flying');$('fly').classList.remove('on','bad');$('fStat').style.opacity=0;for(const q in held)held[q]=0;st.l=[0,0];st.r=[0,0];knob();if(!G.on)return;
@@ -75,8 +79,11 @@ const Drone=(()=>{
   // back on the roof
   function landed(){const d=D,clean=d.book&&!d.slips&&d.time>18;stop({cd:6});if(!G.on)return;if(clean){const f=Field.data();f.clean++;save();Field.earn('clean','Clean flight, by the book',350);Field.sell('By-the-book flights',40,80);say('Checklist, clean flight, back on the roof. That is how a pro does it.')}
     else if(d.book&&d.slips)pop(`Home safe. ${d.slips} rule${d.slips>1?'s':''} slipped`);else pop('Drone home')}
-  function drive(){if(!D)return;const far=Math.hypot(D.x-P0.x,D.z-P0.z);if(D.k.oneWay){stop();pop('The Dandelion floats off on its own');return}stop({cd:cl(10+far/22,10,50)});pop('It will catch up with you')}
-  function drop(id,x,z){const r=roadAt(x,z,0);if(r.ax==='x')z-=r.d;else x-=r.d;x+=5;lost[id]={x,z,y:hgt(x,z),t:110}}
+  function drive(){if(!D)return;const far=Math.hypot(D.x-P0.x,D.z-P0.z);if(D.k.oneWay){stop();pop('The Dandelion floats off on its own');return}const id=D.id,c=cl(10+far/22,10,50);stop({cd:c});back[id]=c;pop('It will catch up with you')}
+  function drop(id,x,z){const r=roadAt(x,z,0);if(r.ax==='x')z-=r.d;else x-=r.d;x+=5;lost[id]={x,z,y:hgt(x,z)}}
+  // A drone that is not on the rig when the show ends, or when you quit, stays behind for good (career only). One-way drones are gone anyway.
+  function settle(){const L=[...new Set([...(D&&!D.k.oneWay&&D.st!=='wait'?[D.id]:[]),...Object.keys(lost),...Object.keys(back)])];for(const k of L){delete lost[k];delete back[k]}if(!L.length||!Career.on)return[];const own=Field.data().own;for(const k of L)delete own[k];save();return L.map(k=>KIND[k].n)}
+  const out_=()=>D&&!D.k.oneWay&&D.id||Object.keys(lost)[0];let left=[],warned=0;
 
   // ----- flight -----
   const note=(t,c='warn',k=2.6)=>{if(!D)return;D.msg={t,c,k}};
@@ -89,15 +96,16 @@ const Drone=(()=>{
     D.time+=d;const w=Field.wind(D.x,D.y,D.z,W),v=Math.hypot(w.x,w.z,w.y*.6),q=D.t,am=(calm?.03:.09)*v+.5;w.x+=am*(wob(q*.7,1)+wob(q*.31,8));w.z+=am*(wob(q*.8,4)+wob(q*.29,2));w.y+=am*.6*wob(q*.9,6);D.wx=w.x;D.wz=w.z;D.wn=v;D.core=w.core;D.deb=w.deb;
     const dx=P0.x-D.x,dz=P0.z-D.z,away=Math.hypot(dx,dz),agl=D.y-g;D.away=away;D.agl=agl;
     let gx,gz,uy;const top=k.air*.92,fx=Math.sin(D.yaw),fz=-Math.cos(D.yaw);
-    if(D.st==='up'){const u=D.t-D.t0;gx=gz=0;uy=Math.min(k.rise,9)*cl(u*2);if(u>1.7){D.st='fly';note(matchMedia('(hover:hover) and (pointer:fine)').matches?'Arrows or W A S D to fly, Space up, Shift down':'Right thumb flies. Left thumb goes up and down','',4.5)}}
+    if(D.st==='up'){const u=D.t-D.t0;gx=gz=0;uy=Math.min(k.rise,9)*cl(u*2);if(u>1.7){D.st='fly';note(k.wing?'It circles by itself. Steer whenever you want':matchMedia('(hover:hover) and (pointer:fine)').matches?'Arrows or W A S D to fly, Space up, Shift down':'Right thumb flies. Left thumb goes up and down','',4.5)}}
     else if(D.st==='home'){const q=Math.max(away,.01),sp=Math.min(top,away*.9+(away>3?2:0)),low=away<26;gx=dx/q*sp;gz=dz/q*sp;const want=low?mix(roofY(),P0.y+16,cl(away/26)):Math.max(P0.y,g)+34;uy=cl((want-D.y)*1.6,-k.rise,k.rise);if(away<2.2&&D.y<roofY()+.9)return landed()}
+    else if(k.wing){[gx,gz,uy]=glide(d,agl)}
     else{let f=ctl.f,s=ctl.s;const l=Math.hypot(f,s);if(l>1){f/=l;s/=l}gx=(fx*f-fz*s)*top;gz=(fz*f+fx*s)*top;uy=ctl.u*k.rise*(ctl.u<0&&agl<8?.35:1)}
     // push back against the wind, as hard as the propellers can
     let ux=gx-w.x,uz=gz-w.z;const L=Math.hypot(ux,uz);D.eff=L/k.air;if(L>k.air){ux*=k.air/L;uz*=k.air/L}
     const r=1-Math.exp(-d*2.6),ry=1-Math.exp(-d*3.4),ty=w.y+cl(uy-w.y,-k.rise,k.rise);D.vx+=(w.x+ux-D.vx)*r;D.vz+=(w.z+uz-D.vz)*r;D.vy+=(ty-D.vy)*ry;
     D.x+=D.vx*d;D.y+=D.vy*d;D.z+=D.vz*d;
     // lean into the push, like a real one
-    const la=(ux*fx+uz*fz)/k.air,lr=(ux*-fz+uz*fx)/k.air,sh=calm?0:cl((v-14)/40)*.16;D.pitch+=(-la*.55+wob(q*2.3,3)*sh-D.pitch)*(1-Math.exp(-d*6));D.roll+=(-lr*.55+wob(q*2.1,5)*sh-D.roll)*(1-Math.exp(-d*6));
+    const la=k.wing?cl(-uy/k.rise,-1,1)*.5:(ux*fx+uz*fz)/k.air,lr=k.wing?cl((D.bank||0)*1.4,-1.2,1.2):(ux*-fz+uz*fx)/k.air,sh=calm?0:cl((v-14)/40)*.16;D.pitch+=(-la*.55+wob(q*2.3,3)*sh-D.pitch)*(1-Math.exp(-d*6));D.roll+=(-lr*.55+wob(q*2.1,5)*sh-D.roll)*(1-Math.exp(-d*6));
     // the ground, the cloud base and anything standing
     const g1=hgt(D.x,D.z);if(D.y<g1+1.3&&D.st!=='home'){D.y=g1+1.3;if(D.vy<-11||v>k.tough)bump(.3,'Bounced');D.vy=Math.max(0,D.vy)}
     if(D.y>g1+CLOUD-8){D.y=g1+CLOUD-8;D.vy=Math.min(D.vy,0);if(D.st==='fly'&&!(D.g.top>D.t)){D.g.top=D.t+6;note('That is the cloud base. You cannot see in there',"")}}
@@ -110,10 +118,15 @@ const Drone=(()=>{
     // battery and radio
     D.bat-=d/k.bat*(.75+.5*Math.min(1.2,D.eff));D.sig=cl(1.12-Math.hypot(away,agl)/k.range-.16*w.core-(P0.core>.4||inCore(D.x,D.z)>.4?.14:0),0,1);
     if(D.st==='fly'){if(!k.oneWay&&D.bat*k.bat<away/(top*.7)+11){D.st='home';note('Just enough battery to get back. Coming home')}else if(D.bat<.3&&!D.g.low){D.g.low=1;note('Battery low. Bring it home')}if(D.sig<=.02){D.lostT=(D.lostT||0)+d;if(D.lostT>1.2){D.st='home';D.lostT=0;note('Radio lost. Coming home by itself')}}else D.lostT=0}
-    if(D.bat<=0){const id=D.id,x=D.x,z=D.z,one=k.oneWay;stop({cd:4});if(one){pop('The Dandelion ran out and drifted away');return}drop(id,x,z);pop('Out of battery');Field.hint(`Your ${k.n} set itself down. Look for the D on radar, or wait for a kind farmer.`);return}
+    if(D.bat<=0){const id=D.id,x=D.x,z=D.z,one=k.oneWay;stop({cd:4});if(one){pop('The Dandelion ran out and drifted away');return}drop(id,x,z);pop('Out of battery');Field.hint(`Your ${k.n} set itself down. Get it at the D on your radar before the show ends, or it stays there.`);return}
     // the rules
     if(D.book&&D.st==='fly'){slip('alt',agl>LIMIT);if(D.book&&agl>LIMIT*.88&&agl<=LIMIT&&!D.g.altW){D.g.altW=1;note('Close to 400 feet. Hold it there')}slip('sight',Math.hypot(away,agl)>SIGHT,2.5);slip('vis',inCore(D.x,D.z)>.35,1.5);slip('car',cars.some(c=>c.v>1&&Math.hypot(c.x-D.x,c.z-D.z)<7),.12)}
     stepHeli(d);chaff(d)}
+  // wings: no hovering. Sideways turns it, forward and back change its speed. Left alone for a second and a half, it flies a wide circle
+  function glide(d,agl){const turn=cl(ctl.s+(D.lock?0:ctl.y),-1,1),hands=Math.abs(turn)>.1||Math.abs(ctl.f)>.1||Math.abs(ctl.u)>.1;D.own=hands?1.5:Math.max(0,(D.own||0)-d);
+    let sp=22+(ctl.f>0?8:7)*ctl.f,up=ctl.u*KIND.glider.rise*(ctl.u<0&&agl<14?0:1),b=turn;
+    if(D.own<=0){const s=target(),o=D.book||!s?P0:s.tor||s,R=D.book||!s?250:s.tor?Math.max(420,Field.coreAt(s.tor,agl)*4.5):480,dx=D.x-o.x,dz=D.z-o.z,r=Math.hypot(dx,dz)||1,a=Math.atan2(dx,-dz)-Math.PI/2+cl((R-r)/160,-1.35,1.35);b=cl(angd(D.hd,a)*1.6,-1,1);const want=D.book?70:95;up=cl((want-agl)*.3,-4,5)}
+    D.bank=(D.bank||0)+(b-(D.bank||0))*(1-Math.exp(-d*3));D.hd=angd(0,D.hd+D.bank*.75*d);return[Math.sin(D.hd)*sp,-Math.cos(D.hd)*sp,up]}
   function bump(v,t){D.stress+=v;D.hits++;D.vx+=rnd(-9,9);D.vz+=rnd(-9,9);D.vy+=rnd(-2,6);D.kick=1;Snd.crash(.25);if(D.stress<1)note(t,'warn',1.2)}
   // straw and dust streaming past, so that you can see the wind
   function chaff(d){if(D.wn<13)return;D.ch=(D.ch||0)+d*(calm?6:cl(D.wn/50)*46);const n=D.vx,m=D.vz;while(D.ch>1){D.ch--;const a=rnd(6.28),r=rnd(3,26),x=D.x+Math.cos(a)*r+D.wx*-.2,z=D.z+Math.sin(a)*r+D.wz*-.2,y=Math.max(hgt(x,z)+.3,D.y+rnd(-7,8));if(Math.random()<.75)chip(x,y,z,D.wx*.9,rnd(0,4)+W.y*.5,D.wz*.9,Math.random()<.6?'straw':'bit');else if(D.deb>.05)puff(x,y,z,D.wx*.5,2,D.wz*.5,1.4,5,1,DAYS[G.day].dust,.22)}}
@@ -139,10 +152,12 @@ const Drone=(()=>{
     if(k.oneWay)Field.sell('Funnel data from a Dandelion',150,300);else drop(id,s.x+Math.cos(a)*r,s.z+Math.sin(a)*r);D.st='gone';D.leave={cd:4,quiet:1};$('fStat').style.opacity=0;
     if(fr.length<3){finishRide(k,id);return}
     deliver({title:'Swallowed whole',n:n>1?3:5,pts:p,tags:[{t:'Up the funnel',p,c:n<2?'new':''},...(k.oneWay&&Career.on?[{t:'Funnel data '+money(150),p:0,c:'cash'}]:[])],line:k.oneWay?'It sent numbers the whole way up. Good little weed.':pick(LAST),clip:fr})}
-  function finishRide(k,id){stop(D.leave);if(!k.oneWay)Field.hint(`Your ${k.n} came down somewhere. Find the D on your radar, or a farmer will mail it back.`)}
+  function finishRide(k,id){stop(D.leave);if(!k.oneWay)Field.hint(`Your ${k.n} came down somewhere. Get it at the D on your radar before the show ends, or it stays there.`)}
   function crash(){D.st='spin';D.sp=0;D.dead=0;note(pick(['Too much wind. Down it goes','A propeller has left us']),'warn',2);Snd.crash(.5)}
-  function spin(d){D.sp+=d;D.vy-=14*d;D.vx*=1-d*.4;D.vz*=1-d*.4;D.x+=D.vx*d;D.y+=D.vy*d;D.z+=D.vz*d;D.pitch+=d*7;D.yaw+=d*9;const g=hgt(D.x,D.z)+.2;if(D.y>g&&D.sp<4)return;D.y=g;const id=D.id,x=D.x,z=D.z,k=D.k;for(let i=0;i<8;i++)puff(x,g+.3,z,rnd(-4,4),rnd(1,5),rnd(-4,4),.4,2.5,.8,DAYS[G.day].dust,.6);Snd.crash(.5);stop({cd:4});if(k.oneWay)return pop('The Dandelion broke up in the wind');drop(id,x,z);lost[id].x=x;lost[id].z=z;lost[id].y=g;pop('It is down, but it is fixable');Field.hint(`Pick up the ${k.n} at the D on your radar, or wait for a farmer to bring it back.`)}
-  function stepLost(d){for(const id in lost){const q=lost[id];q.t-=d;if(Math.hypot(q.x-P0.x,q.z-P0.z)<20&&!D){delete lost[id];Field.earn('found',`${KIND[id].n} found, a bit muddy`,150)}else if(q.t<0){delete lost[id];pop(`A farmer brought back your ${KIND[id].n}`)}}}
+  function spin(d){D.sp+=d;D.vy-=14*d;D.vx*=1-d*.4;D.vz*=1-d*.4;D.x+=D.vx*d;D.y+=D.vy*d;D.z+=D.vz*d;D.pitch+=d*7;D.yaw+=d*9;const g=hgt(D.x,D.z)+.2;if(D.y>g&&D.sp<4)return;D.y=g;const id=D.id,x=D.x,z=D.z,k=D.k;for(let i=0;i<8;i++)puff(x,g+.3,z,rnd(-4,4),rnd(1,5),rnd(-4,4),.4,2.5,.8,DAYS[G.day].dust,.6);Snd.crash(.5);stop({cd:4});if(k.oneWay)return pop('The Dandelion broke up in the wind');drop(id,x,z);lost[id].x=x;lost[id].z=z;lost[id].y=g;pop('It is down, but it is fixable');Field.hint(`Pick up the ${k.n} at the D on your radar before the show ends, or it stays there.`)}
+  function stepLost(d){for(const id in back)if((back[id]-=d)<=0)delete back[id];
+    if(!warned&&Career.on&&G.len-G.t<50&&out_()){warned=1;const t=`${KIND[out_()].n} still out. Get it back before the light is gone, or you lose it`;D?note(t,'warn',5):say(t+'.','warn',5);Snd.alert()}
+    for(const id in lost){const q=lost[id];if(Math.hypot(q.x-P0.x,q.z-P0.z)<20&&!D){delete lost[id];Field.earn('found',`${KIND[id].n} found, a bit muddy`,150)}}}
 
   // ----- camera -----
   const cs={p:V(),yaw:0,pit:0};
@@ -173,7 +188,7 @@ const Drone=(()=>{
   // ----- controls -----
   function input(){const h=k=>held[k]?1:0,turn=h('ArrowRight')-h('ArrowLeft'),L=st.l,R=st.r;ctl.f=cl(h('w')+h('ArrowUp')-h('s')-h('ArrowDown')-R[1],-1,1);ctl.s=cl(h('d')-h('a')+R[0]+(D.lock?turn:0),-1,1);ctl.u=cl(h(' ')-h('Shift')-h('x')-L[1],-1,1);ctl.y=cl((D.lock?0:turn)+(D.lock&&!(Math.abs(L[0])>.6&&Math.abs(L[0])>Math.abs(L[1])*1.2)?0:L[0]),-1,1);if(D.lock&&Math.abs(ctl.y)>.1)setLock(0)}
   function setLock(v){if(!D||D.lock===!!v)return;D.lock=!!v;note(v?'Camera follows the storm':'Free look. Drag or use the left thumb to turn','',2);$('fLock').setAttribute('aria-pressed',!!v)}
-  function aim(d){const s=target();if(D.lock&&s){subjPoint(s,_v);const t=s.tor,H0=Math.hypot(_v.x-D.x,_v.z-D.z);if(t&&t.d>.35&&D.gap<60){_v.y=mix(_v.y,D.y+60,.3)}D.yaw+=angd(D.yaw,Math.atan2(_v.x-D.x,-(_v.z-D.z)))*(1-Math.exp(-d*2.6));D.pit+=(cl(Math.atan2(_v.y-D.y,H0),-1.1,1.15)-D.pit)*(1-Math.exp(-d*2.6))}else D.yaw+=ctl.y*1.7*d;D.yaw=angd(0,D.yaw)}
+  function aim(d){const s=target();if(D.lock&&s){subjPoint(s,_v);const t=s.tor,H0=Math.hypot(_v.x-D.x,_v.z-D.z);if(t&&t.d>.35&&D.gap<60){_v.y=mix(_v.y,D.y+60,.3)}D.yaw+=angd(D.yaw,Math.atan2(_v.x-D.x,-(_v.z-D.z)))*(1-Math.exp(-d*2.6));D.pit+=(cl(Math.atan2(_v.y-D.y,H0),-1.1,1.15)-D.pit)*(1-Math.exp(-d*2.6))}else if(D.k.wing)D.yaw+=angd(D.yaw,D.hd)*(1-Math.exp(-d*2.2));else D.yaw+=ctl.y*1.7*d;D.yaw=angd(0,D.yaw)}
   // A Dandelion never comes back, so its Home button is a kill switch. It takes two taps, because the drone is gone for good.
   function kill(){if(!['wait','up','fly','home'].includes(D.st))return;if(!(D.cut>D.t)){D.cut=D.t+3;note('Tap again to shut it off and leave it','warn',3);Snd.tick2();return}
     stop({cd:4});pop('Dandelion shut off')}
@@ -245,17 +260,18 @@ body.flying #hud,body.flying #rec{display:none!important}
       const f=$('fly');let lid=null,lx=0,ly=0;f.addEventListener('pointerdown',e=>{if(e.target.closest('button,.fst'))return;lid=e.pointerId;lx=e.clientX;ly=e.clientY});f.addEventListener('pointermove',e=>{if(e.pointerId!==lid||!D||D.st==='ride')return;const s=cam.fov/57.3/H,dx=e.clientX-lx,dy=e.clientY-ly;if(D.lock&&Math.hypot(dx,dy)<9)return;lx=e.clientX;ly=e.clientY;if(D.lock)setLock(0);D.yaw-=dx*s*1.3;D.pit=cl(D.pit+dy*s*1.3,-1.4,1.3)});for(const n of['pointerup','pointercancel'])f.addEventListener(n,e=>{if(e.pointerId===lid)lid=null});
       const press=(id,fn)=>{$(id).addEventListener('pointerdown',e=>{e.preventDefault();fn()});$(id).addEventListener('click',e=>{if(e.detail===0)fn()})};press('fCam',shoot);press('fVid',film);press('fHome',home);press('fLock',()=>setLock(!D.lock));tap('fPause',pause);
       addEventListener('keyup',e=>{held[e.key.length===1?e.key.toLowerCase():e.key]=0});addEventListener('blur',()=>{for(const k in held)held[k]=0;st.l=[0,0];st.r=[0,0];knob()})},
-    begin(){if(D){Media.rec=null;stop({quiet:1})}for(const k in lost)delete lost[k];build();hideAll()},
-    finish(){if(D){Media.rec=null;D.dead=1;stop({quiet:1})}},
+    begin(){if(D){Media.rec=null;stop({quiet:1})}for(const k in lost)delete lost[k];for(const k in back)delete back[k];left=[];warned=0;build();hideAll()},
+    ended(){if(!Career.on||!left.length||!Career.s.last)return;Career.s.last.left=left;save();$('endL').textContent=`Your ${left.join(' and your ')} never made it back to the rig, honey. ${left.length>1?'They stay':'It stays'} behind.`},
+    finish(){left=settle();if(D){Media.rec=null;D.dead=1;stop({quiet:1})}},
     step(d){stepLost(d);if(!D)return;if(D.leave)return;const was={x:D.x,y:D.y,z:D.z,yaw:D.yaw,pit:D.pit,bat:D.bat,stress:D.stress},n=Math.max(1,Math.ceil(d/.02));for(let i=0;i<n&&D;i++){input();fly(d/n);if(D&&(D.st==='fly'||D.st==='home'||D.st==='up'))aim(d/n)}
       if(!D||D.leave)return;
       // one broken number would blank the whole picture for good, so go back to the last good place
       if(!Number.isFinite(D.x+D.y+D.z+D.vx+D.vy+D.vz+D.yaw+D.pit+D.pitch+D.roll+D.bat+D.stress)){st.l=[0,0];st.r=[0,0];knob();Object.assign(D,was,{vx:0,vy:0,vz:0,pitch:0,roll:0,wn:0,eff:0,sig:1,away:0,agl:0,fov:0})}
       if(D.msg&&(D.msg.k-=d)<0)D.msg=null;
       if(P0.air>0&&D.st!=='ride'){pop('It took the truck');drive();return}
-      if(G.t>=G.len&&D.st!=='ride'){stop({cd:0});return}
+      if(G.t>=G.len&&D.st!=='ride'){if(!D.k.oneWay&&D.st!=='wait')back[D.id]=9;stop({cd:0});return}
       Media.eye=D.st==='wait'?null:{x:D.x,z:D.z,hail:0};D.eyeH=0;Snd.hum(D.st==='wait'?60:(110+34*Math.min(1.4,D.eff||.4)+D.vy*3)*(D.k.size>1.2?.72:1),G.snd&&G.mode==='fly'?.05:0)},
-    tick(){if(!D){if(rigs&&G.on)pose();return}if(!G.on){Media.rec=null;stop({quiet:1});return}
+    tick(){if(!D){if(rigs&&G.on)pose();else if(!G.on&&G.mode!=='end'&&(Object.keys(lost).length||Object.keys(back).length))settle();return}if(!G.on){settle();Media.rec=null;stop({quiet:1});return}
       if(D.leave&&G.mode==='drive'){const o=D.leave,id=D.id,k=D.k;D.st==='gone'?finishRide(k,id):stop(o);pose();return}
       if(G.mode==='drive')G.mode='fly';$('fly').classList.toggle('on',G.mode==='fly'&&D.st!=='gone');$('fly').classList.toggle('ride',D.st==='ride'||D.st==='spin');if(G.mode==='fly'){readout(.016);if(D.st==='fly'||D.st==='home')K.rain=mix(K.rain||0,cl(inCore(D.x,D.z)*1.15),.05)}rig.visible=true;pose();poseHeli();poseJunk()},
     cam:camera,frame:onFrame,

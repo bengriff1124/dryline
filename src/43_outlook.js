@@ -21,7 +21,7 @@ Mods.html(`<style>
 @media (orientation:landscape) and (max-height:430px){#dayPan{scroll-padding-bottom:62px}#dayPan .wide{display:none}}
 @media (orientation:landscape) and (max-width:640px){#mapBox{flex-basis:44%}#days{gap:12px}#dayPan .trip{padding:7px 10px 5px}#dayPan .trip b{font-size:17px}#dayPan .trip span{font-size:13px}#dayPan .trip i{display:none}#dayPan h3{order:-3}#dayPan #riskR,#dayPan .trip{order:-2}#dayPan .who2{order:-1}#dayPan .go{font-size:18px}#dayPan #riskR{grid-template-columns:1fr 1fr}#dayPan #riskR small br{display:none}}
 @media (orientation:landscape){#days #dayPan{width:auto}#mapBox{flex:0 0 52%}}@media (orientation:landscape) and (max-height:520px){#days{gap:20px}#dayPan{gap:8px}#dayPan h3{font-size:18px}#dayPan p{font-size:15px}.fchips{gap:6px}.fchips button{font-size:14px;padding:3px 9px 0 8px;gap:6px}#dayPan .go{min-height:50px}}
-@media (orientation:landscape) and (min-height:521px){#dayPan{gap:16px}#dayPan h3{font-size:24px}#dayPan p{font-size:18px}#mapBox{height:min(100%,640px);flex:0 0 min(56%,680px)}}
+@media (orientation:landscape) and (min-height:521px){#days #dayPan{max-height:100%;scroll-padding-bottom:76px}#dayPan{gap:16px}#dayPan h3{font-size:24px}#dayPan p{font-size:18px}#mapBox{height:min(100%,640px);flex:0 0 min(56%,680px)}}
 </style>`);
 const HOME=PLACES[0]||{id:'home',n:'Salina',st:'KS',la:38.84,lo:-97.61,land:0,t:''};
 const Outlook=(()=>{

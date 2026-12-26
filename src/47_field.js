@@ -41,7 +41,7 @@ const Field=(()=>{
     {id:'pods',n:'Storm pods',s:'Pods',c:500,p:100,i:ic('<path d="M4 22h24L22 13H10zM16 13V6M12 6h8M10 26h12"/>'),d:'Three heavy pods for every show. Monitor wind and pressure remotely. Keep travel lanes clear.'},
     {id:'balloon',n:'Weather balloons',s:'Balloon',c:350,p:100,i:ic('<circle cx="16" cy="11" r="8"/><path d="M16 19v5M13 24h6v5h-6z"/>'),d:'Two for every show. Sample the air aloft and review the nearest storm’s current trend.'},
     {id:'hail',n:'Hail kit',s:'Hail',c:200,p:100,i:ic('<circle cx="13" cy="12" r="7"/><path d="M4 26h24M8 26v-3M13 26v-4M18 26v-3M23 26v-4"/>'),d:'A roof sensor estimates hail size. Check readings from inside the rig.'},
-    {id:'trig',n:'Lightning trigger',c:300,p:100,d:'Works by itself: when a bolt lands in your frame, the camera fires before you could.'},
+    {id:'trig',n:'Lightning trigger',c:300,p:100,d:'Works by itself: when a bolt lands in your frame, the camera fires before you could. Turn it off in the camera settings.'},
     {id:'survey',n:'Survey kit',s:'Survey',c:250,p:350,i:ic('<path d="M4 27V14l12-8 12 8v13zM12 27v-8h8v8M9 6l3 6"/>'),d:'After a tornado crosses an empty barn, park there and rate the damage like the experts do. It gives you more daylight.'},
     {id:'dand',n:'Dandelions, pack of 3',s:'Dandelion',c:150,p:350,pack:3,i:ic('<circle cx="16" cy="10" r="3"/><path d="M16 13v15M16 7V2M13 8 8 4M19 8l5-4M12 11H5M20 11h7"/>'),d:'Foam drones built for one trip. Fly one into the funnel and it reports until it is gone. Shut it off to give up on one.'},
     {id:'owl',n:'Roof 360 camera',c:900,p:350,d:'Works by itself: when a tornado comes close, it saves a slow-motion replay from all around your rig.'},
@@ -175,7 +175,7 @@ woodM=pbr({})};
     deliver({title:'Roof camera',n:n>1?3:4,pts:p,tags:[{t:o.air?'All the way around, in the air':'All the way around',p,c:n<2?'new':''}],line:o.air?'You were flying, honey. The truck was flying. Play it again.':'I can see the whole thing, all the way around. How close was that?',clip:f})}
 
   // ----- lightning trigger -----
-  function stepTrig(){const on=G.mode==='cam'&&own('trig')&&!(Drone.on);$('fTrig').classList.toggle('on',on);if(!on){F.trig=0;return}if(F.trig||performance.now()-K.camAt<350)return;
+  function stepTrig(){const on=G.mode==='cam'&&own('trig')&&CamSet.get('trig')&&!Drone.on;$('fTrig').classList.toggle('on',on);if(!on||CamSet.open){F.trig=0;return}if(F.trig||performance.now()-K.camAt<350)return;
     if(bolts.some(l=>l.t>0&&seen(spot(K.fr,l.x,120,l.z),1))){F.trig=1;snap()}}
 
   // ----- cards: a page that waits for you -----

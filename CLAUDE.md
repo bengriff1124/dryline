@@ -10,6 +10,11 @@ Played on a phone (touch) and on a laptop (keyboard). Both matter equally.
 - Third-party assets must be CC0 or an open licence, with the licence read and the source added to `data/CREDITS.md`.
 - Text on screen is in sentence case, short and plain. No emoji.
 
+## Every change that a player can notice
+1. Add a version on top of `VERSIONS` in `src/48_howto.js`: number, date, title, and what changed in a player's words. While a version is not live yet, add lines to it instead of making another.
+2. Correct the matching part of `HOWTO` in the same file. It is the tutorial the owner asked to keep current.
+3. `python3 tools/howto_test.py` fails when the game differs from `origin/main` without a new version. Run it after `git fetch origin main`.
+
 ## Run it
 ```
 bash tools/build.sh                      # src/ + data/ -> dist/ (index.html and data_*.js)
@@ -153,3 +158,8 @@ Phones refuse a program whose vertex and fragment stages declare the same unifor
 - Thunder waits on `U.uT` in `Snd.late` and is dropped when the show ends. Never schedule a sound seconds ahead on the audio clock.
 - What is true, what is bent on purpose, and the sources: the last two sections of `data/WEATHER_SOURCES.md`.
 - Test: `python3 tools/real_test.py [picture folder]`.
+
+## Camera settings, How to play (Dec 26)
+- `src/49_camset.js`: the Settings button on the camera (S on a keyboard). `CamSet.get(k)` reads `SAVE.cam`: `trig` lightning trigger (shown only to owners), `light` brightness, `aim` drag and arrow speed, `find` point at the storm, `shake`, `grid`. No `SAVE.cam` must behave exactly as before. The clock waits while the panel is open. Only the list inside the panel scrolls: a scrolling box with its own solid background was painted over the picture by Chrome.
+- `src/49_howto.js` draws the How to play page and the versions; the words are in `src/48_howto.js`. Chasers, parts, field gear, towns and risks are read from the game. The button on the title, pause and career screens says so when there is a version the player has not seen (`SAVE.seenV`).
+- Tests: `python3 tools/camset_test.py [picture folder]`, `python3 tools/howto_test.py [picture folder]`.

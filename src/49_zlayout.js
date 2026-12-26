@@ -109,6 +109,7 @@ body:has(#hud:is(.asking,:has(#crewPic.on),:has(#dot.talk),:has(#dot.radio),:has
 #end.on{padding-left:var(--sl);padding-right:calc(18px + var(--sr))}}
 #air{padding:calc(16px + var(--st)) calc(16px + var(--sr)) calc(16px + var(--sb)) calc(16px + var(--sl))}
 @media (orientation:landscape) and (max-height:520px){.pol{width:min(760px,100%,196vh)}.lot{padding:6px 18px 4px 8px}.lot em{width:38px;height:38px;font-size:29px;padding-top:4px}#pause h2{font-size:25px;padding-top:4px}}
+@media (orientation:landscape) and (min-height:521px) and (max-height:800px) and (hover:none) and (pointer:coarse){#pause .menu{grid-template-columns:1fr 1fr;width:min(640px,100%)}#pause .menu .go{grid-column:1/-1}}
 @media (orientation:landscape) and (max-height:400px) and (min-width:640px){#pause .menu{grid-template-columns:repeat(3,1fr);width:min(660px,100%);gap:10px}#pause .menu .go{grid-column:1/-1}}
 /* a phone on its side inside a browser tab: smaller controls leave Dot's words free */
 @media (orientation:landscape) and (max-height:370px){:root{--k:.76}.art #title .gantry{width:min(38vw,36vh*1.923)}#title #rank{font-size:14.5px;line-height:1.2}

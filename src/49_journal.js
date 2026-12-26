@@ -2,7 +2,7 @@
 // Last five completed outings travel with the player's existing backup.
 const ChaseJournal=(()=>{
   const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
-  const miles=m=>(m/1609.344).toFixed(1)+' mi';
+  const miles=m=>KM()?(m/1000).toFixed(1)+' km':(m/1609.344).toFixed(1)+' mi';
   let trip=null,log,body;
   function begin(day){
     trip={day,meters:0,gravel:0,rain:0,hail:0,elapsed:0};

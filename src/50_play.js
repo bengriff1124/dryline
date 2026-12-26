@@ -108,7 +108,7 @@ function hud(dt){
   hset('driveGear',driveRange(),gear=>{
     Shifter.set(gear==='N'?'D':gear);const b=$('bGo'),r=gear==='R';b.querySelector('svg').style.transform=r?'rotate(180deg)':'';if(!G.cruise)b.querySelector('span').textContent=r?'Back':'Go'
   });
-  hset('mph',Math.round(Math.abs(P0.sp)*2.237),v=>{const n=$('spdN');n.textContent=v;n.classList.toggle('three',v>99)});
+  hset('mphU',spdU(),v=>$('spd').firstElementChild.textContent=v);hset('mph',spdN(Math.abs(P0.sp)),v=>{const n=$('spdN');n.textContent=v;n.classList.toggle('three',v>99)});
   hset('b',Math.round(cl(Math.abs(P0.sp)/crew().v)*48)/48,v=>$('bGo').style.setProperty('--b',v)); // the pedal's ring shows speed
   hudT-=dt;if(hudT<0){hudT=.12;
     hset('hyp',G.hype.toLocaleString('en-US'),v=>$('hyp').textContent=v);hset('hypL',G.streak>1&&G.streakT>0?'hype, streak '+G.streak:'hype',v=>$('hypL').textContent=v);
@@ -245,7 +245,7 @@ function syncDriving(){
   $('bHand').hidden=!expert;
   $('bDrift').querySelector('kbd').textContent='↓';
 }
-function park(on){if(on){if(G.mode!=='drive')return;G.mode='pause';syncDriving();$('bSnd').textContent='Sound: '+(G.snd?'on':'off');$('bMus').textContent='Music: '+(G.mus?'on':'off');gfxLabel();$('bQuit').textContent=Career.on?'End the show':'Quit to crew';show('pause')}else if(G.mode==='pause'){G.mode='drive';show('');Snd.init();if(advancedDrive())pop('Advanced · Manual steering and braking')}}
+function park(on){if(on){if(G.mode!=='drive')return;G.mode='pause';syncDriving();$('bSnd').textContent='Sound: '+(G.snd?'on':'off');$('bMus').textContent='Music: '+(G.mus?'on':'off');gfxLabel();$('bQuit').textContent=Career.on?'End the show':'Quit to crew';show('pause')}else if(G.mode==='pause'){G.mode='drive';show('');Snd.init();if(advancedDrive()&&!(SAVE.help||{})[1])pop('Advanced · Manual steering and braking')}}
 
 // ===== Controls =====
 // A tap counts only on the control the finger went down on. Some screens open or close on pointerdown, and the click
@@ -274,7 +274,8 @@ if(!noGL){
       if(start)b.removeAttribute('aria-pressed');
       else b.setAttribute('aria-pressed',String(+b.dataset.drive===+advancedDrive()))
     }
-    choice.showModal()
+    $('driveCancel').textContent=start?'Back':'Done';DriveHelp.show(!start);
+    if(!choice.open)choice.showModal()
   }
   tap('bDriving',()=>chooseDriving());
   tap('hubDriving',()=>chooseDriving());
@@ -282,7 +283,7 @@ if(!noGL){
   choice.addEventListener('keydown',e=>e.stopPropagation());
   for(const b of choice.querySelectorAll('[data-drive]'))b.onclick=()=>{
     const start=choice.dataset.start==='1';
-    choice.close();
+    if(start)choice.close();
     if(start)Career.on=true;
     SAVE[Career.on?'careerDriving':'advancedDrive']=+b.dataset.drive;
     if(G.mode==='pause'&&$('bDriving').getAttribute('aria-pressed')!==String(advancedDrive())){
@@ -293,7 +294,7 @@ if(!noGL){
       P0.assist=advancedDrive()?0:1
     }
     syncDriving();save();
-    if(start)goCrew()
+    if(start)goCrew();else chooseDriving()
   };
   tap('bPause',()=>park(true));tap('bRes',()=>park(false));tap('bSnd',()=>{G.snd=!G.snd;save();$('bSnd').textContent='Sound: '+(G.snd?'on':'off')});tap('bMus',()=>{G.mus=!G.mus;save();$('bMus').textContent='Music: '+(G.mus?'on':'off')});tap('bQuit',()=>Career.on?finish():goCrew());
   tap('bAgain',()=>Career.on?goHub():Mods.any('pick',G.next)||begin(G.next));tap('bCrew',goCrew);const rl=n=>$('reel').scrollBy({left:n*$('reel').clientWidth*.6,behavior:calm?'auto':'smooth'});tap('rP',()=>rl(-1));tap('rN',()=>rl(1));
@@ -384,7 +385,7 @@ if(!noGL){
   tap('bGfx',()=>{Boot.fall=0;try{localStorage.removeItem('dryline.fall2');localStorage.removeItem('dryline.safe2')}catch(e){}const k=Object.keys(GFX);setGfx(k[(k.indexOf(SAVE.gfx||'auto')+1)%3])});if(window.dryStop)K.dpr=1.75;else{setGfx(SAVE.gfx||'auto')}
   const frame=t=>{requestAnimationFrame(frame);if(window.dryStop)return;const ms=Pace.tick(t);if(ms===false)return;
     step(Math.min(.05,ms/1000||.016));if(G.mode!=='pause'&&G.mode!=='fore'&&!K.cover)Boot.draw(render)};
-  window.dryline={Boot,Family,get PLAYERS(){return PLAYERS},title,Pace,Vol,Trees,Roads,Fields,Mods,radio,goGarage,garageTab,setLook,GARAGE,RigKit,layout,G,fitGear,Career,get SAVE(){return SAVE},goHub,goShop,buy,GEAR,HIRES,priceOf,power,place5,paycheck,readFrame,P0,K,U,storms,inp,step,render,begin,openCam,snap,endAir,rollClip,Media,finish,title,goCrew,goDays,route,touch,openRadar,closeRadar,cars,turn,resize,setTier,Q,Post,Env,scene,cam,R,strike,place,populate,poster,setRig,roadAt,rx,rz,hgt,cross,SLOT,LOOK,T,marks:()=>marks,get rig(){return rig}};
+  window.dryline={Boot,Family,get PLAYERS(){return PLAYERS},title,Pace,Vol,Trees,Roads,Fields,Mods,radio,goGarage,garageTab,setLook,GARAGE,RigKit,layout,G,fitGear,Career,get SAVE(){return SAVE},goHub,goShop,buy,GEAR,HIRES,priceOf,power,place5,paycheck,readFrame,P0,K,U,storms,inp,step,render,begin,openCam,snap,endAir,rollClip,Media,finish,title,goCrew,goDays,route,touch,openRadar,closeRadar,cars,turn,resize,setTier,Q,Post,Env,scene,cam,R,strike,place,populate,poster,setRig,roadAt,rx,rz,hgt,cross,SLOT,LOOK,T,marks:()=>marks,get rig(){return rig},get solids(){return solids},get msg(){return msg},finishScore,Parts,maxOf,opensAt,helpOf};
   // the ground and plant pictures are half the download, and nothing waits for them: the grass comes in when they do
   const land=()=>{const e=document.createElement('script');e.src='data_land.js';e.onload=()=>LandTex.start();document.head.appendChild(e)};
   if(window.dryStop){land();requestAnimationFrame(frame)}

@@ -117,3 +117,10 @@ Phones refuse a program whose vertex and fragment stages declare the same unifor
 
 ## Shifter (Dec 26)
 `src/49_shifter.js` draws the shifter (`#gate`) on top of the steering pad, inside `#wheel`: up is D, right is P, left is R, by flick or tap. It shifts when the finger lifts, through `pickGear` in `40_game.js`, which refuses P and R while the rig is rolling. On touch, Go drives backward in R and Brake only brakes. On a keyboard X still parks, and holding the down arrow still brakes and then backs up. The speedometer only shows speed. The gear button and the crew face fill the corners beside the D arm. Test: `python3 tools/shifter_test.py [shots folder] [size ...]`. In fake touches (CDP), `touchEnd` names the finger that lifted; leaving a finger out of a `touchMove` lifts nothing.
+
+## Driving settings and rig parts (Dec 26)
+- `src/49_drivehelp.js`: the panel under Beginner and Advanced. `helpOf()` in `40_game.js` gives `lane` and `pull` (0 off to 3 strong), `turn` and `brake` (0 or 1). Each mode has its own normal (`HELP0`) and its own changes (`SAVE.help[mode]`). Normal in Beginner must drive exactly as before; `steer` reads the strengths as `L` and `P`.
+- Units: `SAVE.units` 'km' or miles. Always show speed with `spd(v)` and distance with `mi(d)` (`42_radar.js`), never with a number of your own. Lessons and the EF scale stay in mph.
+- `src/48_parts.js` adds to `GEAR`: `t` shop tab (rig, sky, show), `p` star power that opens it, `m` levels, `w` a true line about the real job. Levels 4 and 5 open at `PRO`. `geared()` turns levels into `brk`, `sus`, `awd`, `hold`, `turn` and so on, which `stepCar` reads; a rig without gear has none of them, so always default them.
+- Money: about $123,000 of parts beyond the first $19,000. `tools/career.py` shows how long a career takes; reaching Dot's favorite should not get faster by more than a show or two.
+- Test: `python3 tools/parts_test.py [picture folder] [play] [393x852 ...]`.

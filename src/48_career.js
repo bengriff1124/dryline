@@ -1,16 +1,18 @@
 
 // ===== Career: hype and money make you a bigger name, until the host wants you more than anyone =====
 // Star power = hype earned / 100 + money earned / 10. It sets your contract, opens places, and places you among the paid streamers.
+const CAMX=[0,10,20,35,45,55],GIMX=[0,15,30,50,65,80],PRO=800; // PRO: star power that opens levels 4 and 5
 const GEAR=[
- {id:'cam',n:'Camera body',d:'Every photo and clip earns more hype',f:l=>`+${[0,10,20,35][l]}% hype`,c:300},
- {id:'card',n:'Memory and uplink',d:'Send shots faster, film longer clips',f:l=>`${[7,6,5,4][l]} s between photos, ${[10,11,13,15][l]} s clips`,c:250},
- {id:'gim',n:'Gimbal',d:'Steadier video is worth more',f:l=>`+${[0,15,30,50][l]}% on clips`,c:220},
- {id:'rad',n:'Radar',d:'See farther, and get a touchdown warning',f:l=>['Standard range','+20% range','+35% range, touchdown alerts','+50% range, touchdown alerts'][l],c:200},
- {id:'eng',n:'Engine',d:'More top speed and pull',f:l=>`+${[0,5,10,16][l]}% speed`,c:280},
- {id:'tyr',n:'Tires',d:'More grip, and better off the road',f:l=>`+${[0,8,16,25][l]}% grip`,c:220},
- {id:'arm',n:'Hail armor',d:'Shrug off hail and get closer',f:l=>`+${[0,10,20,30][l]}% protection`,c:220},
- {id:'mgr',n:'Ad manager',d:'Your hype brings in more money',f:l=>`+${[0,15,30,50][l]}% ad money`,c:300}];
-const priceOf=(g,l)=>Math.round(g.c*[1,2.6,6][l]/10)*10;
+ {id:'cam',n:'Camera body',d:'Every photo and clip earns more hype',f:l=>`+${CAMX[l]}% hype`,c:300},
+ {id:'card',n:'Memory and uplink',d:'Send shots faster, film longer clips',f:l=>`${[7,6,5,4,3.5,3][l]} s between photos, ${[10,11,13,15,17,20][l]} s clips`,c:250},
+ {id:'gim',n:'Gimbal',d:'Steadier video is worth more',f:l=>`+${GIMX[l]}% on clips`,c:220},
+ {id:'rad',n:'Radar',d:'See farther, and get a touchdown warning',f:l=>['Standard range','+20% range','+35% range, touchdown alerts','+50% range, touchdown alerts','+65% range, touchdown alerts','+80% range, touchdown alerts'][l],c:200},
+ {id:'eng',n:'Engine',d:'More top speed and pull',f:l=>`+${[0,5,10,16,20,24][l]}% speed, +${[0,5,10,16,28,40][l]}% pull`,c:280},
+ {id:'tyr',n:'Tires',d:'More grip, and better off the road',f:l=>`+${[0,8,16,25,32,40][l]}% grip`,c:220},
+ {id:'arm',n:'Hail armor',d:'Shrug off hail and get closer',f:l=>`+${[0,10,20,30,36,42][l]}% protection`,c:220},
+ {id:'mgr',n:'Ad manager',d:'Your hype brings in more money',f:l=>`+${[0,15,30,50,65,80][l]}% ad money`,c:300}];
+const priceOf=(g,l)=>Math.round(g.c*[1,2.6,6,14,24][l]/10)*10;
+const maxOf=g=>g.m||3,opensAt=(g,l)=>Math.max(g.p||0,l>2?PRO:0); // parts are added in 48_parts.js
 const HIRES=[{n:'Cole Abara',d:'Films from the east side of the storm',c:600,m:80,h:400},{n:'June Castellano',d:'Drone pilot with a big following',c:1600,m:180,h:900},{n:'The Marsh Sisters',d:'Two vans, one very loud show',c:3600,m:380,h:2000}];
 // invented paid streamers: they grow a little every show, up to a ceiling, so you can always catch them
 const RIVALS=[['Otis Brandt','Slow and steady',90,6,160],['Pip Delgado','Porch cam regular',240,10,360],['Nadia Volkova','Lives for hail',480,18,700],['The Fenwick Twins','Always arguing, always live',800,25,1100],['Mags Shaw','Dot’s number one',1500,60,2100]];
@@ -30,14 +32,15 @@ const tierOf=p=>DEALS.filter(d=>p>=d[0]).length-1;
 const place5=(s=Career.s)=>1+RIVALS.filter(r=>rivalPower(r,s.show)>power(s)).length;
 // the chosen chaser with everything bolted on
 let _ck='',_cv=null;
-function geared(c){if(!Career.on)return c;const k=c.id+JSON.stringify(Career.s.gear);if(k!==_ck){_ck=k;const e=1+[0,.05,.10,.16][lv('eng')],t=1+[0,.08,.16,.25][lv('tyr')];_cv=Object.assign({},c,{v:c.v*e,ac:c.ac*e,grip:c.grip*t,gx:t,off:Math.min(.85,c.off*(1+(t-1)*.8)),arm:Math.min(.92,c.arm+[0,.1,.2,.3][lv('arm')])})}return _cv}
-function fitGear(){Media.PHOTO_WAIT=[7,6,5,4][lv('card')];Media.CLIP_MAX=[10,11,13,15][lv('card')];Media.CLIP_WAIT=[15,14,12,10][lv('card')]}
-const radarX=()=>(crew().id==='kingfisher'?1.35:1)*[1,1.2,1.35,1.5][lv('rad')];
+function geared(c){if(!Career.on)return c;const k=c.id+JSON.stringify(Career.s.gear);if(k!==_ck){_ck=k;const e=1+[0,.05,.10,.16,.2,.24][lv('eng')],t=1+[0,.08,.16,.25,.32,.4][lv('tyr')],sus=[0,.25,.5,.75][lv('sus')],awd=[0,.35,.7,1][lv('awd')];
+  _cv=Object.assign({},c,{v:c.v*e,ac:c.ac*(1+[0,.05,.1,.16,.28,.4][lv('eng')]),grip:c.grip*t,gx:t,turn:c.turn*[1,1.05,1.1,1.15][lv('str')],brk:[1,1.15,1.3,1.5][lv('brk')],sus,awd,hold:[0,.25,.45,.65][lv('anc')],off:Math.min(.9,c.off*(1+(t-1)*.8)+sus*.1+awd*.08),arm:Math.min(.92,c.arm+[0,.1,.2,.3,.36,.42][lv('arm')])})}return _cv}
+function fitGear(){Media.PHOTO_WAIT=[7,6,5,4,3.5,3][lv('card')];Media.CLIP_MAX=[10,11,13,15,17,20][lv('card')];Media.CLIP_WAIT=[15,14,12,10,9,8][lv('card')]}
+const radarX=()=>(crew().id==='kingfisher'?1.35:1)*[1,1.2,1.35,1.5,1.65,1.8][lv('rad')];
 const offers=()=>{const s=Career.s,n=Math.min(SPONSORS.length,4+s.tier*2),a=(s.show*2)%n;return[SPONSORS[a],SPONSORS[(a+1+(s.show%2))%n]]};
 
 function paycheck(){ // called once when a career show ends
   const work=Math.min(1,Math.max(G.t/G.len,G.hype/DAYS[G.day].goal[0])),s=Career.s,L=[],add=(t,v)=>{v=Math.round(v/5)*5;if(v)L.push([t,v])},p0=power(),b0=place5(),deal=s.fav?FAVORITE:DEALS[s.tier][3];
-  add('Ads on '+num(G.hype)+' hype',G.hype/20*(1+[0,.15,.3,.5][lv('mgr')]));add(s.fav?'Dot’s favorite, show pay':DEALS[s.tier][1]+' pay',deal*work); // a show that ends early pays its share
+  add('Ads on '+num(G.hype)+' hype',G.hype/20*(1+[0,.15,.3,.5,.65,.8][lv('mgr')]));add(s.fav?'Dot’s favorite, show pay':DEALS[s.tier][1]+' pay',deal*work); // a show that ends early pays its share
   for(const k in Career.sold)add('TV sale: '+Career.sold[k],SALES[k]);
   const sp=Career.sponsor;if(sp&&sp[3](Media.count))add(sp[0],sp[2]);
   Crew.pay((t,v)=>add(t,v*work));
@@ -58,13 +61,15 @@ function goHub(){
   const board=[...RIVALS.map(r=>[r[0],r[1],rivalPower(r,s.show)]),['You',crew().name,p]].sort((a,b)=>b[2]-a[2]||(a[0]==='You'?-1:1)),max=board[0][2]||1;
   $('hubBoard').innerHTML=`<h3>Paid streamers, ranked by star power</h3>${board.map((r,i)=>`<div class="${r[0]==='You'?'me':''}"><em>${i+1}</em><span>${r[0]}<small>${r[1]}</small></span><b>${num(r[2])}</b><i style="width:${Math.max(3,r[2]/max*100)}%"></i></div>`).join('')}<p>${s.fav?'You are Dot’s favorite for good. Keep chasing.':next?`${num(next[0]-p)} more star power makes you ${/^[aeiou]/i.test(next[1])?'an ':next[1]==='Top billing'?'':'a '}${next[1].toLowerCase()}.`:`Pass ${board[pl-2]?board[pl-2][0]:'everyone'} to climb.`}</p>`;
   if(!Career.sponsor)Career.sponsor=offers()[0];
-  $('hubShop').textContent=GEAR.some(g=>(s.gear[g.id]|0)<3&&priceOf(g,s.gear[g.id]|0)<=s.cash)?'Buy gear: '+money(s.cash):'Gear shop';
+  $('hubShop').textContent=s.show&&!s.parts?'New parts in the shop':GEAR.some(g=>canBuy(g))?'Buy gear: '+money(s.cash):'Gear shop';
   $('hubSpon').innerHTML='<h3>Pick a sponsor for the next show</h3>'+offers().map((o,i)=>`<button class="sign" data-o="${i}" aria-pressed="${Career.sponsor===o}"><span><strong>${o[0]}</strong>Wants ${o[1]}</span><b>${money(o[2])}</b></button>`).join('');
   Mods.run('hub',s);$('hub').scrollTop=0;if(l&&(l.won||l.up)){Snd.win(5);l.up=l.won=false;save()}}
-function goShop(){G.mode='shop';show('shop');const s=Career.s;$('shopCash').textContent=money(s.cash);
-  $('gear').innerHTML=GEAR.map((g,i)=>{const l=s.gear[g.id]|0,c=l<3?priceOf(g,l):0;return`<button class="sign item" data-g="${i}" ${l>2||s.cash<c?'disabled':''}><span><strong>${g.n}</strong>${g.d}<small>${l>2?g.f(l):g.f(l)+' → '+g.f(l+1)}</small></span><span class="pips">${[0,1,2].map(k=>`<i class="${k<l?'on':''}"></i>`).join('')}</span><b>${l>2?'Maxed':money(c)}</b></button>`}).join('');
+const canBuy=g=>{const s=Career.s,l=s.gear[g.id]|0;return l<maxOf(g)&&power(s)>=opensAt(g,l)&&s.cash>=priceOf(g,l)};
+function goShop(){G.mode='shop';show('shop');const s=Career.s;s.parts=1;$('shopCash').textContent=money(s.cash);
+  $('rigNow').innerHTML=Parts.barsHtml();const pw=power(s);
+  $('gear').innerHTML=GEAR.map((g,i)=>{const l=s.gear[g.id]|0,m=maxOf(g),c=l<m?priceOf(g,l):0,at=opensAt(g,l),shut=l<m&&pw<at;return`<button class="sign item g-${g.t}" data-g="${i}" ${canBuy(g)?'':'disabled'}><span><strong>${g.n}</strong>${g.d}<small><b>${l>=m?g.f(l):l?g.f(l)+' → '+g.f(l+1):g.f(1)}</b></small><small class="why">${g.w}</small></span><span class="pips">${Array.from({length:m},(_,k)=>`<i class="${k<l?'on':''}"></i>`).join('')}</span><b>${l>=m?'Maxed':shut?`<small>Opens at ${num(at)} star power</small>`:money(c)}</b></button>`}).join('');
   $('team').innerHTML=HIRES.map((h,i)=>{const own=i<s.hires,can=i===s.hires&&s.cash>=h.c;return`<button class="sign item" data-h="${i}" ${can?'':'disabled'}><span><strong>${h.n}</strong>${h.d}<small>Every show: +${money(h.m)} and +${num(h.h)} hype</small></span><b>${own?'On your team':i>s.hires?'Sign the one above first':money(h.c)}</b></button>`}).join('');Mods.run('shop',Career.s)}
-function buy(kind,i){if(Mods.any('buy',kind,i))return;const s=Career.s;if(kind==='g'){const g=GEAR[i],l=s.gear[g.id]|0,c=priceOf(g,l);if(l>2||s.cash<c)return;s.cash-=c;s.gear[g.id]=l+1}else{const h=HIRES[i];if(i!==s.hires||s.cash<h.c)return;s.cash-=h.c;s.hires++}
+function buy(kind,i){if(Mods.any('buy',kind,i))return;const s=Career.s;if(kind==='g'){const g=GEAR[i],l=s.gear[g.id]|0,c=priceOf(g,l);if(!canBuy(g))return;s.cash-=c;s.gear[g.id]=l+1}else{const h=HIRES[i];if(i!==s.hires||s.cash<h.c)return;s.cash-=h.c;s.hires++}
   Snd.win(4);fitGear();save();const y=$('shop').scrollTop;goShop();$('shop').scrollTop=y}
 const careerOpen=i=>Career.on?i<=Career.s.tier:null;
 // with a good radar, call the touchdown before it happens

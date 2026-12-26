@@ -37,7 +37,7 @@ function drawRadar(cv,range,big){
   x.beginPath();draw(ways[3]);x.lineWidth=(big?1.1:.9)*px;x.strokeStyle='#8f9a98';x.stroke();
   x.beginPath();draw(ways[4]);x.lineWidth=(big?3.2:2.8)*px;x.strokeStyle='#0b1012b0';x.stroke();x.lineWidth=(big?1.5:1.3)*px;x.strokeStyle='#d9d3c2';x.stroke();
   // range rings, one per mile
-  x.lineWidth=.9*px;x.strokeStyle='#c8dcd838';for(let m=1;m*804.7<range*1.3;m++){x.beginPath();x.arc(P0.x,P0.z,m*804.7,0,7);x.stroke()}
+  x.lineWidth=.9*px;x.strokeStyle='#c8dcd838';const rm=ringM();for(let m=1;m*rm<range*1.3;m++){x.beginPath();x.arc(P0.x,P0.z,m*rm,0,7);x.stroke()}
   // warnings: red boxes for a tornado, yellow for rotation, narrow behind the storm and wide ahead of it
   for(const s of storms){if(!s)continue;const t=s.tor&&s.tor.d>.5;if(!t&&s.st!=='rot')continue;const ca=s.vx,sa=s.vz;x.beginPath();for(const[d,o]of[[-330,-250],[-330,270],[700,560],[1720,620],[1720,-520]])x.lineTo(s.x+ca*d+sa*o,s.z+sa*d-ca*o);x.closePath();
     x.lineWidth=(big?4:3.4)*px;x.strokeStyle='#080b0cc0';x.stroke();x.lineWidth=(big?2.2:1.8)*px;x.strokeStyle=t?'#ff3a2e':'#ffd21f';x.stroke()}
@@ -56,7 +56,7 @@ function drawRadar(cv,range,big){
   if(big){ // highway numbers and ring distances
     let q=0;const put=storms.filter(Boolean).map(s=>pt((s.tor||s).x,(s.tor||s).z));for(let i=-n;i<=n&&q<7;i++)for(const ax of[0,1]){const id=(ax?J0:I0)+i;const t=(((id*37)%5)-2)*range*.22,at=(ax?P0.z:P0.x)+t,N_=Roads.cls(ax,id,at)>3&&Roads.name(ax,id,at);if(!N_||!N_.r)continue;const[a,b]=ax?pt(rx(id,at),at):pt(at,rz(id,at));if(a<24*u||b<24*u||a>N-24*u||b>N-62*u||Math.hypot(a-c,b-cy)<34*u||put.some(o=>Math.hypot(o[0]-a,o[1]-b)<44*u))continue;put.push([a,b]);plate(N_.r,a,b,'#e9e5d8','#14191b',11);q++}
     x.font='600 '+12*u+'px '+FONT;x.lineWidth=3*u;x.strokeStyle='#0c1113';Roads.near(Roads.map.towns,P0.x,P0.z,range*1.1,(o,X,Z)=>{const[a,b]=pt(X+140,Z+110);if(a<40*u||a>N-40*u||b<16*u||b>N-60*u)return;x.strokeText(o.n,a,b+13*u);x.fillStyle='#e6efe9';x.fillText(o.n,a,b+13*u)});
-    x.font='400 '+12.5*u+'px '+FONT;x.lineWidth=3*u;x.strokeStyle='#0c1113';for(let m=1;m*804.7<range*.98;m++){const s=m+' mi',a=c+m*804.7*k*.7071,b=cy+m*804.7*k*.7071;x.strokeText(s,a,b);x.fillStyle='#d3dedb';x.fillText(s,a,b)}}
+    x.font='400 '+12.5*u+'px '+FONT;x.lineWidth=3*u;x.strokeStyle='#0c1113';for(let m=1;m*rm<range*.98;m++){const s=ringT(m),a=c+m*rm*k*.7071,b=cy+m*rm*k*.7071;x.strokeText(s,a,b);x.fillStyle='#d3dedb';x.fillText(s,a,b)}}
   const tri=(a,b,w)=>{x.beginPath();x.moveTo(a-w,b-w*.85);x.lineTo(a+w,b-w*.85);x.lineTo(a,b+w);x.closePath();x.lineWidth=4*u;x.strokeStyle='#0a0d0e';x.stroke();x.lineWidth=2*u;x.strokeStyle='#fff';x.stroke();x.fillStyle='#e3251b';x.fill()};
   // storm markers and tags; storms outside the picture sit on its edge
   for(const s of storms){if(!s)continue;const o=s.tor||s;let[a,b]=pt(o.x,o.z);const m=(big?18:11)*u,off=a<m||b<m||a>N-m||b>N-m,A0=a,B0=b;a=cl(a,m,N-m);b=cl(b,m,N-m);const tr=s.st==='tor'&&s.tor.d>.5,me=G.target===s.k,w=(big?8.5:6.5)*u;
@@ -73,6 +73,9 @@ function drawRadar(cv,range,big){
     const w=Math.min(N-32*u,218*u),h=9*u,X=(N-w)/2,Y=N-30*u,g=x.createLinearGradient(X,0,X+w,0);for(const[p,h]of G.vel?Echo.VEL:Echo.DBZ)g.addColorStop(p,h);x.fillStyle='#0a0d0ed8';x.beginPath();x.roundRect?x.roundRect(X-10*u,Y-8*u,w+20*u,h+26*u,5*u):x.rect(X-10*u,Y-8*u,w+20*u,h+26*u);x.fill();x.fillStyle=g;x.fillRect(X,Y,w,h);
     x.font='400 '+12.5*u+'px '+FONT;x.fillStyle='#e4ebe8';const L=G.vel?[['Toward radar',.19],['Away',.90]]:[['20',.15],['35',.44],['50',.70],['65 dBZ',.90]];for(const[s,p]of L)x.fillText(s,X+w*p,Y+h+9.5*u)}
 }
-const mi=d=>{const m=d/804.7;return m<.95?(Math.round(m*10)/10||.1)+' mi':m.toFixed(1)+' mi'}; // half-scale miles so the plains feel big
+// speed and distance in the player's units. The world is half scale, so that the plains feel big: a mile on screen is 804.7 m, a kilometer 500 m
+const KM=()=>SAVE.units==='km',spdN=v=>Math.round(v*(KM()?3.6:2.237)),spdU=()=>KM()?'km/h':'mph',spd=v=>spdN(v)+' '+spdU();
+const mi=d=>{const u=KM()?' km':' mi',m=d/(KM()?500:804.7);return m<.95?(Math.round(m*10)/10||.1)+u:m.toFixed(1)+u};
+const ringM=()=>KM()?1000:804.7,ringT=m=>KM()?m*2+' km':m+' mi'; // the rings on the radar
 // the stage of its life a storm is in, in the words the field guide uses
 const stText=s=>{const t=s.tor;return s.st==='tor'?(t.d<1&&!t.down?'Funnel dropping':s.dur-s.t<14?'Roping out':t.str<.5?'Touching down':t.o.n):s.st==='rot'?(s.g<.8?'Turning':'Wall cloud'):s.st==='die'?'Fading':s.g<.45?'Young tower':'Growing tower'};

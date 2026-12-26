@@ -48,7 +48,7 @@ const Field=(()=>{
     {id:'hen',n:'Thunderhen',s:'Big drone',c:1800,p:800,i:ic(QUAD+'<path d="M14 9q2-5 4 0"/>'),d:'Heavy, stubborn and fast. It can fly right beside the funnel and argue back.'}];
   const byId=Object.fromEntries(ITEMS.map(o=>[o.id,o]));
   const data=()=>{const f=SAVE.field||(SAVE.field={});f.own??={};f.hail??=0;f.dand??=0;f.clean??=0;return f};
-  const own=id=>Career.on?(id==='dand'?data().dand>0:!!data().own[id]):id==='sparrow';
+  const own=id=>Career.on?!Trip.noGear()&&(id==='dand'?data().dand>0:!!data().own[id]):id==='sparrow';
 
   // ----- this chase -----
   const F={cd:{},cm:{},pods:[],podN:0,balN:0,bal:null,fc:null,sites:[],sales:{},n:{},hintT:0,mean:0,pathT:0,owlT:0,open:false,trig:0};
@@ -199,7 +199,7 @@ woodM=pbr({})};
   let liveK='';
   function live(){const e=$('fLive'),p=F.pods.find(p=>p.live),b=F.bal;let h='',tr=null;
     if(p){h=`<b>Pod: ${spd(p.v)}</b><span>Pressure down ${Math.round(p.dpn)} mb</span>`;tr=p.tr}
-    else if(b){const u=cl(b.t/BAL),alt=Math.round(u*30)*1000,T0=[86,82,78,74][G.day],spd=Math.round(mix(16,95,Math.pow(u,.8)));h=`<b>Balloon: ${alt.toLocaleString('en-US')} ft</b><span>${Math.round(T0-u*30*3.7)}°F, wind ${KM()?Math.round(spd*1.609)+' km/h':spd+' mph'} <i style="transform:rotate(${Math.round(mix(-45,95,Math.min(1,u*1.5)))}deg)">↑</i></span>`}
+    else if(b){const u=cl(b.t/BAL),alt=Math.round(u*30)*1000,T0=[86,82,78,74,84,84,76,80][G.day],spd=Math.round(mix(16,95,Math.pow(u,.8)));h=`<b>Balloon: ${alt.toLocaleString('en-US')} ft</b><span>${Math.round(T0-u*30*3.7)}°F, wind ${KM()?Math.round(spd*1.609)+' km/h':spd+' mph'} <i style="transform:rotate(${Math.round(mix(-45,95,Math.min(1,u*1.5)))}deg)">↑</i></span>`}
     else if(F.fc){
       const f=F.fc,current=storms[f.s.k]===f.s&&f.s.st===f.st&&f.s.cy===f.cy;
       h=!current?'<b>Storm changed</b><span>Recheck radar and your exit route.</span>':

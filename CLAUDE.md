@@ -25,7 +25,8 @@ python3 tools/play.py bot                              # an automatic player dri
 python3 tools/play.py taps                             # every screen by touch at four sizes, then by keyboard
 python3 tools/phone_test.py [picture folder]           # every screen on 22 phone and tablet sizes both ways up, with notch insets and turning
 python3 tools/handling.py dist tools/three.min.js      # how often a clumsy player leaves the road, per rig
-python3 tools/maps_test.py [data/data_map_x.js]        # hands off the wheel, dead ends, lakes and traffic on every map
+python3 tools/maps_test.py [quick] [town ...]           # hands off the wheel, dead ends, lakes and traffic on every map
+python3 tools/outlook_test.py                           # the weather map, gas, crew, company
 python3 tools/osm/test_convert.py                      # the OpenStreetMap converter, on made-up files
 ```
 `window.dryline` exposes the game for debugging. Setting `window.dryStop=true` before load stops the frame loop, so scenes can be stepped with `dryline.step(dt)` and `dryline.render()`.
@@ -36,7 +37,7 @@ python3 tools/osm/test_convert.py                      # the OpenStreetMap conve
 | File | What it holds |
 |---|---|
 | 00_page.html | markup, CSS, HUD |
-| 11_roads.js, 13_madeup.js | the map of the day: which roads exist, class, names, bends, crossings, the route search, creeks, lakes, rail, towns; the four invented maps |
+| 11_roads.js, 13_madeup.js | the map of the day: which roads exist, class, names, bends, crossings, the route search, creeks, lakes, rail, towns; the invented maps |
 | 10_core.js | road and terrain formulas (`rz`, `rx`, `hgt`, `cross`, `roadAt`, `hw`, `isHi`), chase days, shared uniforms `U`, shader library `COMMON`, `mat()`, `world()` |
 | 12_light.js | `LOOK` (sky colours) and `LENS` (sun, exposure, film grade) per day, shadows, `Post` HDR pipeline |
 | 14_sky.js, 24_stormfx.js | sky dome; ray-marched supercell, tornado, debris and rain |
@@ -47,6 +48,8 @@ python3 tools/osm/test_convert.py                      # the OpenStreetMap conve
 | 40_game.js | sound, driving physics, traffic, the guide route |
 | 42_radar.js | radar drawing |
 | 46_media.js | photo and video scoring, cooldowns, clips |
+| 43_outlook.js | the weather map: towns, a day of weather, the pick |
+| 48_trip.js | gas, who comes along, TV pay, the company |
 | 48_career.js | career mode: money, gear, hires, rivals, sponsors, contracts, hub and shop screens |
 | 50_play.js | cameras, photo flow, HUD updates, screens, input, frame loop |
 
@@ -55,12 +58,12 @@ python3 tools/osm/test_convert.py                      # the OpenStreetMap conve
 ## How the main systems work
 - **Handling** (`steer`, `stepCar` in 40_game.js): turning is limited by tyre grip (`gripOf`). In a lane, the wheel shifts you across the road and the edges push back; holding it hard for about a second really leaves the road. Holding the wheel near a crossing queues an assisted turn (`k.tn`) that brakes, turns and lines up. The brake (`brakeDown`, Space or the Brake button) slides or brakes while held. Gears are chosen with the shifter (see Shifter below). `off` in `CREW` is the speed kept in fields.
 - **Scoring** (46_media.js): points = quality of the picture x how different it is from what was already sent (`likeness`) + bonuses for what is in it (double tornado, touchdown, lightning, landmarks, firsts). Repeats of a bonus fade fast. A photo locks the camera for 7 seconds and a clip locks video for 15.
-- **Career** (48_career.js): star power = hype / 100 + money earned / 10. It sets the contract with Dot, opens places, and ranks the player against invented paid streamers with fixed ceilings. `geared()` applies upgrades to the chaser, `paycheck()` pays at the end of a show. Saved as `career` inside `dryline.v1`; browser only. Single chase never uses gear. `tools/career.py` simulates three skill levels and walks the screens.
+- **Career** (48_career.js): star power = hype / 100 + money earned / 10. It sets the contract with Dot and how risky the days get, and ranks the player against invented paid streamers with fixed ceilings. `geared()` applies upgrades to the chaser, `paycheck()` pays at the end of a show. Saved as `career` inside `dryline.v1`; browser only. Single chase never uses gear. `tools/career.py` simulates three skill levels and walks the screens.
 - **Rare moments** (`readFrame`): tornado coming down, touchdown, tornado with lightning, tornado with a rainbow (`rainbowIn`), twins.
 - **Quality**: `Q.tier` 2, 1, 0. Auto lowers it when frames run slow. The pause menu can pin it.
 
 - **Maps** (11_roads.js): a map is up to 64 by 64 sections of `S`=420 m (one real mile) and repeats. Each stretch between two crossings has a class (0 none, 1 dirt, 2 gravel, 3 paved, 4 highway) and a name; each crossing has a sideways offset and slope per road, up to 140 m. The shaders read the same numbers: `uRd` (3 texel fetches in `cellOf`) and `uFt` (`landAt`: distance to creek, rail and lake, and height added to the ground). Never assume that a road exists: use `Roads.cls(ax,k,t)`, `Roads.exit(i,j,dir)`, `Roads.ahead(road,x,z)`, `Roads.yaw`, `Roads.find` (A* that never enters a dead end), `Roads.gap(x,z)` (metres to water or rails), `Roads.near(list,x,z,R,fn)`. `isHi(k)` and `hw(k)` with a line number alone are vague; pass `(k,ax,t)` or use `roadAt(...).hi` and `.hw`. At a T or a bend the rig turns by itself, toward the guide's side unless the player steers; at a dead end it turns around.
-- **Real maps**: `tools/osm/README.md` explains the export and `tools/osm/convert.py`. A `data/data_map_*.js` file replaces the invented map of its day, and the OpenStreetMap credit then appears on the big radar and the pause screen. None is included yet.
+- **Real maps**: every town on the weather map has one in `data/maps/<id>.js`, made by `tools/osm/overture.py` (see `tools/osm/README.md`) and fetched when the town is tapped. The invented maps are the fallback. The OpenStreetMap and Overture credit appears on the big radar and the pause screen.
 
 ## Known gaps, roughly in order of value
 1. Never measured on a real GPU or phone. Profile first on a laptop and a mid-range phone, at each tier. The cloud ray march, shadows and plants are the likely costs.
@@ -88,8 +91,8 @@ python3 tools/osm/test_convert.py                      # the OpenStreetMap conve
 
 ## The big merge (Dec 24)
 Built by separate agents, each in its own files. `TEAM.md` lists the hooks they share (`src/41_mods.js`).
-- Roads as data: `11_roads.js` (invented maps until `tools/osm/convert.py` makes real ones; steps in `tools/osm/README.md`). Real maps show an OpenStreetMap credit by themselves.
-- `43_learn*.js` lessons, field guide, forecast. Sources: `data/WEATHER_SOURCES.md`. Guide photos live under their own storage key, `dryline.guide`.
+- Roads as data: `11_roads.js` (real ones come from `tools/osm/`). Real maps show an OpenStreetMap credit by themselves.
+- `43_learn*.js` lessons, field guide. Sources: `data/WEATHER_SOURCES.md`. Guide photos live under their own storage key, `dryline.guide`.
 - `44_pack.js`, `44_rivals.js` cars and rivals. `44_crewtalk.js`, `45_crew.js` crew. `47_field.js`, `47b_drone.js` gear and drones.
 - Messages: `say()` and `radio()` feed one queue in `40_game.js` (`stepMsg`): 3 danger, 2 storm news and tips, 1 crew and rivals. Lines expire, the clock stops while the strip is hidden, and a crew question holds the slot.
 - Phones: `49_touch.js` (second-finger taps, cruise, swap sides, vibration, tips, interruptions), `49_pace.js` (60 fps cap, quality ladder both ways, context restore), `49_zlayout.js` (final word on how features share the screen; loads last).
@@ -104,7 +107,7 @@ Built by separate agents, each in its own files. `TEAM.md` lists the hooks they 
 - Family board and cloud backups: `docs/CLOUD.md`. `SEEOVER` in `50_play.js` is how far the chase view is raised for each rig.
 
 ## Not checked anywhere yet
-A real phone or graphics chip, sound by ear, real map extracts, iPhone Safari.
+A real phone or graphics chip, sound by ear, iPhone Safari.
 
 ## Start here (Dec 24)
 The game is moving to its own public site. The next job is in `docs/ONLINE.md`. `tools/site.sh` builds the public site.
@@ -124,3 +127,11 @@ Phones refuse a program whose vertex and fragment stages declare the same unifor
 - `src/48_parts.js` adds to `GEAR`: `t` shop tab (rig, sky, show), `p` star power that opens it, `m` levels, `w` a true line about the real job. Levels 4 and 5 open at `PRO`. `geared()` turns levels into `brk`, `sus`, `awd`, `hold`, `turn` and so on, which `stepCar` reads; a rig without gear has none of them, so always default them.
 - Money: about $123,000 of parts beyond the first $19,000. `tools/career.py` shows how long a career takes; reaching Dot's favorite should not get faster by more than a show or two.
 - Test: `python3 tools/parts_test.py [picture folder] [play] [393x852 ...]`.
+
+## Towns, trips, company, one set of parts per rig (Dec 26)
+- `src/43_outlook.js` is the weather map (mode `days`). It replaced the list of days and the A to D forecast. `Outlook.make(level, day, can)` invents a day in latitude and longitude: a kind from `KINDS` by season (south in April, north by July), a low, a dryline or cold front, a warm front, a lid. `at()` scores any spot; `apply()` turns the picked town into `WX`. `begin(land)` takes the pick through `Outlook.take()`; `begin(0..7)` without a pick still works, on an invented map.
+- `data/places.json` holds the towns; `tools/build.sh` puts them into `PLACES`. The first is home. A town has a `land`, 0 to 7, which is an entry of `DAYS` (crops, sun, ground). Two towns can share a land, so caches must depend on `Roads.map`, never on `G.day` alone.
+- Risk 0 to 3 (`RISK`, `riskNow()`: slight, enhanced, moderate, high) is what used to be day 1 to 4. `SAVE.best` and the four columns of the family board are by risk. In a career the weather picks the risk, up to the contract's tier; a single chase picks its own.
+- `src/48_trip.js`: gas (`GAS` a mile, more for each crew car and piece of field gear), TV pay by distance and by how good the pick was, who stays home (`SAVE.career.stay`). Home costs nothing, so there is always a show. `Firm` is the company: made at the first hire, `SAVE.career.co.n`, painted on the rig by `Sheet.firm` in `22_rigs.js`.
+- Parts of the shop's Rig tab (`t:'rig'` in `GEAR`) belong to one rig, `SAVE.career.rigs[rig]`; everything else is shared, `SAVE.career.gear`. Read levels with `lv(id)` or `levelOf(id, rig)`, never from `gear`. Careers from before this gave their rig parts to the rig that was being driven.
+- Tests: `tools/outlook_test.py [model|effect|money|screens]`, `tools/maps_test.py [quick] [town ...]`, `tools/career.py` (trips are in its simulation).

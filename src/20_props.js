@@ -316,8 +316,8 @@ function populate(px,pz){
   const day=G.day|0,ci=Math.floor(px/S),cj=Math.floor(pz/S),cells=[];let wn=0;
   for(let a=-6;a<=6;a++)for(let b=-6;b<=6;b++)cells.push([ci+a,cj+b,a*a+b*b]);cells.sort((a,b)=>a[2]-b[2]);
   const sol=(x,z,r,t,id)=>solids.push({x,z,r,t,id}), mk=(x,z,h,t)=>marks.push({x,z,h,t}),seg=(a,b,t)=>{if(wn>=WN)return;const o=wn*6;WP[o]=a[0];WP[o+1]=a[1];WP[o+2]=a[2];WP[o+3]=b[0];WP[o+4]=b[1];WP[o+5]=b[2];WW[wn*2]=WW[wn*2+1]=t;wn++};
-  const MIX=[['cottonwood','elm','elm','cedar','bare'],['elm','cedar','cedar','bare','elm'],['cottonwood','cedar','cedar','elm','bare'],['elm','elm','cedar','cottonwood','bare']][day];
-  const tree=(x,z,ry,s,kd)=>Trees.add(kd,x,z,ry,(day===1&&kd==='elm'?.62:day===1?.8:1)*s);
+  const MIX=[['cottonwood','elm','elm','cedar','bare'],['elm','cedar','cedar','bare','elm'],['cottonwood','cedar','cedar','elm','bare'],['elm','elm','cedar','cottonwood','bare'],['cottonwood','cedar','bare','cottonwood','elm'],['elm','cottonwood','elm','elm','bare'],['cottonwood','elm','cottonwood','cedar','bare'],['elm','elm','cottonwood','elm','bare']][day];
+  const tree=(x,z,ry,s,kd)=>Trees.add(kd,x,z,ry,(day===1&&kd==='elm'?.62:day===1||day===4?.8:1)*s);
   const knock=(o,wr)=>{const id='k'+Math.round(o.x*2)+'_'+Math.round(o.z*2);if(gone.has(id))o.lay=1.5;soft.push({o,id,x:o.x,z:o.z})};
   const sign=(kd,x,z,ry)=>{if(!kd)return;const y=hgt(x,z),id='s'+Math.round(x)+'_'+Math.round(z);if(gone.has(id))return;const o=put('spost',x,z,ry);const n=[Math.sin(ry),Math.cos(ry)];Faces.put(kd,x+n[0]*.06,y+(kd.u!==undefined?2.45:2.3),z+n[1]*.06,ry);return o};
   const near_=(x,z,r)=>Roads.gap(x,z)<r,cn=Roads.exit,hwOf=Roads.wid;
@@ -377,7 +377,7 @@ function populate(px,pz){
     for(let q=0;q<10;q++){if(h(q,2)<.24)continue;const x=X0+83+q*11.6,z=Z0+33+(h(q,4)-.5)*1.4;put('store',x,z,Math.PI,.9+.16*h(q,3),0,PAINT.brick[h(q,1)*5|0]); // a gap here and there
       sol(x,z,6.4,'house');sol(x,z+4,6.2,'house')}
     for(let a=0;a<4;a++)for(let b=0;b<3;b++){if(!a&&!b)continue;if(a===3&&b===0){put('water',X0+245,Z0+38,.5,1,0,PAINT.tank[h(3,3)*3|0]);sol(X0+245,Z0+38,6,'water');mk(X0+245,Z0+38,34,'water tower');
-          if(!far_){const y=hgt(X0+245,Z0+38)+27.2,r=Faces.label(t.n);for(const f of[Math.PI,-Math.PI/2])for(let k=0;k<7;k++){const g=f+(k-3)*.232;Faces.put({...r,u:r.u+r.w*k/7,w:r.w/7,m:[1.47,2.1]},X0+245+Math.sin(g)*6.32,y,Z0+38+Math.cos(g)*6.32,g)}}continue}
+          if(!far_){const y=hgt(X0+245,Z0+38)+27.2,r=Faces.label(t.n);if(r)for(const f of[Math.PI,-Math.PI/2])for(let k=0;k<7;k++){const g=f+(k-3)*.232;Faces.put({...r,u:r.u+r.w*k/7,w:r.w/7,m:[1.47,2.1]},X0+245+Math.sin(g)*6.32,y,Z0+38+Math.cos(g)*6.32,g)}}continue}
         if(a===3&&b===1){put('church',X0+245,Z0+105,-Math.PI/2);sol(X0+243,Z0+105,6,'house');sol(X0+249,Z0+105,6,'house');mk(X0+245,Z0+105,18,'church');continue}
         for(let l=0;l<6;l++){const w=l&1,x=X0+a*B+(w?53:17),z=Z0+b*B+16+(l>>1)*19,v=h(a*9+l,b+20);if(b===0&&a<3&&z<Z0+50)continue;
           if(v<.76){put('house',x,z,w?Math.PI/2:-Math.PI/2,.92,0,PAINT.house[h(a*9+l,b+40)*5|0]);sol(x,z,6.2,'house')}
@@ -385,7 +385,7 @@ function populate(px,pz){
     if(!far_)for(let a=1;a<4;a++)for(let b=1;b<3;b++)put('lamp',X0+a*B+7,Z0+b*B+7,0);
     // the elevator stands beside the railway when there is one
     let ex=X0+150,ez=Z0+246,ry=0,rail=null;Roads.near(Roads.railPts,X0+150,Z0+270,150,(p,x,z)=>{const D=Math.abs(x-ex);if(!rail||D<rail.D)rail={D,x,z,a:Math.atan2(p.x1-p.x,p.z1-p.z)}});if(rail){ez=Math.max(Z0+232,rail.z-14);}
-    if(Roads.gap(ex,ez)>5||rail){put('elev',ex,ez-3,0);for(let q=-9;q<=9;q+=6)sol(ex+q,ez-3,7,'silo');mk(ex,ez,44,'grain elevator');if(!far_){const y=hgt(ex,ez-3)+35.2,r=Faces.label(t.n+' Co-op');for(const s of[0,1])Faces.put({...r,m:[17,4.25]},ex+4,y-1.2-(s?0:0),ez-3+(s?-4.45:4.45),s?Math.PI:0)}
+    if(Roads.gap(ex,ez)>5||rail){put('elev',ex,ez-3,0);for(let q=-9;q<=9;q+=6)sol(ex+q,ez-3,7,'silo');mk(ex,ez,44,'grain elevator');if(!far_){const y=hgt(ex,ez-3)+35.2,r=Faces.label(t.n+' Co-op');if(r)for(const s of[0,1])Faces.put({...r,m:[17,4.25]},ex+4,y-1.2-(s?0:0),ez-3+(s?-4.45:4.45),s?Math.PI:0)}
       for(let q=0;q<3;q++){put('bin',ex-34-q*9,ez-4,0);sol(ex-34-q*9,ez-4,4,'silo')}}
     // green name boards on the ways in
     if(!far_){const r=Faces.board(t.n,t.pop?'Pop. '+t.pop:'');const at=(x,z,ry)=>{if(!near_(x,z,3)){put('spost',x-Math.cos(ry)*1.2,z+Math.sin(ry)*1.2,ry,.8);put('spost',x+Math.cos(ry)*1.2,z-Math.sin(ry)*1.2,ry,.8);Faces.put(r,x+Math.sin(ry)*.08,hgt(x,z)+1.95,z+Math.cos(ry)*.08,ry)}};

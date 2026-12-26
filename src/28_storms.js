@@ -1,7 +1,7 @@
 // ===== Storm behaviour =====
 const TOR=[{n:'Rope tornado',f:[4,30,1.7],b:26},{n:'Cone tornado',f:[14,105,1.25],b:13},{n:'Stovepipe tornado',f:[30,66,1.5],b:9},{n:'Elephant trunk',f:[9,74,2.1],b:38},{n:'Wedge tornado',f:[98,205,1.1],b:5}];
 const storms=[];
-// The day's air. The forecast (43_learn_sky.js) sets these before layout(); 1 and null play as a plain day.
+// The day's air. The forecast (43_outlook.js) sets these before layout(); 1 and null play as a plain day.
 // hail and wedge multiply the day's own values, miss is the chance that a turning storm does not drop a tornado, life is how long one lasts,
 // tall stretches the towers, near and ripe say how far off the first storm stands (m) and when it is ready (s), left adds tornadoes to it.
 // roll(day), if set, is asked for fresh values each time a sky is laid out.

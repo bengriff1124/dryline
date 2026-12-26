@@ -105,7 +105,7 @@ const Rivals=(()=>{
     for(const i of ids){const q=CAST[i],o={name:RIVALS[i][0],kind:'rival',skill:q.skill,...q.v};if(i===lead)Object.assign(o,{x:P0.x+s*64,z:P0.z+c*64,yaw:P0.yaw,sp:17}); // one is right there when the chase starts
       const r={c:q,v:Pack.add(o),h:0,clk:rnd(8,20),luck:rnd(.78,1.24),used:{},shots:0,film:0,firsts:0,owe:0,d:1e9};r.v.rival=r;R.push(r)}
     // good players get better company: the bold ones keep up with your best chase here
-    const g=DAYS[day].goal[2],up=cl((SAVE.best[day]?SAVE.best[day].h:0)/g*.8-1,0,1.1);for(const r of R)r.unit=g*r.c.aim*r.luck*(1+up*r.c.skill)/6.2;
+    const g=DAYS[day].goal[2],up=cl((SAVE.best[riskNow()]?SAVE.best[riskNow()].h:0)/g*.8-1,0,1.1);for(const r of R)r.unit=g*r.c.aim*r.luck*(1+up*r.c.skill)/6.2;
     plan={hello:rnd(15,24),bet:Math.random()<.6?rnd(48,140):1e9,stuck:Math.random()<.55?rnd(70,190):1e9,tip:store().n<2?26:1e9}}
 
   // ----- the clock: what each one is looking at, and when they send it -----

@@ -42,11 +42,11 @@ const LOW=25,fresh=()=>({x:0,mood:70,n:0,tone:'',said:'',met:0,gone:0,boss:'',wa
 // ----- who is on the team -----
 const team=()=>{const s=Career.s,t=s.team||(s.team={v:1,m:{}});for(let i=0;i<s.hires&&i<3;i++){const f=CREWFOLK[i];if(!t.m[f.id])t.m[f.id]=fresh()}return t}; // old saves only have the count
 const rec=id=>team().m[id],hired=f=>!!rec(f.id),here=id=>{const p=rec(id);return!!p&&!p.gone};
-const active=()=>Career.on?CREWFOLK.filter(f=>here(f.id)):[];
+const active=()=>Career.on?CREWFOLK.filter(f=>here(f.id)&&!Trip.stays(f.id)):[];
 const list=()=>active().map(f=>{const p=rec(f.id);return{id:f.id,name:f.n,role:f.role,skill:lvl(p),mood:p.mood,out:out.some(m=>m.f===f)}});
 const mood=(f,v)=>{const p=rec(f.id||f);if(p)p.mood=Math.max(0,Math.min(100,p.mood+v*(v<0&&p.tone==='fun'?.5:1)))},learn=(f,v)=>{const p=rec(f.id||f);if(p)p.x=Math.min(60,p.x+v)},all=v=>{for(const f of active())mood(f,v)};
 const nextOne=f=>{const i=CREWFOLK.indexOf(f);return i>2||i===Career.s.hires}; // the first three join in order
-function hire(i,from='shop'){const f=CREWFOLK[i],s=Career.s;if(!f||hired(f)||!nextOne(f)||s.cash<f.c$)return false;s.cash-=f.c$;const t=team();if(i<3)s.hires++;t.m[f.id]=fresh();Snd.win(4);save();goMeet(f,from);return true}
+function hire(i,from='shop'){const f=CREWFOLK[i],s=Career.s;if(!f||hired(f)||!nextOne(f)||s.cash<f.c$)return false;if(!s.co){Firm.open({f,then:()=>hire(i,from)});return false}s.cash-=f.c$;const t=team();if(i<3)s.hires++;t.m[f.id]=fresh();Snd.win(4);save();goMeet(f,from);return true}
 // ----- what they earn while you are busy -----
 const share=p=>(.43+.06*lvl(p))*(.8+.3*p.mood/100)*(1-.08*p.raise);
 function pay(add){for(const f of active())add((f.pl?'The Marsh Sisters’':f.c+'’s')+' show',f.m*share(rec(f.id)));let cost=0;for(const[t,v]of bank){if(v<0){const q=Math.max(v,-120-cost);cost+=q;if(q)add(t,q)}else add(t,v)}if(here('nell')&&G.tows)add('Nell’s tow discount',G.tows*10*lvl(rec('nell')));bank=[]}
@@ -152,7 +152,7 @@ const spotOf=s=>{const o=s.tor||s;return[o.x+(s.vx*.7-s.vz*.72)*420,o.z+(s.vz*.7
 function send(id,k){const f=BY[id],p=rec(id),s=storms[k];if(!f||!here(id)||!s||isOut(id)||out.length>1||rest[id]>0)return false;
   const c=cars[id],x=c?c.x:P0.x-Math.sin(P0.yaw)*70,z=c?c.z:P0.z+Math.cos(P0.yaw)*70,[tx,tz]=spotOf(s),T=tripTime(f,p,Math.hypot(tx-x,tz-z));out.push({f,k,cy:s.cy,id:s.id,x0:x,z0:z,x,z,t:0,T,film:7,st:'go',q:0,turned:0});if(c)c.goal=k;p.trips++;use(id,1);mood(f,1);talk(id,'go',s);return true}
 // what comes back: depends on the storm, on skill, on mood, and on how things went
-function outcome(f,p,s,bonus=0,D=G.day){const L=lvl(p),ok=s&&s.g>.4&&s.st!=='die';if(!ok||Math.random()<.17-.025*L-(p.mood-60)/500+.015*D-bonus*.2)return{kind:'lost',hype:40,cash:0,q:0,n:1};
+function outcome(f,p,s,bonus=0,D=G.day){const L=lvl(p),ok=s&&s.g>.4&&s.st!=='die';if(!ok||Math.random()<.17-.025*L-(p.mood-60)/500+.015*(DAYS[D].n-2)-bonus*.2)return{kind:'lost',hype:40,cash:0,q:0,n:1};
   const q=cl(.30+.07*L+(p.mood-50)/400+Math.random()*.38+(p.tone==='care'?.07:0)+bonus),tor=s.tor&&s.tor.d>=1,v=tor?320:s.tor?250:s.st==='rot'?165:95,h=Math.round(v*(.55+.85*q)*(f.id==='cole'?1+.1*L:1)/5)*5;
   return{kind:q>.55?'won':'meh',q,hype:h,cash:tor&&q>.68?5+Math.round(q*6)*5:0,n:Math.max(1,Math.min(5,Math.round(q*3.2+(tor?1.6:s.st==='rot'?.8:.2)))),s}}
 function stepTrips(d){
@@ -272,7 +272,7 @@ function doMate(a){const s=Career.s,f=BY[tab],p=rec(tab),pay=c=>{if(s.cash<c)ret
 function onHub(s){const A=active(),h=CREWFOLK.filter(f=>hired(f)),first=CREWFOLK.filter(f=>!hired(f)&&nextOne(f)).sort((a,b)=>a.c$-b.c$)[0],b=$('hubMates');$('hubCrewB').textContent=h.length?'Your crew':'Hire a crew';
   const gone=h.find(f=>news(f)&&rec(f.id).gone),sad=A.find(f=>rec(f.id).mood<LOW),un=A.find(f=>!rec(f.id).met),story=A.find(f=>beats(rec(f.id))>rec(f.id).read),f=gone||sad||un||story;let t='';
   if(gone)t=`${gone.n} left for ${rec(gone.id).boss}. ${gone.pl?'They':gone.his==='his'?'He':'She'} might come back if you ask.`;else if(sad)t=`${sad.pl?'The sisters feel':sad.c+' feels'} left out${rec(sad.id).warn>2?' and may quit after the next show':''}. Send ${sad.pl?'them':sad.his==='his'?'him':'her'} on a trip, or buy supper.`;else if(un)t=`${un.pl?'The sisters':un.c} would like to say hello.`;else if(story)t=`${story.pl?'The sisters have':story.c+' has'} something to tell you.`;
-  else if(A.length){const q=A[s.show%A.length];t=`${q.pl?'The sisters':q.c}: “${plain(q.id,rec(q.id).said||LINE[q.id].idle[0])}”`}else if(first)t=s.cash>=first.c$?`${first.n} wants to work with you. ${first.d}.`:`Save ${money(first.c$)} and you can hire ${first.n}. ${first.d}.`;
+  else if(A.length){const q=A[s.show%A.length];t=`${q.pl?'The sisters':q.c}: “${plain(q.id,rec(q.id).said||LINE[q.id].idle[0])}”`}else if(first)t=s.cash>=first.c$?`${first.n} wants to work with you. ${first.d}.`:s.co?`Save ${money(first.c$)} and you can hire ${first.n}. ${first.d}.`:`Save ${money(first.c$+Firm.FEE)} to start your own company and hire ${first.n}. ${first.d}.`;
   b.hidden=!t;b.innerHTML=`${faceOf((f||(A.length?A[s.show%A.length]:first)||CREWFOLK[0]).id)}<p>${esc(t)}</p>`;b.dataset.w=(f||(A.length?A[s.show%A.length]:first)||CREWFOLK[0]).id;b.classList.toggle('hot',!!(gone||sad))}
 function onShop(s){$('team').innerHTML=CREWFOLK.map((f,i)=>{const p=rec(f.id),can=!p&&nextOne(f)&&s.cash>=f.c$;return`<button class="sign item mate" data-h="${i}" ${p||can?'':'disabled'}>${faceOf(f.id)}<span><strong>${f.n}</strong>${f.d}<small>${p?p.gone?'Left for '+p.boss:`Level ${lvl(p)}, ${moodWord(p.mood).toLowerCase()}`:f.pf(1)}</small></span><b>${p?p.gone?'Ask back':'Hired':nextOne(f)?money(f.c$):'Later'}</b></button>`}).join('')}
 function onBuy(kind,i){if(kind!=='h')return false;const f=CREWFOLK[i];if(f&&hired(f))goMates(f.id);else hire(i,'shop');return true}

@@ -16,7 +16,7 @@ SIZES=[('S25 Ultra full screen',412,915,(36,0,0,0)),('S25 Ultra full screen',915
  ('folding phone, closed',344,882,(30,0,0,0)),('folding phone, closed',882,344,(0,0,0,30)),('smallest',320,568,(0,0,0,0)),('smallest',568,320,(0,0,0,0)),
  ('iPad',1180,820,(24,0,20,0)),('iPad',820,1180,(24,0,20,0)),('iPad mini',1133,744,(24,0,20,0)),('iPad mini',744,1133,(24,0,20,0)),('iPad Pro',1366,1024,(24,0,20,0)),('unfolded phone',829,690,(0,0,0,0))]
 NEAR="const near=()=>{d.begin(0);const s=d.storms[0],P=d.P0,a=P.yaw-.3;s.x=P.x+Math.sin(a)*475;s.z=P.z-Math.cos(a)*475;d.touch(s,1,200);s.t=20;s.g=1;s.tor.d=1;s.tor.down=true;s.tor.x=s.x-15;s.tor.z=s.z+10;for(let i=0;i<30;i++)d.step(.03);d.P0.air=0};"
-OPEN={'title':'d.title()','crew':'d.goCrew()','garage':"d.goGarage('crew')",'days':'d.goDays()','fore':"d.goDays();document.querySelector('#dayList button').click()",
+OPEN={'title':'d.title()','crew':'d.goCrew()','garage':"d.goGarage('crew')",'days':'d.goDays()','fore':"d.goDays();d.Outlook.mark('dodge')",'fore2':"window.DRY_MAPS={norfolk:1};d.SAVE.hype=9;d.goDays();d.Outlook.mark('norfolk');d.Outlook.choose();for(let i=0;i<40;i++)d.step(.03)",
  'hub':'d.Career.on=true;d.goHub()','shop':'d.Career.on=true;d.goShop()','guide':"d.Career.on=true;d.goHub();document.getElementById('hubGuide').click()",
  'mates':"d.Career.on=true;d.goHub();[...document.querySelectorAll('#hub button')].find(b=>/crew/i.test(b.textContent)&&!/rig|chaser/i.test(b.textContent)).click()",
  'drive':'near()','tray':"near();document.getElementById('bGear').click();d.step(.1)",'cam':'near();d.openCam();for(let i=0;i<20;i++)d.step(.03)','air':'near();d.openCam();for(let i=0;i<20;i++)d.step(.03);d.snap();d.step(.03)',

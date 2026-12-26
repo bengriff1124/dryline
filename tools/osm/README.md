@@ -1,6 +1,18 @@
 # Real maps for Dryline
 
-The game ships with four made-up maps. You can replace any of them with a real piece of the plains from OpenStreetMap. It takes about five minutes a map and needs a web browser and Python 3.
+The 31 towns on the weather map (`data/places.json`) have real roads already, in `data/maps/<town>.js`.
+
+## Add or change a town
+1. Add a line to `data/places.json`: a short id, the name, the state, latitude and longitude, `land` (0 to 7, the look in `DAYS` in `src/10_core.js`) and one true sentence. The town must have a mile grid of roads around it.
+2. `pip install pyarrow requests pillow`
+3. `python3 tools/osm/overture.py fetch FOLDER` downloads what lies around the towns, about 100 MB.
+4. `python3 tools/osm/overture.py make FOLDER [town ...]` writes the maps, and pictures to look at.
+5. `bash tools/build.sh`, then `python3 tools/maps_test.py TOWN` drives the new map without drawing.
+
+The rest of this page is about replacing one of the invented maps by hand. They are only used when a road file cannot be loaded.
+
+## By hand, from an OpenStreetMap export
+It takes about five minutes a map and needs a web browser and Python 3.
 
 ## The four areas
 Each box is about 20 by 20 miles. The site's limits are 0.25 square degrees and 50,000 points for one export; these boxes are 0.10 to 0.12 square degrees.
@@ -48,4 +60,4 @@ Other files it reads: Overpass JSON (add `--bbox WEST,SOUTH,EAST,NORTH`) and `.o
 Map data © OpenStreetMap contributors, under the Open Database License. The game shows this by itself on the big radar and on the pause screen, with a link to https://www.openstreetmap.org/copyright, as soon as a real map is in use. Do not remove it. The `data_map_*.js` files made here are under the same licence: whoever gets the game may use them, and must keep the credit.
 
 ## Checking the converter
-`python3 tools/osm/test_convert.py` runs it on the made-up files in `fixtures/`, which are not real places. `python3 tools/maps_test.py data/data_map_smoky.js` then drives the maps without drawing.
+`python3 tools/osm/test_convert.py` runs it on the made-up files in `fixtures/`, which are not real places. `python3 tools/maps_test.py 0` then drives the map of day 1 without drawing.

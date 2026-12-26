@@ -99,7 +99,7 @@ const Roads=(()=>{
   // ----- take a map into use -----
   const flat=(a,n)=>{const o=new Float32Array(n);if(a)for(let i=0;i<n;i++)o[i]=a[i]||0;return o};
   function load(day){
-    const own=window.DRY_MAPS&&window.DRY_MAPS[day],m=own||MadeUp.map(day);if(M===m)return M;M=m;nx=M.nx;nz=M.nz;const n=nx*nz;for(const k of['creeks','lakes','rail','towns','woods','grass','rows'])M[k]=M[k]||[];M.names=M.names||[null];
+    const D=window.DRY_MAPS,own=D&&(G.place&&D[G.place.id]||D[day]),m=own||MadeUp.map(day);if(M===m)return M;M=m;nx=M.nx;nz=M.nz;const n=nx*nz;for(const k of['creeks','lakes','rail','towns','woods','grass','rows'])M[k]=M[k]||[];M.names=M.names||[null];
     CE=new Uint8Array(n);CS=new Uint8Array(n);RE=new Float32Array(n*4);RS=new Float32Array(n*4);CX=new Float32Array(n);CZ=new Float32Array(n);
     const oz=flat(M.oz,n),ox=flat(M.ox,n),mz=flat(M.mz,n),mx=flat(M.mx,n);
     for(let i=0;i<nz;i++)for(let j=0;j<nx;j++){const q=i*nx+j,o=q*4,E=i*nx+(j+1)%nx,D=((i+1)%nz)*nx+j,we=M.we&&M.we[q],ws=M.ws&&M.ws[q];CE[q]=+M.e[i][j];CS[q]=+M.s[i][j];
@@ -119,9 +119,10 @@ const Roads=(()=>{
     const a=new T.DataTexture(d,nx,nz*3,T.RGBAFormat,T.FloatType);a.magFilter=a.minFilter=T.NearestFilter;a.needsUpdate=true;U.uRd.value=a;
     const b=new T.DataTexture(tex,N,N,T.RGBAFormat,T.HalfFloatType);b.magFilter=b.minFilter=T.LinearFilter;b.wrapS=b.wrapT=T.RepeatWrapping;b.needsUpdate=true;U.uFt.value=b;U.uMap.value.set(nx,nz,1/(nx*S),1/(nz*S));
     last=new Set();stations=null;
-    $('mapCred').innerHTML=M.src==='osm'?'Map: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL)':'Map: made up for this game';return M}
+    $('mapCred').innerHTML=M.src==='osm'?'Map: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, Overture Maps Foundation (ODbL)':'Map: made up for this game';return M}
   // a good place to start a chase: a paved stretch that goes on straight at both ends. way: 0 east, 1 west, 2 north, 3 south
   function start(way,run){const ax=way>1?1:0,l=[];for(let i=0;i<nz;i++)for(let j=0;j<nx;j++){const c=ax?CS[i*nx+j]:CE[i*nx+j],k=ax?j:i,q=ax?i:j;if(c<3||segCls(ax,k,q-1)<3||segCls(ax,k,q+1)<3)continue;if(gap(ax?rx(k,(q+.33)*S):(q+.33)*S,ax?(q+.33)*S:rz(k,(q+.33)*S))<30)continue;l.push([HS(i,j,c+91)+(c>3?0:1),k,q])}
+    const T0=G.place&&M.towns.find(t=>t.n===G.place.n);if(T0){const near=l.filter(o=>{const i=ax?o[2]:o[1],j=ax?o[1]:o[2],d=Math.hypot(i-T0.i,j-T0.j);return d>1.5&&d<7});if(near.length>5)l.splice(0,l.length,...near)} // a chase starts just outside the town that was picked
     if(!l.length)return ax?start(0,run):{ax:'x',k:0,t:140};l.sort((a,b)=>a[0]-b[0]);const h=l.filter(o=>o[0]<1),u=h.length>5?h:l,o=u[w_(run*5+way,u.length)];return{ax:ax?'z':'x',k:o[1],t:(o[2]+.33)*S}}
   // fuel stops stand south-east of a paved crossing
   const station=(i,j)=>{if(!stations){stations=new Uint8Array(nx*nz);for(let a=0;a<nz;a++)for(let b=0;b<nx;b++){const E=exit(a,b,0),D=exit(a,b,1),m=Math.max(E,D,exit(a,b,2),exit(a,b,3)),c=cross(a,b),t=M.towns.some(o=>w_(o.i,nz)===a&&w_(o.j,nx)===b);

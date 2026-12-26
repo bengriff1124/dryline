@@ -95,7 +95,7 @@ const Family=(()=>{
   function board(){const any=Object.values(P.list).some(p=>total(p)||p.star),t=any?tab:0,L=Object.entries(P.list).sort((a,b)=>val(b[1],t)-val(a[1],t));for(const b of $('famT').children)b.setAttribute('aria-selected',+b.dataset.t===t);
     $('famT').hidden=!any;const h=L.map(([id,p],i)=>{const v=val(p,t);return `<button class="${id===P.cur?'me':''}" data-id="${esc(id)}" aria-pressed="${id===P.cur}"><em class="${v?'r'+(i+1):''}">${v?i+1:esc(p.n[0].toUpperCase())}</em><span>${esc(p.n)}${id===P.cur?'<small>Playing now</small>':''}</span><b>${v?v.toLocaleString('en-US'):any?'-':'New'}</b></button>`}).join('');
     if(h!==drawn||!$('whoL').children.length)$('whoL').innerHTML=drawn=h; // left alone when nothing changed, so that a tap is never lost
-    $('famU').textContent=!L.length?'What’s your name? Add it to keep your career and scores.':(L.length>1||!P.cur?'Tap your name to play. ':'')+(!any?'':t===0?'Best show on each day, added up.':t===5?'Star power earned in career.':'Best single show: '+DAYS[t-1].name+'.');
+    $('famU').textContent=!L.length?'What’s your name? Add it to keep your career and scores.':(L.length>1||!P.cur?'Tap your name to play. ':'')+(!any?'':t===0?'Best show at each storm risk, added up.':t===5?'Star power earned in career.':'Best single show on a '+RISK[t-1].risk.toLowerCase()+' day.');
     $('famS').textContent=state==='live'?'Shared live with your family.':state==='read'?'You can see the board, but your scores stay on this device. Send your score code to whoever shared the game.':state==='wait'?'Connecting to the family board.':(window.claude?'Showing scores from this device. To join the shared board, sign in to Claude or send your score code.':'Showing scores from this device. You can trade scores with a code.');
     if(net)$('famS').textContent=!fam?'':(state==='wait'?'Connecting to your family.':state==='live'?'Shared with your family.':'No connection right now. This device will catch up by itself.')+' Family code: '+pretty();
     $('famS').hidden=!$('famS').textContent;$('famJ').hidden=$('famJH').hidden=!net||!!fam;$('famU2').hidden=$('famQ').hidden=!fam;$('famF').hidden=!!net;$('famC').hidden=!!net||!P.cur||!total(cur());
@@ -116,6 +116,10 @@ const Family=(()=>{
     if(s.hype!=null&&(!Number.isFinite(s.hype)||s.hype<0))return false;
     if(s.crew!=null&&(!Number.isInteger(s.crew)||s.crew<0||s.crew>=CREW.length))return false;
     if(s.career!=null&&!record(s.career))return false;
+    if(s.career&&s.career.co!=null&&(!record(s.career.co)||typeof s.career.co.n!=='string'))delete s.career.co;
+    if(s.career&&s.career.stay!=null&&!record(s.career.stay))delete s.career.stay;
+    if(s.career&&s.career.rigs!=null&&(!record(s.career.rigs)||!Object.values(s.career.rigs).every(record)))delete s.career.rigs;
+    if(s.towns!=null&&!record(s.towns))delete s.towns;
     for(const field of ['looks','designs']){
       if(s[field]==null)continue;
       if(!record(s[field]))return false;
@@ -151,7 +155,7 @@ const Family=(()=>{
 #famJH{margin:10px 0 0}#mvH,#famJH{font-size:20px}
 #endFam{min-height:48px;font-size:16px}
 </style>
-<section id="fam" class="scr"><div class="bar2"><h2>Family</h2><button class="alt" id="famB">Back</button></div><div id="famT" role="tablist">${['All','Day 1','Day 2','Day 3','Day 4','Star'].map((n,i)=>`<button role="tab" data-t="${i}">${n}</button>`).join('')}</div><p id="famU"></p><div id="whoL"></div>
+<section id="fam" class="scr"><div class="bar2"><h2>Family</h2><button class="alt" id="famB">Back</button></div><div id="famT" role="tablist">${['All','Slight','Enhanced','Moderate','High','Star'].map((n,i)=>`<button role="tab" data-t="${i}">${n}</button>`).join('')}</div><p id="famU"></p><div id="whoL"></div>
 <form class="famF" id="whoF"><input id="whoN" type="text" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Add a nickname" aria-label="New player’s first name or nickname"><button class="alt" type="submit">Add</button></form><p id="whoS" role="status"></p>
 <p id="famX" role="status"></p><h3 id="famJH" hidden>Have a family code?</h3><form class="famF" id="famJ" hidden><input id="famK" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Family code" aria-label="Family code"><button class="alt" type="submit">Join</button></form><p id="famS" role="status"></p><button class="alt" id="famU2" hidden>Copy family link</button>
 <button class="alt" id="famC">Copy my score code</button><form class="famF" id="famF"><input id="famN" type="text" autocomplete="off" spellcheck="false" placeholder="Paste a score code" aria-label="Paste a score code"><button class="alt" type="submit">Add</button></form>
@@ -171,7 +175,7 @@ const Family=(()=>{
       tap('mvC',async()=>{const c=pack();try{await navigator.clipboard.writeText(c);$('mvX').textContent='Copied. Paste it on the other device.'}catch(e){$('mvN').value=c;$('mvN').focus();$('mvN').select();$('mvX').textContent='Copy the text in the box.'}});
       $('mvF').addEventListener('submit',e=>{e.preventDefault();$('mvN').blur();$('mvX').textContent=unpack($('mvN').value)});
       chip();connect();setInterval(()=>{if(isDirty&&G.mode!=='drive'&&G.mode!=='cam')push()},20000);document.addEventListener('visibilitychange',()=>{if(document.hidden)push()})},
-    ended(){last={d:G.day,h:Math.round(G.hype)};post();endChip()},key(k,e,m){if(m==='fam'&&k==='Escape'){$('famB').click();return true}return false}});
-  const endChip=()=>{const i=rows(1+G.day).findIndex(([id])=>id===P.cur);$('endFam').textContent=!P.cur?'Put this score on the family board':i<0?'Family board':`${cur().n} is ${['1st','2nd','3rd'][i]||i+1+'th'} in the family`};
+    ended(){last={d:riskNow(),h:Math.round(G.hype)};post();endChip()},key(k,e,m){if(m==='fam'&&k==='Escape'){$('famB').click();return true}return false}});
+  const endChip=()=>{const i=rows(1+riskNow()).findIndex(([id])=>id===P.cur);$('endFam').textContent=!P.cur?'Put this score on the family board':i<0?'Family board':`${cur().n} is ${['1st','2nd','3rd'][i]||i+1+'th'} in the family`};
   const again=()=>{G.mode='end';show('end');endChip()};
   return{useCloud,join,link,pretty,pulse,get family(){return fam},chip,dirty(){isDirty=true},login,add,logout,useCode,code,pack,unpack,goBoard,goWho,push,get state(){return state},get db(){return db}}})();

@@ -98,16 +98,10 @@ h1{font-weight:900;font-size:clamp(58px,18vw,104px);line-height:.95;letter-spaci
 .row .go{flex:1}.arr{flex:none;width:60px;padding:0}.arr svg{width:26px;height:26px}
 /* the day board: a storm outlook map on the studio monitor, one sign per day */
 #days{flex-direction:column;align-items:center;gap:22px;background:linear-gradient(#ffffff0a,#fff0 40%),var(--leather) 0 0/96px,#181c1e;padding-top:calc(82px + var(--st))}
-#mapBox{flex:0 1 auto;width:min(calc(100% - 14px),470px);aspect-ratio:1.24;min-height:150px;max-height:40vh}
-#days .list{flex:1 1 auto;display:grid;grid-auto-rows:max-content;align-content:start;gap:13px;width:min(484px,100%);min-height:0;overflow-y:auto;touch-action:pan-y;padding:2px 2px 6px;scrollbar-width:none}
-.day{display:grid;grid-template-columns:62px 1fr auto;gap:13px;align-items:center;text-align:left;padding:11px 17px 11px 13px;min-height:80px;width:100%}
-.day[disabled]{--c:#59615f;--c1:#6b7371;--c2:#474e4c;--line:#c9cdc8;cursor:default}
-.day em{font-style:normal;display:grid;place-items:center;width:58px;height:58px;border-radius:7px;color:var(--ink);font-weight:900;font-size:25px;line-height:1;padding-top:5px;background:linear-gradient(160deg,#ffffff70,#fff0 50%),var(--k);box-shadow:inset 0 0 0 2.500px var(--ink),0 1px 3px #0006}
-.day strong{display:block;font-size:18.500px;line-height:1.14;font-weight:900;padding-top:2px}.day span span{font-size:15px;line-height:1.25;display:block;padding-top:2px}
-@media (max-height:640px) and (orientation:portrait){#days{gap:16px;padding-top:calc(72px + var(--st))}#mapBox{max-height:30vh;aspect-ratio:auto;height:30vh}}
+#mapBox{flex:0 1 auto;min-height:150px}
+@media (max-height:640px) and (orientation:portrait){#days{gap:16px;padding-top:calc(72px + var(--st))}}
 @media (orientation:landscape){#crew{align-items:flex-end}#crew .card,#crew .row{width:min(410px,52vw)}#crew .top{right:auto;gap:18px}#crew .card{padding:13px 16px 9px}.who{grid-template-columns:88px 1fr}.who .face{width:88px;height:88px}#crew .stats{margin-top:8px;line-height:1.2}#crew .perk{margin-top:6px}#crew .stats i{height:15px}
-#days{flex-direction:row;gap:26px;align-items:stretch;padding-top:calc(76px + var(--st))}#mapBox{width:auto;flex:0 0 46%;max-height:none;aspect-ratio:auto;margin:0 0 4px 7px}#days .list{width:auto}.day{min-height:72px;padding:8px 15px 7px 11px}.day strong{font-size:17px}.day span span{font-size:14.500px}.day em{width:50px;height:50px;font-size:22px}}
-@media (max-width:359px){.who{grid-template-columns:92px 1fr}.who .face{width:92px;height:92px}.day{grid-template-columns:52px 1fr;gap:10px}.day em{width:52px;height:52px;font-size:22px}.day .stars{grid-column:2}}
+#days{flex-direction:row;gap:26px;align-items:stretch;padding-top:calc(76px + var(--st))}#mapBox{width:auto;max-height:none;aspect-ratio:auto;margin:0 0 4px 7px}@media (max-width:359px){.who{grid-template-columns:92px 1fr}.who .face{width:92px;height:92px}}
 </style>
 <style>
 #driveChoice{margin:auto;width:min(410px,92vw);max-height:90dvh;overflow:auto;touch-action:pan-y;background:#182831;color:#fffdf5;border:2px solid #ffffff60;border-radius:18px;padding:18px;text-align:left;box-shadow:0 20px 70px #0009}
@@ -159,9 +153,9 @@ h1{font-weight:900;font-size:clamp(58px,18vw,104px);line-height:.95;letter-spaci
   <div id="tray"><div id="gTabs" role="tablist"></div><div id="gRows"></div><div id="gActs"><button class="alt" id="gRand">Surprise me</button><button class="alt" id="gStock">Back to factory</button></div></div>
 </section>
 <section id="days" class="scr">
-  <div class="top"><h2>Pick a chase day</h2><button class="alt" id="bBack2">Back</button></div>
-  <div class="bez" id="mapBox"><canvas id="map" aria-hidden="true"></canvas></div>
-  <div class="list" id="dayList"></div>
+  <div class="top"><h2 id="dayH">Where to?</h2><button class="alt" id="bBack2">Back</button></div>
+  <div class="bez" id="mapBox"><canvas id="map" aria-hidden="true"></canvas><div id="pins"></div><button id="mapOut" hidden>Whole map</button></div>
+  <div id="dayPan"></div>
 </section>
 
 <style>
@@ -459,7 +453,7 @@ body:has(#rec.on) #bCam,body:has(#rec.on) #bVid{visibility:hidden}
   <div class="sign" id="endSay"><span id="endF"></span><p id="endL"></p></div>
   <div id="reel" tabindex="0" aria-label="Your shots"></div>
   <div class="row"><button class="alt arr" id="rP" aria-label="Previous shot"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="4"/></svg></button><button class="go" id="bAgain">Next day</button><button class="alt arr" id="rN" aria-label="Next shot"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8" fill="none" stroke="currentColor" stroke-width="4"/></svg></button></div>
-  <button class="alt" id="bCrew">Change chaser or day</button>
+  <button class="alt" id="bCrew">Change chaser</button>
 </section>
 
 <style>
@@ -467,7 +461,7 @@ body:has(#rec.on) #bCam,body:has(#rec.on) #bVid{visibility:hidden}
 .art #title .gantry{width:min(50vw,62vh*1.923,760px)}#title{padding:26px 36px 30px}#title .go{min-height:74px;font-size:26px}#rank{font-size:20px}#title small{font-size:16px}
 #crew{padding:28px 36px}#crew .card,#crew .row{width:470px}#crew .card{padding:20px 20px 16px}#crew .who{grid-template-columns:132px 1fr}#crew .who .face{width:132px;height:132px}#crew .stats{margin-top:14px;line-height:1.4}#crew .stats i{height:18px}#crew .perk{margin-top:12px}
 .top{left:36px;right:36px;top:28px}.top h2{font-size:32px}
-#days{padding:112px max(36px,calc(50% - 560px)) 40px;gap:40px;align-items:start}#days .top{left:max(36px,calc(50% - 560px));right:max(36px,calc(50% - 560px))}#mapBox{height:min(100%,560px);flex-basis:50%}.day{min-height:92px;padding:13px 20px 12px 15px}.day em{width:62px;height:62px;font-size:26px}.day strong{font-size:21px}.day span span{font-size:16px}
+#days{padding:112px max(36px,calc(50% - 560px)) 40px;gap:40px;align-items:start}#days .top{left:max(36px,calc(50% - 560px));right:max(36px,calc(50% - 560px))}
 .head{--r:148px;left:calc(25px + var(--sl));right:18px;top:25px;grid-template-columns:var(--r) 128px minmax(20px,1fr) 300px 52px}#nav{height:158px;width:128px;font-size:16px}#nav svg{width:56px;height:56px}#nav b{font-size:26px}#nav span{max-width:112px}#side,#bPause{height:62px}#side{font-size:15px}#side b{font-size:24px}#side .clk b{font-size:18px}#dot{width:361px;font-size:17px;min-height:62px;grid-template-columns:56px minmax(0,1fr) auto}#dot .face{width:56px;height:56px}
 .foot{left:20px;right:20px;bottom:20px}#rec{--fb:20px}#recF{left:330px;right:400px;top:22px}#recX{right:25px;bottom:142px}
 #air{padding:24px}.pol{width:min(1020px,100%)}.pol .ln b{font-size:38px}.pol .stars svg{width:38px;height:38px}.pol li{font-size:17px}.pol .say{font-size:19px}

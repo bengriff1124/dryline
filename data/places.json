@@ -1,0 +1,281 @@
+[
+{
+"id": "salina",
+"n": "Salina",
+"st": "KS",
+"la": 38.84,
+"lo": -97.61,
+"land": 0,
+"t": "Two big highways cross here, near the middle of the country. A road leads to every storm, so this is your home."
+},
+{
+"id": "dodge",
+"n": "Dodge City",
+"st": "KS",
+"la": 37.75,
+"lo": -100.02,
+"land": 4,
+"t": "One of the windiest cities in the country. The dryline often sets up close by on spring afternoons."
+},
+{
+"id": "colby",
+"n": "Colby",
+"st": "KS",
+"la": 39.39,
+"lo": -101.05,
+"land": 4,
+"t": "You are more than 3,000 feet up here. The air near the ground is often dry, so storms can bring big hail."
+},
+{
+"id": "pratt",
+"n": "Pratt",
+"st": "KS",
+"la": 37.64,
+"lo": -98.74,
+"land": 0,
+"t": "Flat wheat country with few trees. You can see a storm from very far away."
+},
+{
+"id": "enid",
+"n": "Enid",
+"st": "OK",
+"la": 36.4,
+"lo": -97.88,
+"land": 0,
+"t": "Tall white grain elevators hold the wheat from the fields around town. You can see them for miles."
+},
+{
+"id": "clinton",
+"n": "Clinton",
+"st": "OK",
+"la": 35.51,
+"lo": -98.97,
+"land": 1,
+"t": "Red dirt country. On spring afternoons, dry desert air often meets wet Gulf air near here."
+},
+{
+"id": "altus",
+"n": "Altus",
+"st": "OK",
+"la": 34.64,
+"lo": -99.33,
+"land": 1,
+"t": "Cotton and wheat grow on flat red land. Storms born in Texas often roll in from the west."
+},
+{
+"id": "stillwater",
+"n": "Stillwater",
+"st": "OK",
+"la": 36.12,
+"lo": -97.06,
+"land": 3,
+"t": "Trees start here. The Cross Timbers is a belt of small oaks that can hide a storm from you."
+},
+{
+"id": "childress",
+"n": "Childress",
+"st": "TX",
+"la": 34.43,
+"lo": -100.2,
+"land": 1,
+"t": "West of here is the Caprock, a long cliff where the High Plains drop to lower land."
+},
+{
+"id": "pampa",
+"n": "Pampa",
+"st": "TX",
+"la": 35.54,
+"lo": -100.96,
+"land": 1,
+"t": "Named after the pampas, the wide grasslands of South America, because the land looked the same."
+},
+{
+"id": "plainview",
+"n": "Plainview",
+"st": "TX",
+"la": 34.18,
+"lo": -101.71,
+"land": 1,
+"t": "The name says it all. Cotton fields lie flat all the way to the sky."
+},
+{
+"id": "clovis",
+"n": "Clovis",
+"st": "NM",
+"la": 34.4,
+"lo": -103.2,
+"land": 1,
+"t": "You are more than 4,000 feet up. Storms often start here, then travel east into Texas."
+},
+{
+"id": "limon",
+"n": "Limon",
+"st": "CO",
+"la": 39.26,
+"lo": -103.69,
+"land": 4,
+"t": "High ground called the Palmer Divide pushes the wind upward here. That can start a storm."
+},
+{
+"id": "burlington",
+"n": "Burlington",
+"st": "CO",
+"la": 39.31,
+"lo": -102.27,
+"land": 4,
+"t": "This is Hail Alley, where hail falls more often than almost anywhere else in the country."
+},
+{
+"id": "akron",
+"n": "Akron",
+"st": "CO",
+"la": 40.16,
+"lo": -103.21,
+"land": 4,
+"t": "This part of Colorado sees many landspouts, thin tornadoes that grow from the ground up."
+},
+{
+"id": "mccook",
+"n": "McCook",
+"st": "NE",
+"la": 40.2,
+"lo": -100.63,
+"land": 4,
+"t": "The Republican River runs through town, with steep little hills beside it. Not every road crosses the water."
+},
+{
+"id": "oneill",
+"n": "O’Neill",
+"st": "NE",
+"la": 42.46,
+"lo": -98.65,
+"land": 2,
+"t": "The Sandhills begin near here. They are sand dunes covered with grass, and they have very few roads."
+},
+{
+"id": "grandisland",
+"n": "Grand Island",
+"st": "NE",
+"la": 40.92,
+"lo": -98.34,
+"land": 5,
+"t": "The Platte River is wide and shallow, and bridges are far apart. Plan your way before the storm comes."
+},
+{
+"id": "norfolk",
+"n": "Norfolk",
+"st": "NE",
+"la": 42.03,
+"lo": -97.42,
+"land": 5,
+"t": "Corn and cattle country. Many people who live here say the name like “Nor-fork”."
+},
+{
+"id": "mitchell",
+"n": "Mitchell",
+"st": "SD",
+"la": 43.71,
+"lo": -98.03,
+"land": 6,
+"t": "This town has a big hall that artists cover with real corn, in new pictures again and again."
+},
+{
+"id": "aberdeen",
+"n": "Aberdeen",
+"st": "SD",
+"la": 45.46,
+"lo": -98.49,
+"land": 6,
+"t": "A lake from the Ice Age left this land very flat. Roads run straight for miles."
+},
+{
+"id": "watertown",
+"n": "Watertown",
+"st": "SD",
+"la": 44.9,
+"lo": -97.12,
+"land": 6,
+"t": "Glaciers left hundreds of small lakes here. Some roads end at the water, so look at your map."
+},
+{
+"id": "jamestown",
+"n": "Jamestown",
+"st": "ND",
+"la": 46.91,
+"lo": -98.71,
+"land": 6,
+"t": "This far north, storm season comes late. June and July are the busy months."
+},
+{
+"id": "marshall",
+"n": "Marshall",
+"st": "MN",
+"la": 44.45,
+"lo": -95.79,
+"land": 5,
+"t": "Wind farms stand on a long ridge southwest of here. Summer storms cross it on their way east."
+},
+{
+"id": "stormlake",
+"n": "Storm Lake",
+"st": "IA",
+"la": 42.64,
+"lo": -95.21,
+"land": 5,
+"t": "Yes, that is its real name. The town sits beside a lake that glaciers left behind."
+},
+{
+"id": "grinnell",
+"n": "Grinnell",
+"st": "IA",
+"la": 41.74,
+"lo": -92.72,
+"land": 5,
+"t": "Rolling hills and tall corn. By July the corn is higher than your rig and hides the view."
+},
+{
+"id": "chillicothe",
+"n": "Chillicothe",
+"st": "MO",
+"la": 39.79,
+"lo": -93.55,
+"land": 5,
+"t": "Sliced bread was first sold here, in 1928. Hills and trees make storms harder to see."
+},
+{
+"id": "sedalia",
+"n": "Sedalia",
+"st": "MO",
+"la": 38.7,
+"lo": -93.23,
+"land": 3,
+"t": "More trees, more hills and wetter air than out west. Rain often hides tornadoes here."
+},
+{
+"id": "galesburg",
+"n": "Galesburg",
+"st": "IL",
+"la": 40.95,
+"lo": -90.37,
+"land": 7,
+"t": "Dark prairie soil, some of the richest on Earth. Storms can arrive after sunset here."
+},
+{
+"id": "lincoln",
+"n": "Lincoln",
+"st": "IL",
+"la": 40.15,
+"lo": -89.36,
+"land": 7,
+"t": "Illinois gets many tornadoes in spring. Strong wind up high can make the storms move fast."
+},
+{
+"id": "rantoul",
+"n": "Rantoul",
+"st": "IL",
+"la": 40.31,
+"lo": -88.16,
+"land": 7,
+"t": "So flat that you can see the next town’s water tower. A road runs nearly every mile, both ways."
+}
+]

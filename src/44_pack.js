@@ -210,6 +210,6 @@ const Pack=(()=>{
     return w}
   Mods.add({begin(){clear()},tick(){if(!G.on&&list.length)clear()},step(dt){frameN++;if(list.length)for(const c of cars)if(c.x){const w=hold(c);if(w<1||c.v0){c.v0??=c.v;c.v=c.v0*w}}
     for(let i=list.length-1;i>=0;i--)step1(list[i],dt)}});
-  return{list,add,clear,stick,free,landOn,pose,others,
+  return{list,prop:(veh,look)=>mesh({veh,look:{c2:'#ffffff',pat:4,dirt:.9,kit:[],...look}}),add,clear,stick,free,landOn,pose,others,
     hold}})();
 Mods.add({init(){setTimeout(()=>{if(window.dryline)dryline.Pack=Pack},0)}});

@@ -13,14 +13,14 @@ const Rocket=(()=>{
     build();setPark(1);for(const q in inp)inp[q]=0;padDot(0);R={st:'aim',s:n.s,key:n.t.key,yaw:Math.atan2(n.t.x-P0.x,-(n.t.z-P0.z)),pit:.16,hot:0,T:0};G.mode='aimr';$('hud').classList.remove('on');$('rkt').classList.add('on');Snd.tick2()}
   const over=()=>{R=null;if(mesh)mesh.visible=dots.visible=false;$('rkt').classList.remove('on','up');for(const k in held)held[k]=0};
   function quit(){if(!R)return;over();if(!G.on)return;if(G.mode==='aimr'||G.mode==='rocket'){G.mode='drive';$('hud').classList.add('on')}}
-  function fire(){if(!R||R.st!=='aim')return;const f=Field.data();f.rocket--;save();Field.cool('rocket',6);const[a,b,c]=dir();Object.assign(R,{st:'fly',t:0,x:P0.x,y:roof(),z:P0.z,vx:a*V0,vy:b*V0,vz:c*V0,min:1e9,inT:0});G.mode='rocket';$('rkt').classList.add('up');dots.visible=false;Snd.crash(.35);Snd.near()}
+  function fire(){if(!R||R.st!=='aim')return;const f=Field.data();f.rocket--;save();Field.cool('rocket',6);const[a,b,c]=dir();Object.assign(R,{st:'fly',t:0,x:P0.x,y:roof(),z:P0.z,vx:a*V0,vy:b*V0,vz:c*V0,min:1e9,inT:0,lock:sim().best<-3&&R.s.tor?[R.s.tor.x,R.s.tor.z]:null});G.mode='rocket';$('rkt').classList.add('up');dots.visible=false;Snd.crash(.35);Snd.near()}
   function result(){const g=R.min,s=R.s,t=s.tor;const hit=R.inT>0;let v=0,dp=0;if(t){v=Field.VMAX[t.type];dp=Math.round(Field.drop(t,0))}quit();
     if(hit){Field.F.last={t:9,h:'Inside the funnel',b:`${spd(v)}, air pressure down ${dp} millibars`,tr:null};Field.earn('rocket','Rocket in the funnel',800,{w:5});Field.sell('Rocket data for the storm lab',130,260);say(`It went right in. ${spd(v)} winds in there, honey. Real scientists have fired rockets at tornadoes too.`,'talk',5)}
     else if(g<40){Field.earn('rocketn','Close. It felt the wind',200);Field.sell('Rocket data for the storm lab',40,260)}
     else pop(`Rocket missed by ${Field.ft(g).toLocaleString('en-US')} feet`)}
   function fly(d){for(let n=Math.max(1,Math.ceil(d/.02)),h=d/n,i=0;i<n;i++){R.t+=h;const t=R.s.tor;
       if(R.inT>0){R.inT+=h;if(!t||R.inT>1.7)return result();const y=R.y+34*h,q=Math.max(0,y-hgt(R.x,R.z)),[ax,az]=Field.axis(R.s,q),rr=Field.coreAt(t,q)*.7;R.a-=h*2.6;R.x+=(ax+Math.cos(R.a)*rr-R.x)*h*6;R.z+=(az+Math.sin(R.a)*rr-R.z)*h*6;R.y=y;R.vx=-Math.sin(R.a);R.vy=.7;R.vz=Math.cos(R.a);continue}
-      R.vy-=GR*h;R.x+=R.vx*h;R.y+=R.vy*h;R.z+=R.vz*h;if(t&&t.key===R.key){const g=gapAt(R.s,R.x,R.y,R.z,0);R.min=Math.min(R.min,g);if(g<-3){R.inT=h;R.a=Math.atan2(R.z-R.s.tor.z,R.x-R.s.tor.x);Snd.near();return}}
+      if(R.lock&&t){const m=R.s.v*R.t,ex=t.x-R.lock[0]-R.s.vx*m,ez=t.z-R.lock[1]-R.s.vz*m;R.x+=ex-(R.ex||0);R.z+=ez-(R.ez||0);R.ex=ex;R.ez=ez}R.vy-=GR*h;R.x+=R.vx*h;R.y+=R.vy*h;R.z+=R.vz*h;if(t&&t.key===R.key){const g=gapAt(R.s,R.x,R.y,R.z,0);R.min=Math.min(R.min,g);if(g<(R.lock?3:-3)){R.inT=h;R.a=Math.atan2(R.z-R.s.tor.z,R.x-R.s.tor.x);Snd.near();return}}
       if(R.y<hgt(R.x,R.z)+.3||R.y>CLOUD+120||R.t>14)return result()}
     puff(R.x,R.y,R.z,rnd(-1,1),rnd(0,1),rnd(-1,1),.5,2.2,.9,'#e9e6dc',.5)}
   function step(d){if(!R)return;if(P0.air>0){pop('Hold on');quit();return}if(G.t>=G.len){quit();return}
@@ -28,7 +28,7 @@ const Rocket=(()=>{
     const t=R.s.tor;if(!t||t.key!==R.key||t.str<.2){pop('The tornado is gone');quit()}}
   // aiming runs on real time, because game time is slow here
   function tick(dt){if(!R)return;if(!G.on){over();return}if(R.st==='aim'&&G.mode==='aimr'){const h=k=>held[k]?1:0;R.yaw+=(h('ArrowRight')-h('ArrowLeft'))*.5*dt;R.pit=cl(R.pit+(h('ArrowUp')-h('ArrowDown'))*.35*dt,-.05,1.2);
-      R.T-=dt;if(R.T<=0&&R.s.tor){R.T=.08;const q=sim();R.hot=q.best<-2;dots.visible=true;for(let i=0;i<N;i++){const p=q.pts[i];_m.makeScale(0,0,0);if(p){const w=.35+Math.hypot(p[0]-P0.x,p[2]-P0.z)*.006;_m.makeScale(w,w,w).setPosition(p[0],p[1],p[2])}dots.setMatrixAt(i,_m)}dots.instanceMatrix.needsUpdate=true;dots.material.color.set(R.hot?'#ffc20e':'#ffffff');$('rFire').classList.toggle('hot',R.hot);$('rSay').textContent=R.hot?'On target. Fire!':'Drag until the dots turn yellow'}}
+      R.T-=dt;if(R.T<=0&&R.s.tor){R.T=.08;const q=sim();R.hot=q.best<-3;dots.visible=true;for(let i=0;i<N;i++){const p=q.pts[i];_m.makeScale(0,0,0);if(p){const w=.35+Math.hypot(p[0]-P0.x,p[2]-P0.z)*.006;_m.makeScale(w,w,w).setPosition(p[0],p[1],p[2])}dots.setMatrixAt(i,_m)}dots.instanceMatrix.needsUpdate=true;dots.material.color.set(R.hot?'#ffc20e':'#ffffff');$('rFire').classList.toggle('hot',R.hot);$('rSay').textContent=R.hot?'On target. Fire!':'Drag until the dots turn yellow'}}
     if(!R)return;mesh.visible=true;if(R.st==='aim'){const[a,b,c]=dir();mesh.position.set(P0.x,roof(),P0.z);_v.set(a,b,c)}else{mesh.position.set(R.x,R.y,R.z);_v.set(R.vx,R.vy,R.vz).normalize()}mesh.quaternion.setFromUnitVectors(UP,_v);mesh.scale.setScalar(R.st==='aim'?1:1.6)}
   const UP=V(0,1,0),cp=V();
   function camera(dt,pt){if(!R||G.mode!=='aimr'&&G.mode!=='rocket')return false;

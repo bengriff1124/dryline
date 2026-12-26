@@ -37,7 +37,7 @@ with sync_playwright() as p:
             m=lambda:pg.evaluate('dryline.G.mode')
             def tap(s,want=None):
                 pg.locator(s).first.tap(timeout=30000);pg.wait_for_timeout(900);g=m();print(' ',s,'->',g,'' if want in(None,g) else 'EXPECTED '+want)
-            print(w,h);tap('#bStart','crew');tap('#bNext');tap('#bPick','days');tap('#pins [data-p="salina"]','days');tap('#foreGo','drive')
+            print(w,h);tap('#bStart','crew');tap('#bNext');tap('#bPick','days');tap('#foreGo');pg.wait_for_function("dryline.G.mode==='drive'")
             x=pg.locator('#pad').bounding_box();y0=pg.evaluate('dryline.P0.yaw');pg.mouse.move(x['x']+x['width']*.9,x['y']+x['height']/2);pg.mouse.down();pg.wait_for_timeout(900);print('  steer',pg.evaluate('[dryline.inp.ana,dryline.P0.yaw]'),'from',y0);pg.mouse.up()
             def gear(v):
                 r=pg.locator('#gate').bounding_box();x,y={'D':(.5,.24),'R':(.15,.76),'P':(.85,.76)}[v];pg.evaluate('dryline.P0.air=0;dryline.P0.vx=dryline.P0.vz=0');pg.touchscreen.tap(r['x']+r['width']*x,r['y']+r['height']*y);return pg.evaluate("dryline.P0.park?'P':dryline.P0.reverse?'R':'D'")

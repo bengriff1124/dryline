@@ -1,6 +1,7 @@
 // ===== Trips: how far the money goes. And the company a player starts with the first hire =====
 // Career only. A town costs gas for the way there and back. Every crew car and every piece of field gear that comes along adds to it,
 // and the TV station in that town pays more the farther it is from home. Home is always free, so there is always a show.
+// Once there is a company, everybody who drives on a chase gets a day's pay: the driver of your rig and each crew member who comes.
 // SAVE.career.stay: who stays home ({cole:1, gear:1}). SAVE.career.co: the company ({n: name}).
 GEAR.push({id:'mpg',t:'rig',p:0,m:3,n:'Fuel saver',d:'Every trip costs less gas',f:l=>l?`${10*l}% less gas`:'Factory tank',c:300,w:'Chasers often drive hundreds of miles for one storm. Gas is one of the biggest bills they have.'});
 const Trip=(()=>{
@@ -13,11 +14,13 @@ const Trip=(()=>{
   const cost=(m,l)=>five(m*GAS*l*(1-.1*lv('mpg'))),gas=p=>Career.on?cost(miles(p),load()):0,tv=p=>five(miles(p)*TV);
   // the least a trip can cost: alone and without gear. can() decides which towns are in reach today
   const least=p=>cost(miles(p),1),can=p=>!Career.on||gas(p)<=Career.s.cash;
+  const DRIVER=50,round=v=>Math.max(5,five(v)),wages=(A,k=1)=>Career.s.co||folk().length?round((DRIVER+A.reduce((a,f)=>a+Crew.wage(f),0))*k):0,heads=A=>1+A.reduce((a,f)=>a+carsOf(f),0);
+  const payAll=(L,cash,k)=>{const A=Crew.active(),w=Math.min(wages(A,k),Math.max(0,cash)),n=heads(A);if(w>0)L.push([n>1?`Pay for your ${n} drivers`:`Pay for ${crew().name}`,-w]);return Math.max(0,w)};
   function flip(id){const s=Career.s,t=s.stay||(s.stay={});if(t[id])delete t[id];else t[id]=1;save()}
-  function html(p){if(!Career.on)return'';const m=miles(p),g=gas(p),s=Career.s,A=folk(),n=kit();
-    if(!m)return'<div class="trip" style="display:block"><span>You live here, so there is no gas to pay.</span></div>';
+  function html(p){if(!Career.on)return'';const m=miles(p),g=gas(p),s=Career.s,A=folk(),n=kit(),w=B=>wages(B)?`Drivers’ pay after the show: ${money(wages(B))}.`:'';
+    if(!m)return'<div class="trip" style="display:block"><span>You live here, so there is no gas to pay. '+w(A)+'</span></div>';
     return`<div class="trip"><div><b>${far(m)}</b><span>from home</span></div><div><b class="${g>s.cash?'no':''}">${money(g)}</b><span>gas, both ways</span></div><div><b>${money(tv(p))}</b><span>top TV pay</span></div></div>`+
-      (A.length||n?`<p class="sub">You have ${money(s.cash)}. Who comes along? Each one adds gas.</p><div class="fchips who2">${A.map(f=>`<button data-w="${f.id}" aria-pressed="${!stay()[f.id]}">${face(f.id)}${f.pl?'Sisters':f.c}<small>${money(m*GAS*CAR*carsOf(f)*(1-.1*lv('mpg')))}</small></button>`).join('')}${n?`<button data-w="gear" aria-pressed="${!stay().gear}">Field gear<small>${money(m*GAS*KIT*n*(1-.1*lv('mpg')))}</small></button>`:''}</div>`:'')+
+      (A.length||n?`<p class="sub">You have ${money(s.cash)}. Who comes along? Each one adds gas. ${w(A.filter(f=>!stay()[f.id]))}</p><div class="fchips who2">${A.map(f=>`<button data-w="${f.id}" aria-pressed="${!stay()[f.id]}">${face(f.id)}${f.pl?'Sisters':f.c}<small>${money(m*GAS*CAR*carsOf(f)*(1-.1*lv('mpg')))}</small></button>`).join('')}${n?`<button data-w="gear" aria-pressed="${!stay().gear}">Field gear<small>${money(m*GAS*KIT*n*(1-.1*lv('mpg')))}</small></button>`:''}</div>`:'')+
       (g>s.cash?`<p class="no">${least(p)<=s.cash?'Not enough money for everyone. Leave somebody at home.':`You have ${money(s.cash)}. Pick a town closer to home, or save up.`}</p>`:'')}
   // the trip that is under way
   let cur=null;
@@ -25,7 +28,7 @@ const Trip=(()=>{
   const home=()=>{cur=null};
   const income=(add,work)=>{if(cur&&cur.mi)add(`TV station in ${cur.p.n}`,cur.tv*work*(WORTH[cur.call]||.75))};
   const bill=(L,cash)=>{if(!cur||!cur.gas)return 0;const g=Math.min(cur.gas,Math.max(0,cash));if(g)L.push([`Gas to ${cur.p.n} and back`,-g]);return g};
-  return{miles,gas,tv,can,html,flip,go,home,income,bill,folk,load,stays:id=>!!(cur&&cur.away[id]),noGear:()=>!!(cur&&cur.away.gear),get now(){return cur}}})();
+  return{miles,gas,tv,can,html,flip,go,home,income,bill,payAll,wages,folk,load,stays:id=>!!(cur&&cur.away[id]),noGear:()=>!!(cur&&cur.away.gear),get now(){return cur}}})();
 
 // ----- the company -----
 const Firm=(()=>{
@@ -43,7 +46,7 @@ const Firm=(()=>{
 </style><dialog id="firm" aria-labelledby="firmH"><h2 id="firmH"></h2><p id="firmP"></p><label for="firmN">Name of your company</label><input id="firmN" maxlength="22" autocomplete="off" spellcheck="false" enterkeyhint="done"><button class="alt" id="firmI">Another idea</button><p id="firmW"></p><button class="go" id="firmGo"></button><button class="alt" id="firmX">Back</button></dialog>`);
   // o.f: the person about to be hired. Without it, this is only a new name
   function open(o){job=o||{};const s=Career.s,f=job.f,need=f?f.c$+FEE:0;$('firmH').textContent=f?'Start your company':'Name your company';
-    $('firmP').textContent=f?`To hire ${f.pl?f.n:f.c}, you need a company. That is a business with its own name and its own bank account. If it ever gets into trouble, your own savings are safer.`:'It shows on this screen and on the side of your rig.';
+    $('firmP').textContent=f?`To hire ${f.pl?f.n:f.c}, you need a company: a business with its own name and bank account. It pays every driver after each show. If it ever owes money, your own savings are safer.`:'It shows on this screen and on the side of your rig.';
     idea=Math.random()*IDEAS.length|0;$('firmN').value=f?IDEAS[idea]:name();$('firmGo').textContent=f?`Start it for ${money(FEE)}`:'Save';$('firmGo').disabled=!!f&&s.cash<need;$('firmW').textContent=f&&s.cash<need?`You need ${money(need)}: ${money(f.c$)} for ${f.pl?f.n:f.c} and ${money(FEE)} for the company papers. You have ${money(s.cash)}.`:'';
     const d=$('firm');if(!d.open)d.showModal();$('firmGo').focus()}
   const shut=()=>{const d=$('firm');if(d.open)d.close()};

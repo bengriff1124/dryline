@@ -48,8 +48,10 @@ const mood=(f,v)=>{const p=rec(f.id||f);if(p)p.mood=Math.max(0,Math.min(100,p.mo
 const nextOne=f=>{const i=CREWFOLK.indexOf(f);return i>2||i===Career.s.hires}; // the first three join in order
 function hire(i,from='shop'){const f=CREWFOLK[i],s=Career.s;if(!f||hired(f)||!nextOne(f)||s.cash<f.c$)return false;if(!s.co){Firm.open({f,then:()=>hire(i,from)});return false}s.cash-=f.c$;const t=team();if(i<3)s.hires++;t.m[f.id]=fresh();Snd.win(4);save();goMeet(f,from);return true}
 // ----- what they earn while you are busy -----
-const share=p=>(.43+.06*lvl(p))*(.8+.3*p.mood/100)*(1-.08*p.raise);
-function pay(add){for(const f of active())add((f.pl?'The Marsh Sisters’':f.c+'’s')+' show',f.m*share(rec(f.id)));let cost=0;for(const[t,v]of bank){if(v<0){const q=Math.max(v,-120-cost);cost+=q;if(q)add(t,q)}else add(t,v)}if(here('nell')&&G.tows)add('Nell’s tow discount',G.tows*10*lvl(rec('nell')));bank=[]}
+const share=p=>(.43+.06*lvl(p))*(.8+.3*p.mood/100);
+// a day's pay, and what a raise adds to it. Their shows bring in more than this
+const wage=f=>WAGE[f.id]+(f.m*share(rec(f.id))*.08*rec(f.id).raise),WAGE={cole:40,june:70,sisters:140,nell:35,wendell:50};
+function pay(add){for(const f of active())add((f.pl?'The Marsh Sisters’':f.c+'’s')+' show',f.m*share(rec(f.id))+WAGE[f.id]);let cost=0;for(const[t,v]of bank){if(v<0){const q=Math.max(v,-120-cost);cost+=q;if(q)add(t,q)}else add(t,v)}if(here('nell')&&G.tows)add('Nell’s tow discount',G.tows*10*lvl(rec('nell')));bank=[]}
 // once at the end of a show: returns the hype their own shows added, then settles moods and who stays
 function payday(){let h=0;const s=Career.s,won=DAYS[G.day]&&G.hype>=DAYS[G.day].goal[0];note=[];
   for(const f of active()){const p=rec(f.id),u=busy[f.id]|0;h+=f.h*share(p);p.n++;learn(f,1);
@@ -337,4 +339,4 @@ Mods.add({init(){
   $('meetB').addEventListener('click',e=>{const b=e.target.closest('button');if(b)meetSay(+b.dataset.i)});setTimeout(()=>{if(window.dryline)dryline.Crew=Crew},0)},
   begin,step,tick,hud:hudStep,finish:onFinish,storm:onStorm,deliver:onDeliver,radar:onRadar,hub:onHub,shop:onShop,buy:onBuy,key:onKey});
 Mods.slow={...Mods.slow,still:0};
-return{live:!window.dryStop,still,open:()=>CREWFOLK.map((f,i)=>[i,f.c$]).filter(([i])=>!hired(CREWFOLK[i])&&nextOne(CREWFOLK[i])),folk:id=>BY[id],demo:(id,k)=>picture({f:BY[id],k,cy:storms[k].cy},{kind:'won',q:.9,s:storms[k],n:5,hype:420,cash:45}),list,ask,answer,pay,payday,hire,send,simulate,outcome,goMates,goMeet,meetSay,doMate,openSend,rec,lvl,active,LINE,ASKLIST,askSome,get asking(){return asking},get out(){return out},get pics(){return pics},get said(){return said},get bank(){return bank},get busy(){return busy},tryAsk(id,w){const a=ASKLIST.find(q=>q.id===id);w=w||a.w();if(!w)return null;const t=a.t(w);return{w,t,o:a.o(w),f:a.f}}}})();
+return{live:!window.dryStop,still,open:()=>CREWFOLK.map((f,i)=>[i,f.c$]).filter(([i])=>!hired(CREWFOLK[i])&&nextOne(CREWFOLK[i])),folk:id=>BY[id],demo:(id,k)=>picture({f:BY[id],k,cy:storms[k].cy},{kind:'won',q:.9,s:storms[k],n:5,hype:420,cash:45}),list,ask,answer,pay,payday,hire,send,simulate,outcome,goMates,goMeet,meetSay,doMate,openSend,rec,lvl,active,LINE,ASKLIST,askSome,wage,get asking(){return asking},get out(){return out},get pics(){return pics},get said(){return said},get bank(){return bank},get busy(){return busy},tryAsk(id,w){const a=ASKLIST.find(q=>q.id===id);w=w||a.w();if(!w)return null;const t=a.t(w);return{w,t,o:a.o(w),f:a.f}}}})();

@@ -53,7 +53,7 @@ function paycheck(){ // called once when a career show ends
   Mods.run('pay',add,s);
   if(!L.length||L.reduce((a,l)=>a+l[1],0)<250)add('Dot tops it up',100);Trip.income(add,work);
   let sum=L.reduce((a,l)=>a+l[1],0);const tow=Math.min(sum-50,(G.tows||0)*50);if(tow>0){L.push(['Tow truck',-tow]);sum-=tow}
-  sum-=Trip.bill(L,s.cash+sum);
+  sum-=Trip.payAll(L,s.cash+sum,work);sum-=Trip.bill(L,s.cash+sum);
   const extra=Math.round(Crew.payday()*work);
   s.cash+=sum;s.earned+=Math.max(0,sum);s.hype+=G.hype+extra;s.show++;const p=power(),b=place5(),t=Math.max(s.tier,tierOf(p)),up=t>s.tier;s.tier=t;const won=!s.fav&&b===1;if(won)s.fav=1;
   s.last={L,sum,extra,dp:p-p0,up,won,rose:b<b0};Career.sponsor=null;save()}
@@ -64,7 +64,7 @@ function goHub(){
   const p=power(),pl=place5(),next=DEALS[s.tier+1],l=s.last,line=!s.show?'New face? Good. Show me what you’ve got.':l&&l.won?'That hook above my desk? It’s yours. You’re my favorite.':s.fav?'There’s my favorite. What are we chasing?':l&&l.up?DEALS[s.tier][2]:l&&l.rose?'You just passed somebody. They noticed. So did I.':'Same time tomorrow? Bring me something I haven’t seen.';
   $('hubTop').innerHTML=`<div><b>${money(s.cash)}</b><span>to spend</span></div><div><b>${num(p)}</b><span>star power</span></div><div><b>${s.fav?'Dot’s favorite':DEALS[s.tier][1]}</b><span>${money(s.fav?FAVORITE:DEALS[s.tier][3])} a show</span></div>`;
   $('hubSay').innerHTML=`${DOT}<p>${line}</p>`;
-  $('hubPay').innerHTML=l?`<h3>${l.sum<0?'Last show cost':'Last show paid'} ${money(Math.abs(l.sum))}</h3>${l.L.map(r=>`<div><span>${r[0]}</span><b>${r[1]<0?'-':''}${money(Math.abs(r[1]))}</b></div>`).join('')}<div class="tot2"><span>Star power</span><b>+${l.dp}</b></div>`:'<h3>How you get paid</h3><p>Hype brings ad money. Rare moments sell to TV. Sponsors pay for what they ask for. Towns far away cost gas but pay more. Spend it on better gear, start a company, hire a crew, and climb until Dot wants you most.</p>';
+  $('hubPay').innerHTML=l?`<h3>${l.sum<0?'Last show cost':'Last show paid'} ${money(Math.abs(l.sum))}</h3>${l.L.map(r=>`<div><span>${r[0]}</span><b>${r[1]<0?'-':''}${money(Math.abs(r[1]))}</b></div>`).join('')}<div class="tot2"><span>Star power</span><b>+${l.dp}</b></div>`:'<h3>How you get paid</h3><p>Hype brings ad money. Rare moments sell to TV. Sponsors pay for what they ask for. Towns far away cost gas but pay more. Spend it on better gear, start a company, hire and pay a crew, and climb until Dot wants you most.</p>';
   const board=[...RIVALS.map(r=>[r[0],r[1],rivalPower(r,s.show)]),['You',crew().name,p]].sort((a,b)=>b[2]-a[2]||(a[0]==='You'?-1:1)),max=board[0][2]||1;
   $('hubBoard').innerHTML=`<h3>Paid streamers, ranked by star power</h3>${board.map((r,i)=>`<div class="${r[0]==='You'?'me':''}"><em>${i+1}</em><span>${r[0]}<small>${r[1]}</small></span><b>${num(r[2])}</b><i style="width:${Math.max(3,r[2]/max*100)}%"></i></div>`).join('')}<p>${s.fav?'You are Dot’s favorite for good. Keep chasing.':next?`${num(next[0]-p)} more star power makes you ${/^[aeiou]/i.test(next[1])?'an ':next[1]==='Top billing'?'':'a '}${next[1].toLowerCase()}.`:`Pass ${board[pl-2]?board[pl-2][0]:'everyone'} to climb.`}</p>`;
   if(!Career.sponsor)Career.sponsor=offers()[0];

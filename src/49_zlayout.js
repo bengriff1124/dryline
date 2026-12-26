@@ -27,15 +27,13 @@ Mods.add({init(){Mods.html(`<style>
 #crewPic.on{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;animation:dotA .25s}
 #crewPic canvas{width:83px;height:52px;margin:0!important}
 #crewBox:has(#crewPic.on) #caQ{display:none}
-/* gear sits with the gauges, 44 px, no word */
 .left{position:relative}
-#bGear{position:absolute;left:calc(70px*var(--k) + 59px);bottom:calc(92px*var(--k) + 8px*var(--k) + 18px*var(--k));width:44px;height:44px;padding:0;justify-content:center}#bGear span{display:none}
 .gauge{gap:8px}#rig{width:42px}
 #hud:has(#fTray.on) #pkL{display:none}
 #gToast{white-space:normal;text-align:center;width:max-content}
 body:has(#hud:is(.asking,:has(#crewPic.on),:has(#dot.talk),:has(#dot.radio),:has(#dot.warn))) #gToast,body:has(#rec.on) #gToast,body:has(#fTray.on) #gToast{display:none}
 @media (orientation:portrait){#gToast{top:calc(196px + var(--st))}#hud:has(#pk.on) #pop,#pop{top:calc(212px + var(--st))}#hud.asking:has(#pk.on) #pop,#hud:has(#crewPic.on) #pop{top:calc(290px + var(--st))}}
-@media (max-width:359px){#pk,#pk.on{margin:4px 0 0 10px}#pk em{min-width:32px;height:24px;font-size:14px}#hud:has(#pk.on) #side{padding-left:43px}#hud:has(#pk.on) #goal{margin-left:-33px}#hypL{display:none}#crewPic canvas{width:70px;height:44px}#bGear{left:calc(70px*var(--k) + 58px)}#crewPic{font-size:14px}}
+@media (max-width:359px){#pk,#pk.on{margin:4px 0 0 10px}#pk em{min-width:32px;height:24px;font-size:14px}#hud:has(#pk.on) #side{padding-left:43px}#hud:has(#pk.on) #goal{margin-left:-33px}#hypL{display:none}#crewPic canvas{width:70px;height:44px}#crewPic{font-size:14px}}
 @media (orientation:landscape){
 #pk,#pk.on{margin:1px 0 0 7px}
 .head{grid-template-areas:"r n . s p" "r n . d d"}
@@ -52,8 +50,7 @@ body:has(#hud:is(.asking,:has(#crewPic.on),:has(#dot.talk),:has(#dot.radio),:has
 #hud.asking #crewBox{grid-area:1/2/3/5;width:auto;justify-self:stretch;margin:-5px 0 0 6px}
 #hud.asking:not(:has(#crewPic.on)) #crewAsk{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-items:center}#hud.asking #caQ{grid-template-columns:34px 1fr}#hud.asking #caQ .face{display:block}#caB{grid-template-columns:repeat(var(--n,2),minmax(0,1fr))}
 #fTray{left:calc(176px*var(--k) + 10px);grid-template-columns:repeat(4,60px);gap:5px;padding:6px}.fi{height:56px;font-size:13px}}
-@media (orientation:portrait) and (max-width:399px){.gauge{gap:6px}#rig{width:36px}#bGear{left:calc(70px*var(--k) + 48px)}}
-@media (orientation:portrait) and (max-width:359px){#bGear{left:0;bottom:calc(100% + 8px)}}
+@media (orientation:portrait) and (max-width:399px){.gauge{gap:6px}#rig{width:36px}}
 #crewBox:has(#crewPic.on){gap:4px}
 /* ---- hub ---- */
 #hub .acts{position:static;background:none;padding:0;order:3}#hub>.bar2{order:0}#hubTop{order:1}
@@ -73,16 +70,16 @@ body:has(#hud:is(.asking,:has(#crewPic.on),:has(#dot.talk),:has(#dot.radio),:has
 @media (orientation:landscape){#chaseLog{grid-column:2;grid-row:8;width:100%}}
 @media (orientation:portrait) and (max-height:640px){#end .row{order:1}#endSay{order:0}#end h2,#end .tot,#endSay{order:0}#pkEnd,#reel,#end>.alt,#endSafe,#chaseLog{order:2}}
 
-/* the crew face keeps its place above the gauges: it is how you send somebody */
-.left #bMate{position:absolute;left:0;bottom:calc(100% + 9px)}
-@media (orientation:portrait) and (max-width:359px){.left #bMate{left:54px}}
 @media (orientation:landscape) and (max-height:520px){#crewCard .who p,#crewCard .perk{display:none}#crew{gap:9px}#crew .alt{min-height:46px}#days .day{min-height:0;padding-top:8px;padding-bottom:6px;font-size:15px;line-height:1.15}}
 @media (orientation:portrait){#hubGuide{grid-column:1/-1}}
 @media (orientation:landscape) and (max-width:760px){#crew h2{font-size:19px}#crew .top{gap:10px}}
 @media (orientation:landscape) and (max-height:520px){#end #bCrew,#end #bQuiz{width:49%;min-width:0;padding-left:6px;padding-right:6px;font-size:14px;line-height:1.1}#end #bCrew{justify-self:start}#end #bQuiz{justify-self:end}#end #bCrew[hidden]+#bQuiz{width:auto}}
 @media (hover:none) and (pointer:coarse){#pause .keys:not(#mapCred){display:none}}
-.lefty #bGear{left:auto!important;right:calc(70px*var(--k) + 59px)}.lefty .left #bMate{left:auto;right:0}
-@media (orientation:portrait) and (max-width:399px){.lefty #bGear{right:calc(70px*var(--k) + 48px)}}@media (orientation:portrait) and (max-width:359px){.lefty #bGear{right:0}.lefty .left #bMate{right:54px}}
+/* the crew face and the gear button fill the two corners beside the shifter's Drive arm; the gauges stand above (upright) or beside it (sideways) */
+#wheel :is(#bGear,#bMate){position:absolute!important;top:0;bottom:auto;width:min(44px,calc(88px*var(--k) - 21px));height:42px;min-height:0;padding:0;justify-content:center;z-index:2}#bGear span{display:none}
+#wheel #bGear{right:0;left:auto}#wheel #bMate{left:0;right:auto}
+@media (orientation:portrait) and (max-width:359px){#fTray{bottom:calc(100% + 8px)}}
+@media (orientation:landscape){.left{grid-auto-flow:column;align-items:end;gap:10px}.gauge{order:1}.lefty .gauge{order:-1}#hud:has(#fTray.on) .gauge{visibility:hidden}.lefty #fTray{left:auto;right:calc(176px*var(--k) + 14px)}}
 /* Scrolling: on menu screens a swipe may start anywhere, on a button or a sideways strip too. Only the driving, camera and drone controls keep the finger to themselves. */
 .scr button,.scr a,.scr label,.scr img,.scr canvas,.scr svg{touch-action:manipulation}
 .scr,.scr #tray,.scr #gRows,.scr #gBody,.scr .list{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}

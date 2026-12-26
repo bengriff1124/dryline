@@ -257,7 +257,7 @@ woodM=pbr({})};
   Mods.slow={...Mods.slow,field:.02,owl:.16};
   Mods.add({
     init(){
-      document.querySelector('.foot .left').insertAdjacentHTML('afterbegin',`<button id="bGear" hidden>${ic('<path d="M4 11h24v15H4zM11 11V7h10v4M4 17h24M14 15h4v4h-4z"/>')}<span>Gear</span><kbd>G</kbd></button><div id="fTray" role="group" aria-label="Field gear"></div>`);
+      $('wheel').insertAdjacentHTML('beforeend',`<button id="bGear" hidden>${ic('<path d="M4 11h24v15H4zM11 11V7h10v4M4 17h24M14 15h4v4h-4z"/>')}<span>Gear</span><kbd>G</kbd></button>`);document.querySelector('.foot .left').insertAdjacentHTML('afterbegin',`<div id="fTray" role="group" aria-label="Field gear"></div>`);
       $('hud').insertAdjacentHTML('beforeend','<div id="fLive"></div>');$('fr').insertAdjacentHTML('beforeend','<span id="fTrig">Lightning trigger on</span>');
       $('gear').insertAdjacentHTML('afterend','<div id="fieldShop"></div>');
       $('bGear').addEventListener('pointerdown',e=>{e.preventDefault();toggle()});$('bGear').addEventListener('click',e=>{if(e.detail===0)toggle()});

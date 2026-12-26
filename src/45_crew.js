@@ -325,7 +325,7 @@ Mods.html(`<style>
 <section id="meet" class="scr"><div class="mw"><span id="meetF"></span><div><h2 id="meetN"></h2><p id="meetR"></p></div></div><div id="meetT"></div><h3 id="meetQ"></h3><div id="meetB"></div></section>`);
 Mods.add({init(){
   document.querySelector('#hud .head').insertAdjacentHTML('beforeend','<div id="crewBox"><div id="crewAsk" role="group" aria-label="Question from your crew"><div id="caQ"><span id="caF"></span><p id="caT"></p></div><i><u id="caI"></u></i><div id="caB"></div></div><div id="crewPic"><div id="cpC"></div><div id="cpT"></div></div></div>');
-  $('hud').querySelector('.gauge').insertAdjacentHTML('beforeend','<button id="bMate" aria-label="Send your crew" hidden><span id="mbF"></span><kbd>E</kbd></button>');
+  $('wheel').insertAdjacentHTML('beforeend','<button id="bMate" aria-label="Send your crew" hidden><span id="mbF"></span><kbd>E</kbd></button>');
   const go=$('bRX'),row=document.createElement('div');row.className='rowS';go.before(row);row.innerHTML='<button class="alt" id="bSend">Send crew</button>';row.append(go);row.insertAdjacentHTML('afterend','<div id="sendP"><div id="sWho"></div><p id="sHint"></p><div id="sTo"></div><button class="alt" id="sX">Never mind</button></div>');
   $('hubSay').insertAdjacentHTML('afterend','<button id="hubMates" hidden></button>');$('hubShop').insertAdjacentHTML('afterend','<button class="alt" id="hubCrewB">Your crew</button>');
   // pointerdown, because a second finger on the screen never makes a click

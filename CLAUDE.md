@@ -163,3 +163,7 @@ Phones refuse a program whose vertex and fragment stages declare the same unifor
 - `src/49_camset.js`: the Settings button on the camera (S on a keyboard). `CamSet.get(k)` reads `SAVE.cam`: `trig` lightning trigger (shown only to owners), `light` brightness, `aim` drag and arrow speed, `find` point at the storm, `shake`, `grid`. No `SAVE.cam` must behave exactly as before. The clock waits while the panel is open. The list inside the panel needs `will-change:transform`: without it Chrome covered the picture on an upright phone.
 - `src/49_howto.js` draws the How to play page and the versions; the words are in `src/48_howto.js`. Chasers, parts, field gear, towns and risks are read from the game. The button on the title, pause and career screens says so when there is a version the player has not seen (`SAVE.seenV`).
 - Tests: `python3 tools/camset_test.py [picture folder]`, `python3 tools/howto_test.py [picture folder]`.
+
+## People and cattle (Dec 26)
+- `data/data_folk.js` (made by `tools/art/folk.py`, fetched after the first frames) holds six people: 0 farmer, 1 mother, 2 daughter, 3 and 5 crew, 4 rancher. Each has three poses: standing, and the two ends of a wave or a lift. `Ruins.person(i)` makes one and `Ruins.pose(p,a,b)` blends the poses. Without the file the old simple figures are used. Clothes must stay loose and modest.
+- `data/data_cattle.js` (made by `tools/art/cattle.py`) holds a standing and a grazing cow, near and far. The coat takes `PAINT.cow`; pale coats read as sheep.

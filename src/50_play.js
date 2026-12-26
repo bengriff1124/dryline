@@ -348,7 +348,7 @@ if(!noGL){
     step(Math.min(.05,ms/1000||.016));if(G.mode!=='pause'&&G.mode!=='days'&&!K.cover)Boot.draw(render)};
   window.dryline={CamSet,Howto,Field,Boot,Snd,rainbowIn,inst,Family,get PLAYERS(){return PLAYERS},title,Pace,Vol,Trees,Roads,Fields,Mods,radio,goGarage,garageTab,setLook,GARAGE,RigKit,layout,G,fitGear,Career,get SAVE(){return SAVE},goHub,goShop,buy,GEAR,HIRES,priceOf,levelOf,Parts,power,place5,paycheck,readFrame,P0,K,U,storms,inp,step,render,begin,openCam,snap,endAir,rollClip,Media,finish,title,goCrew,goDays,route,touch,openRadar,closeRadar,cars,turn,resize,setTier,Q,Post,Env,scene,cam,R,strike,place,populate,poster,setRig,roadAt,rx,rz,hgt,cross,SLOT,LOOK,T,marks:()=>marks,get rig(){return rig},get solids(){return solids},get msg(){return msg},finishScore,Parts,maxOf,opensAt,helpOf};
   // the ground and plant pictures are half the download, and nothing waits for them: the grass comes in when they do
-  const land=()=>{const e=document.createElement('script');e.src='data_land.js';e.onload=()=>LandTex.start();document.head.appendChild(e)};
+  const land=()=>{const e=document.createElement('script');e.src='data_land.js';e.onload=()=>LandTex.start();const f=document.createElement('script');f.src='data_folk.js';setTimeout(()=>document.head.appendChild(f),1500);document.head.appendChild(e)};
   if(window.dryStop){land();requestAnimationFrame(frame)}
   else{document.documentElement.classList.add('boot');$('bStart').textContent='Loading the storm';requestAnimationFrame(()=>requestAnimationFrame(frame));setTimeout(land,400)} // Boot shows the menu after the first picture
 }

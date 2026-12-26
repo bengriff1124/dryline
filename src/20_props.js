@@ -1,6 +1,11 @@
 // ===== Everything that stands on the plains =====
 // Models are built here from metre-true parts. Each vertex carries: tint colour, texture coordinates with a material layer (tx),
 // and mr = roughness, metalness, glow (above 0 lit at dusk, below 0 retroreflective), share of the per-instance paint colour.
+// numbers packed as text, and the sculpted cattle of data/data_cattle.js (tools/art/cattle.py) as a prop. The coat takes the herd's color; standing ones have a white face, grazing ones are one color all over.
+const bytes=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)),shorts=(t,k)=>Float32Array.from(new Int16Array(bytes(t).buffer),v=>v*k);
+const cattle=k=>{const o=window.CATTLE&&CATTLE[k];if(!o)return null;const g=new T.BufferGeometry(),a=bytes(o.a),q=bytes(o.k),n=a.length,c=new Float32Array(n*3),t=new Float32Array(n*3),m=new Float32Array(n*4),K=['#ffffff','#e4dccd','#b58a7c','#2e2722','#0c0908'].map(h=>C(h));
+  for(let i=0;i<n;i++){const l=K[k==='cow2'||k==='cow2L'?q[i]===1?0:q[i]===2?3:q[i]:q[i]],s=a[i]/255*1.2;c.set([l.r*s,l.g*s,l.b*s],i*3);m.set([q[i]===4?.25:q[i]===2?.5:.9,0,0,q[i]===0||q[i]===1&&k.startsWith('cow2')?1:0],i*4)}
+  for(const[N,v,z]of[['position',shorts(o.p,o.s/32767),3],['color',c,3],['tx',t,3],['mr',m,4]])g.setAttribute(N,new T.BufferAttribute(v,z));g.setIndex(new T.BufferAttribute(new Uint16Array(bytes(o.i).buffer),1));g.computeVertexNormals();return g};
 const Kit=(()=>{
   const TILE=[2.4,2.4,2.4,2.4,2.4,1.3,2.4,2.4,2];
   // styles: c colour, t layer (0 plain 1 boards 2 lap siding 3 corrugated steel 4 shingles 5 straw 6 concrete 7 timber 8 brick), r, m, g glow, p paint, w turn the texture sideways
@@ -114,7 +119,7 @@ const GEO=(()=>{
     const hy=graze?.32:1.62,hz_=graze?-1.72:-1.62,nk=(t,w,h)=>{const y=mix(1.18,hy,t),z=mix(-.9,hz_+.12,t);return ring(z,w,y-h,y+h)};p.loft([nk(-.25,.24,.4),nk(.1,.2,.33),nk(.45,.16,.25),nk(.8,.135,.19),nk(1.05,.12,.15)],hide);
     {const M=p.m.clone();p.at(0,hy+.06,hz_+.08,graze?-1.05:-.62);p.loft([[.1,.1,.13],[-.02,.135,.17],[-.16,.13,.16],[-.32,.095,.115],[-.46,.085,.095],[-.54,.07,.08],[-.57,.03,.04]].map(q=>ring(q[0],q[1],-q[2],q[2]*.9)),wt);p.m.copy(M)}
     for(const s of[-1,1]){p.at();p.poly([[s*.12,hy+.1,hz_+.05],[s*.33,hy+.06,hz_+.08],[s*.3,hy-.04,hz_+.06],[s*.12,hy,hz_+.05]],hide);p.poly([[s*.12,hy,hz_+.05],[s*.3,hy-.04,hz_+.06],[s*.33,hy+.06,hz_+.08],[s*.12,hy+.1,hz_+.05]],hide);for(const z of[-.72,.82]){const f=s*.03+(z>0?.06:-.05);p.bar([s*.22,.9,z],[s*.21,.42,z+f],.125,hide,6,.06);p.bar([s*.21,.44,z+f],[s*.21,.02,z+f*.6],.055,z<0?wt:hide,5,.06)}}
-    p.bar([0,1.36,1.1],[.03,.62,1.2],.025,hide,4,.035);p.at(0,.68,.62);p.lathe([[.0,-.08],[.12,-.03],[.13,.08]],7,st('#a07a6c',0));return p.geo()};g.cow=cow(false);g.cow2=cow(true);
+    p.bar([0,1.36,1.1],[.03,.62,1.2],.025,hide,4,.035);p.at(0,.68,.62);p.lathe([[.0,-.08],[.12,-.03],[.13,.08]],7,st('#a07a6c',0));return p.geo()};g.cow=cattle('cow')||cow(false);g.cow2=cattle('cow2')||cow(true);
   // water tower
   {const p=new Part(),w=st('#ffffff',0,{p:1,r:.55}),pr=[];for(let k=0;k<=12;k++){const a=-Math.PI/2+k/12*Math.PI;pr.push([Math.cos(a)*6.2,27+Math.sin(a)*(a<0?4.6:4.2),a<-.6?.7:1])}p.lathe(pr,26,w);p.lathe([[6.22,26.2],[6.9,26.2],[6.9,26.3],[6.2,26.3]],26,steel);p.lathe([[6.86,27.25],[6.9,27.3],[6.86,27.35]],26,steel);for(let k=0;k<26;k++){const a=k/26*6.2832;p.bar([Math.cos(a)*6.88,26.3,Math.sin(a)*6.88],[Math.cos(a)*6.88,27.3,Math.sin(a)*6.88],.025,steel,3)}
     p.lathe([[.95,0],[.85,1.2],[.85,23]],12,w);const q=(k,y,r)=>[Math.cos(k*1.0472)*r,y,Math.sin(k*1.0472)*r];for(let k=0;k<6;k++){p.bar(q(k,0,6.4),q(k,26.2,5.5),.28,w,8);for(const[y0,r0,y1,r1]of[[.6,6.38,9,6.08],[9,6.08,17.5,5.8],[17.5,5.8,25.6,5.5]]){p.bar(q(k,y0,r0),q(k+1,y1,r1),.045,steel,3);p.bar(q(k+1,y0,r0),q(k,y1,r1),.045,steel,3);p.bar(q(k,y1,r1),q(k+1,y1,r1),.09,w,4)}p.at(...q(k,.2,6.4));p.box(1.1,.5,1.1,conc);p.at()}
@@ -170,7 +175,7 @@ const GEO_FAR=(()=>{const{Part,st}=Kit,g={},red=st('#ffffff',1,{p:1}),tin=st('#b
   {const p=new Part();for(const[x,z]of[[-1,-1],[1,-1],[-1,1],[1,1]])p.bar([x*1.5,0,z*1.5],[x*.26,11,z*.26],.07,st('#a9afae',0,{m:.4}),3);p.poly([[0,10.75,2.1],[0,10.5,3.5],[0,12.1,3.5],[0,11.75,2.1]],st('#ffffff',0,{p:1}));g.pump=p.geo()}
   {const p=new Part(),s=st('#a9afae',0,{m:.4});for(let k=0;k<18;k++){p.at(0,0,0,0,0,k*.34907);const q=[[-.07,.5,-.04],[.07,.5,.04],[.3,1.85,.13],[-.3,1.85,-.13]];p.poly(q,s);p.poly([...q].reverse(),s)}g.fan=p.geo()}
   {const p=new Part(),s=st('#c9aa66',5);p.at(0,.82,0,0,0,Math.PI/2);p.lathe([[0,-.76],[.86,-.76],[.86,.76],[0,.76]],10,s);g.bale=p.geo()}
-  {const p=new Part(),h=st('#ffffff',0,{p:1});p.at(0,1.05,0);p.box(.7,.75,2.1,h);p.at(0,1.2,-1.35);p.box(.28,.4,.7,h);for(const x of[-.22,.22])for(const z of[-.8,.85]){p.at(x,.4,z);p.box(.13,.8,.13,h,1)}g.cow=g.cow2=p.geo()}
+  {const p=new Part(),h=st('#ffffff',0,{p:1});p.at(0,1.05,0);p.box(.7,.75,2.1,h);p.at(0,1.2,-1.35);p.box(.28,.4,.7,h);for(const x of[-.22,.22])for(const z of[-.8,.85]){p.at(x,.4,z);p.box(.13,.8,.13,h,1)}g.cow=cattle('cowL')||p.geo();g.cow2=cattle('cow2L')||p.geo()}
   {const p=new Part(),w=st('#6e5a45',7);p.lathe([[.19,0],[.12,10]],4,w);p.at(0,9.25,.14);p.box(2.9,.14,.1,w);g.pole=p.geo()}
   {const p=new Part(),cr=st('#e6e1d3',0),l=st('#fff4dc',0,{g:4}),b=st('#1f5d63',0);p.at(0,5.55,0);p.box(16,.9,9,cr);p.at(0,5.07,0);p.box(14,.06,7,l);for(const x of[-3.6,3.6])for(const z of[-2.3,2.3]){p.at(x,2.6,z);p.box(.4,5,.4,cr,1)}p.at(0,2.1,14);p.box(13,4.2,7,st('#cfc6b2',6),1);p.at(0,4.35,14);p.box(13.5,.5,7.5,b);p.at(0,1.7,10.45);p.box(11,2.2,.1,st('#ffe2ac',0,{g:.8}));p.at(13.4,4,-13);p.box(3,5,.5,b);g.shop=p.geo()}
   {const p=new Part(),c=st('#cdc7b8',6);for(let i=0;i<4;i++)for(const z of[-3.5,3.5]){p.at(-10.8+i*7.2,0,z);p.lathe([[3.62,0],[3.62,32]],8,c)}p.at(0,35.2,0);p.box(29.4,6.4,8.6,c);p.at(-9,41.6,0);p.box(9,6.4,7.6,c);p.at(4,3.4,11.5);p.box(12,6.8,9,tin);g.elev=p.geo()}
@@ -301,7 +306,7 @@ const pads=new T.InstancedMesh(new T.RingGeometry(6.2,8.2,64,3).rotateX(-Math.PI
 
 let solids=[],marks=[],shops=[],spin=[],built={x:1e9,z:1e9},soft=[],lodAt={x:1e9,z:1e9};
 const gone=new Set();
-const TN=h=>{const c=C(h);return[c.r,c.g,c.b]},PAINT={barn:['#7a2a20','#86352a','#6d2a22','#8d877b','#c4beb0','#5d4238'].map(TN),house:['#dedacf','#dedacf','#d6caa8','#a9b7bd','#aab29c'].map(TN),cow:['#1b1816','#211b18','#5a2c1a','#6b3820','#1d1a18','#a88a66'].map(TN),mail:['#2a2c2e','#c9c8c0','#7f8686'].map(TN),vane:['#75352a','#2d5560','#b9b4a6'].map(TN),tank:['#c9d3d4','#d8d2c0','#9db4bb'].map(TN),brick:['#8a4b38','#9a6a4c','#6f3f34','#a5876a','#77685c'].map(TN),hop:['#b9b4a8','#8a8f90','#7d4a35'].map(TN)};
+const TN=h=>{const c=C(h);return[c.r,c.g,c.b]},PAINT={barn:['#7a2a20','#86352a','#6d2a22','#8d877b','#c4beb0','#5d4238'].map(TN),house:['#dedacf','#dedacf','#d6caa8','#a9b7bd','#aab29c'].map(TN),cow:['#1b1816','#211b18','#5a2c1a','#6b3820','#1d1a18','#8a5630'].map(TN),mail:['#2a2c2e','#c9c8c0','#7f8686'].map(TN),vane:['#75352a','#2d5560','#b9b4a6'].map(TN),tank:['#c9d3d4','#d8d2c0','#9db4bb'].map(TN),brick:['#8a4b38','#9a6a4c','#6f3f34','#a5876a','#77685c'].map(TN),hop:['#b9b4a8','#8a8f90','#7d4a35'].map(TN)};
 function put(k,x,z,ry=0,s=1,y=0,tn=null,lay=0){const o={x,y:hgt(x,z)+y,z,ry,s,tn,rd:HS(Math.round(x*3),Math.round(z*3),9),lay,m:null,i:0};inst[k].items.push(o);return o}
 const _E=new T.Euler(0,0,0,'YXZ');
 function setOne(o,m,i){_E.set(o.lay,o.ry,o.roll||0);_m.compose(_v.set(o.x,o.y,o.z),_q.setFromEuler(_E),_s.set(o.s,o.s,o.s));m.setMatrixAt(i,_m)}

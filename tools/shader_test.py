@@ -48,6 +48,7 @@ with sync_playwright() as p:
     for t in(0,1,2):
         for d in(0,1,2,3):
             g.evaluate('''([t,d])=>{const D=dryline;D.K.dpr=.5;D.setTier(t);D.resize();D.begin(d);const s=D.storms[0],P=D.P0;s.x=P.x+300;s.z=P.z;D.touch(s,1,200);s.t=20;s.g=1;s.tor.d=1;D.inp.go=1;for(let i=0;i<40;i++)D.step(.05);D.render();D.openCam();D.step(.05);D.render();D.goGarage('crew');D.setLook({fin:'shift',glow:'#18e0ff',bar:2,wing:2,bea:1});D.step(.05);D.render()}''',[t,d])
+    print('people:',g.evaluate('''async()=>{for(let i=0;i<200&&!window.FOLK;i++)await new Promise(r=>setTimeout(r,100));const D=dryline;D.setTier(1);D.begin(0);D.P0.vx=D.P0.vz=D.P0.sp=0;D.Rescue.demo('cows',30);for(let i=0;i<20;i++){D.step(.05);if(i%5==4)D.render()}return PR.some(p=>p.join('').includes('vPq'))}'''))
     print('drone up:',g.evaluate('''()=>{const D=dryline;D.setTier(1);D.begin(0);D.P0.sp=0;D.Drone.launch('sparrow');for(let i=0;i<60;i++)D.step(.05);D.render();return D.Drone.on}'''))
     pr=g.evaluate('PR');bad={}
     for v,f in pr:

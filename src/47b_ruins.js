@@ -43,7 +43,22 @@ const Ruins=(()=>{
     G_.who=W_.map(w=>[one(...w),arm(w[0],w[2])])}
   let M0=null;const mat_=()=>M0||(M0=pbr({roughness:.88}));
   const mesh=k=>{build();const m=new T.Mesh(G_[k],mat_());m.userData.k=k;return m};
-  const person=i=>{build();const g=new T.Group(),[b,a]=G_.who[i%4],A=new T.Mesh(a,mat_());g.add(new T.Mesh(b,mat_()),A);A.position.set(.25,1.32,0);A.rotation.z=-2.8;g.userData.arm=A;g.scale.setScalar(1.12);return g};
+  // people: data/data_folk.js (tools/art/folk.py) has six, each with three poses. 0 farmer, 1 mother, 2 daughter, 3 and 5 crew, 4 rancher.
+  // pose(p,a,b) blends from standing (0,0) to one end of the movement (a) and the other (b): waving, or bending down and lifting.
+  let FM=null;const folk=[],cloth=()=>{if(FM)return FM;FM=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,metalness:0,side:T.DoubleSide});
+    FM.onBeforeCompile=s=>{s.vertexShader='attribute vec3 px;attribute vec4 pq;varying vec3 vPx;varying vec4 vPq;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPx=px;vPq=pq;');
+      s.fragmentShader='varying vec3 vPx;varying vec4 vPq;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      {float k=vPq.w;if(k>.5&&k<1.5){vec2 q=abs(fract(vec2(vPx.y,abs(vPx.x)+vPx.z*.4)*1.5)-.5),e=fwidth(vec2(vPx.y,abs(vPx.x)+vPx.z*.4))*1.5+.04;vec2 l=1.-smoothstep(vec2(.17)-e,vec2(.17)+e,q);diffuseColor.rgb=mix(diffuseColor.rgb,vPq.rgb,.34*(l.x+l.y));}
+      else if(k>1.5&&k<2.5){float e=fwidth(vPx.y)+fwidth(vPx.x),a=1.-smoothstep(.24-e,.24+e,abs(vPx.y-.5)),b=(1.-smoothstep(.19-e,.19+e,abs(abs(vPx.x)-.85)))*step(.5,vPx.y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.7,.74,.72),max(a,b));if(abs(vPx.x)<.045&&vPx.z>0.)diffuseColor.rgb*=.4;}
+      else if(k>2.5&&k<3.5)diffuseColor.rgb*=.94+.12*step(.5,fract((vPx.x+vPx.y*.6)*9.));}`)};return world(FM)};
+  const body=i=>{if(folk[i])return folk[i];const o=window.FOLK&&FOLK[i];if(!o)return null;const g=new T.BufferGeometry(),ix=new T.BufferAttribute(new Uint16Array(bytes(o.i).buffer),1),c=bytes(o.c),kd=bytes(o.k),n=kd.length,col=new Float32Array(n*3),pq=new Float32Array(n*4),t=new T.Color(),w=C(o.q||'#000000');
+    for(let v=0;v<n;v++){t.setRGB(c[v*3]/255,c[v*3+1]/255,c[v*3+2]/255,'srgb');col.set([t.r,t.g,t.b],v*3);pq.set([w.r,w.g,w.b,kd[v]],v*4)}
+    const P_=o.p.map(q=>{const h=new T.BufferGeometry();h.setAttribute('position',new T.BufferAttribute(shorts(q,o.s/32767),3));h.setIndex(ix);h.computeVertexNormals();return h.attributes});
+    g.setAttribute('position',P_[0].position);g.setAttribute('normal',P_[0].normal);g.setAttribute('color',new T.BufferAttribute(col,3));g.setAttribute('px',new T.BufferAttribute(shorts(o.x,1/2000),3));g.setAttribute('pq',new T.BufferAttribute(pq,4));g.setIndex(ix);
+    g.morphAttributes.position=[P_[1].position,P_[2].position];g.morphAttributes.normal=[P_[1].normal,P_[2].normal];return folk[i]=g};
+  const pose=(p,a,b)=>{const m=p.userData.m;if(m){m.morphTargetInfluences[0]=a;m.morphTargetInfluences[1]=b}else p.userData.arm.rotation.z=-2.8+(b-a)*.4};
+  const person=i=>{const q=body(i);if(q){const g=new T.Group(),m=new T.Mesh(q,cloth());m.rotation.y=Math.PI;m.frustumCulled=false;m.castShadow=m.receiveShadow=true;g.add(m);g.scale.setScalar(1.05);g.userData.m=m;return g}
+    i=i>3?3:i;build();const g=new T.Group(),[b,a]=G_.who[i%4],A=new T.Mesh(a,mat_());g.add(new T.Mesh(b,mat_()),A);A.position.set(.25,1.32,0);A.rotation.z=-2.8;g.userData.arm=A;g.scale.setScalar(1.12);return g};
   // each tornado: which houses stand in its core now
   function step(d){F.T-=d;if(F.T<=0){F.T=.3;for(const s of storms){const t=s&&s.tor;if(!t||t.str<.45)continue;const R=Field.coreAt(t);
       for(const o of inst.house.items){if(o.hurt||F.L.length>=MAX)continue;const D=Math.hypot(o.x-t.x,o.z-t.z);if(D>R*1.25+7)continue;const v=Field.VMAX[t.type]*t.str*Math.min(1,Math.pow(R/Math.max(D-6,1),.75)),y0=o.y;if(v<ROOF)continue;
@@ -55,4 +70,4 @@ const Ruins=(()=>{
   function show(q){let m=pool.find(m=>!m.visible&&m.userData.k===q.k);if(!m){m=mesh(q.k);pool.push(m);scene.add(m)}m.visible=true;m.position.set(q.x,q.y,q.z);m.rotation.y=q.ry;m.scale.setScalar(q.s||1);q.m=m;return m}
   const clear=()=>{for(const m of pool)m.visible=false;F.L=[];F.T=0;F.at=0};
   Mods.add({begin:clear,step,init(){setTimeout(()=>{if(window.dryline)dryline.Ruins=Ruins},0)}});
-  return{F,mesh,person,show,hit:(o,k)=>{const q={x:o.x,z:o.z,y:o.y,ry:o.ry,s:o.s,k};F.L.push(q);hide(o);show(q);lodProps(lodAt.x,lodAt.z);return q}}})();
+  return{F,mesh,person,pose,show,hit:(o,k)=>{const q={x:o.x,z:o.z,y:o.y,ry:o.ry,s:o.s,k};F.L.push(q);hide(o);show(q);lodProps(lodAt.x,lodAt.z);return q}}})();

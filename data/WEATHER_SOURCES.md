@@ -111,7 +111,7 @@ Dot's questions use the same facts as the entry named in their `k`.
 | Sun behind rain | thick rain and cloud hide the sun's disc and its shine on a wet road | plain observation |
 | Wind near the ground | from the south-southeast ahead of a storm; windmills and turbines face it | Guide ingredients |
 | Homes | nothing below 104 mph; roof gone from 104 (expected at 122); walls down from 134 (expected at 152, possible from 127) | EF scale, homes |
-| Lightning | more flashes inside the cloud than strikes | Lightning share. In real life it is 60 to 90 percent; the game has a little over half, because strikes are what people photograph |
+| Lightning | about two flashes inside the cloud for each strike | Lightning share. In real life 60 to 90 percent stays in the cloud, and more still over the Great Plains |
 | Thunder | five seconds for each mile on the radar, low and long from far away, none past six miles | JS lightning safety. Real thunder can carry about ten miles |
 | Sirens | Dot passes a report on; the town sounds its own sirens | Sirens |
 | Helping | wait until the tornado has gone; stay away from wires on the ground | After a tornado. In real life do not go into damaged areas unless officials ask |

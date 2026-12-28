@@ -103,6 +103,9 @@ function render(){
 let hudT=0,rT=0,qT=0,pT=0;
 const NAV={s:'M24 44V10M11 22 24 8l13 14',l:'M36 44V25q0-9-9-9H11M21 4 9 16l12 12',r:'M12 44V25q0-9 9-9h16M27 4l12 12-12 12',u:'M37 44V19q0-11-12-11T13 19v17M2 26l11 12 11-12'};
 const H0={}; // what the HUD shows now, so that the page is touched only when something changes
+// hype, streak and the clock share one line: use the longest words that leave the clock free, then a smaller number
+function fitHype(n){const l=$('hypL'),a=l.parentElement,b=$('hyp');b.style.fontSize='';if(!a.clientWidth)return;const c=$('clkW').getBoundingClientRect().left-5,fits=()=>Math.max(b.getBoundingClientRect().right,l.getBoundingClientRect().right)<=c;
+  for(const t of n?['hype, streak '+n,'streak '+n,'×'+n,'']:['hype',''])if(l.textContent=t,fits())return;for(const f of[.9,.8,.7,.6])if(b.style.fontSize=`calc(var(--hy)*${f})`,fits())return}
 const hset=(k,v,f)=>{if(H0[k]!==v){H0[k]=v;f(v)}};
 function hud(dt){
   hset('driveGear',driveRange(),gear=>{
@@ -111,7 +114,7 @@ function hud(dt){
   hset('mphU',spdU(),v=>$('spd').firstElementChild.textContent=v);hset('mph',spdN(Math.abs(P0.sp)),v=>{const n=$('spdN');n.textContent=v;n.classList.toggle('three',v>99)});
   hset('b',Math.round(cl(Math.abs(P0.sp)/crew().v)*48)/48,v=>$('bGo').style.setProperty('--b',v)); // the pedal's ring shows speed
   hudT-=dt;if(hudT<0){hudT=.12;
-    hset('hyp',G.hype.toLocaleString('en-US'),v=>$('hyp').textContent=v);hset('hypL',G.streak>1&&G.streakT>0?'hype, streak '+G.streak:'hype',v=>$('hypL').textContent=v);
+    hset('hyp',G.hype.toLocaleString('en-US'),v=>$('hyp').textContent=v);{const n=G.streak>1&&G.streakT>0?G.streak:0;hset('hypL',[n,G.hype,W,H,K.t|0].join(),()=>fitHype(n))}
     const g=DAYS[G.day].goal,bar=$('goal');hset('day',G.day,()=>[1,2].forEach(i=>bar.children[i].style.left=g[i-1]/g[2]*100+'%'));hset('goal',Math.round(cl(G.hype/g[2])*200)/2,v=>bar.children[0].style.width=`calc(${v}% - 2px)`);
     const l=Math.max(0,G.len-G.t);hset('clk',(l/60|0)+':'+String(l%60|0).padStart(2,'0'),v=>$('clk').textContent=v);hset('late',l<60,v=>$('clkW').classList.toggle('late',v));
     const hp=cl(P0.hp);hset('hp',Math.round(hp*24)/24,v=>$('rig').querySelector('u').style.height=v*100+'%');hset('hpc',hp<.35?'low':hp<.65?'mid':'',v=>$('rig').className='panel '+v);

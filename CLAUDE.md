@@ -32,6 +32,7 @@ python3 tools/phone_test.py [picture folder]           # every screen on 22 phon
 python3 tools/handling.py dist tools/three.min.js      # how often a clumsy player leaves the road, per rig
 python3 tools/maps_test.py [quick] [town ...]           # hands off the wheel, dead ends, lakes and traffic on every map
 python3 tools/outlook_test.py                           # the weather map, gas, crew, company
+python3 tools/hud_test.py                               # hype, streak and clock on one line at every size, crew picture cards
 python3 tools/osm/test_convert.py                      # the OpenStreetMap converter, on made-up files
 ```
 `window.dryline` exposes the game for debugging. Setting `window.dryStop=true` before load stops the frame loop, so scenes can be stepped with `dryline.step(dt)` and `dryline.render()`.
@@ -146,7 +147,7 @@ Phones refuse a program whose vertex and fragment stages declare the same unifor
 - `src/47b_ruins.js`: a house in a tornado's core becomes a wreck (`Ruins.F.L`, at most 8, `flat` or `torn` by wind speed). `populate()` rebuilds the land while driving, so `Ruins` hides the whole house again each time. It also builds the people (`Ruins.person`).
 - `src/47c_rescue.js`: when a tornado lifts, a place that needs help appears as an H on the radar (`KIND`: home, roof, cellar, cows, tree; a wrecked real house comes first). Stopping there freezes the show clock and `sun(s)` gives daylight back. Surveys use `sun` too. Everybody can help; the kit (`aid`) doubles it. **Nobody is ever hurt, and every line says they were in shelter.** `Rescue.demo(kind, metres)` puts one ahead for pictures.
 - `src/47e_warn.js`: Dot warns when a storm heads for a town (at most 2 a show) or a farm (1). A picture of that storm is the report and pays once. Without one the sirens still go off in time. Some storms start out aimed at a town, or real maps would hardly ever show this.
-- `src/47d_rocket.js`: modes `aimr` and `rocket`. Plain rockets (`rocket`) hit from yellow dots up close and miss about one long shot in ten when the funnel sways; the owner wants that. Guided ones (`grocket`) steer and must never miss from yellow.
+- `src/47d_rocket.js`: modes `aimr` and `rocket`. Plain rockets (`rocket`) hit from yellow dots up close and miss about one long shot in ten when the funnel sways; the owner wants that. Guided ones (`grocket`) home in (`steer`), must turn visibly, and never miss, whichever way they are fired. The dots follow the same path (`path`).
 - `glider` in `KIND` of `47b_drone.js` never hovers: hands off, it circles the storm.
 - In a career a drone that is not on the rig when the show ends, or when the player quits, is gone (`settle`). A drone that crashed can be picked up at the D until then. One-way gear and the drone a single chase lends are not affected.
 - Test: `python3 tools/newgear_test.py [picture folder [393x852 ...]]`.

@@ -152,6 +152,9 @@ Phones refuse a program whose vertex and fragment stages declare the same unifor
 - In a career a drone that is not on the rig when the show ends, or when the player quits, is gone (`settle`). A drone that crashed can be picked up at the D until then. One-way gear and the drone a single chase lends are not affected.
 - Test: `python3 tools/newgear_test.py [picture folder [393x852 ...]]`.
 
+## Team hype (Dec 28)
+- `Crew.cheer()` in `45_crew.js` runs at the end of a career show, before scores are saved: each person who came adds a part of the player's own hype to `G.hype` (`UP` is their weight; `upOf(id, level, mood)` in percent). A new team of five adds about 10%, the best one about 31%. `Crew.team` holds the last show for the end screen (`#endT`). It replaced a hidden fixed amount, so careers did not get shorter. No own hype, no team hype.
+
 ## Realism (Dec 26)
 - `setToday(day, place, risk, doy)` in `10_core.js`: the forecast's date (`doy`, day of the year) and the town's latitude set the sun (`sunAt`, steps of 4 degrees) and the fields (`Fields.season` in `16_land.js`: green, ripe or cut wheat, corn by height). Without a date everything is grown and the sun is that of late May. Never read `DAY[n].k` for what grows: use `Fields.now`.
 - `WIND` in `20_props.js`: turbines, windmills, grass and trees agree on a wind from the south-southeast.

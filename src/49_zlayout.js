@@ -68,6 +68,9 @@ body:has(#hud:is(.asking,:has(#crewPic.on),:has(#dot.talk),:has(#dot.radio),:has
 @media (orientation:landscape) and (max-width:700px){#end.on #reel figure{flex-basis:min(190px,80%)}#end.on #reel{padding-top:0;padding-bottom:8px}#end.on #endSafe{width:calc(100% - 24px)}}
 #chaseLog{flex:none;box-sizing:border-box;min-width:0;width:min(460px,calc(100% - 36px));background:#0c0f10e0;border-radius:12px;padding:0 15px;font-size:15px}
 @media (orientation:landscape){#chaseLog{grid-column:2;grid-row:8;width:100%}}
+/* with a team list on the end screen, the button to go on comes before the rivals, so that it stays in sight */
+@media (orientation:portrait){#end.tm .row{order:1}#end.tm>:is(#pkEnd,#reel,.alt,#endSafe,#chaseLog){order:2}}
+@media (orientation:landscape) and (max-height:380px){#end.tm .row{grid-row:4!important}#end.tm #pkEnd{grid-row:5}}
 @media (orientation:portrait) and (max-height:640px){#end .row{order:1}#endSay{order:0}#end h2,#end .tot,#endSay{order:0}#pkEnd,#reel,#end>.alt,#endSafe,#chaseLog{order:2}}
 
 @media (orientation:landscape) and (max-height:520px){#crewCard .who p,#crewCard .perk{display:none}#crew{gap:9px}#crew .alt{min-height:46px}#days .day{min-height:0;padding-top:8px;padding-bottom:6px;font-size:15px;line-height:1.15}}

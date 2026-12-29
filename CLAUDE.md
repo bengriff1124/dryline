@@ -32,6 +32,7 @@ python3 tools/phone_test.py [picture folder]           # every screen on 22 phon
 python3 tools/handling.py dist tools/three.min.js      # how often a clumsy player leaves the road, per rig
 python3 tools/maps_test.py [quick] [town ...]           # hands off the wheel, dead ends, lakes and traffic on every map
 python3 tools/outlook_test.py                           # the weather map, gas, crew, company
+python3 tools/hud_test.py                               # hype, streak and clock on one line at every size, crew picture cards
 python3 tools/osm/test_convert.py                      # the OpenStreetMap converter, on made-up files
 ```
 `window.dryline` exposes the game for debugging. Setting `window.dryStop=true` before load stops the frame loop, so scenes can be stepped with `dryline.step(dt)` and `dryline.render()`.
@@ -121,7 +122,7 @@ The game is moving to its own public site. The next job is in `docs/ONLINE.md`. 
 Phones refuse a program whose vertex and fragment stages declare the same uniform with different precision (samplers included); desktop and the software GPU let it pass. Run `python3 tools/shader_test.py` after any shader change. This broke the 3D world on a Galaxy S25 Ultra once.
 
 ## Offline and installed copies (Dec 24)
-`tools/site.sh` puts three.js next to the page and fills in `site/sw.js` (file list and a version made from their contents); `site/install.js` registers it and asks the browser to keep progress. Both exist only on the public site. `Family.pack` and `unpack` move a whole save as text. Phones wake an installed game from memory, so `install.js` looks for a new version each time it comes back, and offers it on the title. Test: `python3 tools/offline_test.py`.
+`tools/site.sh` puts three.js next to the page and fills in `site/sw.js` (file list and a version made from their contents); `site/install.js` registers it and asks the browser to keep progress. Both exist only on the public site. `Family.pack` and `unpack` move a whole save as text. Phones wake an installed game from memory, so `install.js` looks for a new version each time it comes back, and offers it on the title. A browser lets a new version wait while the old one still has a request open: `install.js` offers a waiting version too, and `sw.js` must never leave a request hanging. Test: `python3 tools/offline_test.py`.
 
 ## Shifter (Dec 26)
 `src/49_shifter.js` draws the shifter (`#gate`) on top of the steering pad, inside `#wheel`: up is D, right is P, left is R, by flick or tap. It shifts when the finger lifts, through `pickGear` in `40_game.js`, which refuses P and R while the rig is rolling. On touch, Go drives backward in R and Brake only brakes. On a keyboard X still parks, and holding the down arrow still brakes and then backs up. The speedometer only shows speed. The gear button and the crew face fill the corners beside the D arm. Test: `python3 tools/shifter_test.py [shots folder] [size ...]`. In fake touches (CDP), `touchEnd` names the finger that lifted; leaving a finger out of a `touchMove` lifts nothing.
@@ -146,10 +147,13 @@ Phones refuse a program whose vertex and fragment stages declare the same unifor
 - `src/47b_ruins.js`: a house in a tornado's core becomes a wreck (`Ruins.F.L`, at most 8, `flat` or `torn` by wind speed). `populate()` rebuilds the land while driving, so `Ruins` hides the whole house again each time. It also builds the people (`Ruins.person`).
 - `src/47c_rescue.js`: when a tornado lifts, a place that needs help appears as an H on the radar (`KIND`: home, roof, cellar, cows, tree; a wrecked real house comes first). Stopping there freezes the show clock and `sun(s)` gives daylight back. Surveys use `sun` too. Everybody can help; the kit (`aid`) doubles it. **Nobody is ever hurt, and every line says they were in shelter.** `Rescue.demo(kind, metres)` puts one ahead for pictures.
 - `src/47e_warn.js`: Dot warns when a storm heads for a town (at most 2 a show) or a farm (1). A picture of that storm is the report and pays once. Without one the sirens still go off in time. Some storms start out aimed at a town, or real maps would hardly ever show this.
-- `src/47d_rocket.js`: modes `aimr` and `rocket`. Plain rockets (`rocket`) hit from yellow dots up close and miss about one long shot in ten when the funnel sways; the owner wants that. Guided ones (`grocket`) steer and must never miss from yellow.
+- `src/47d_rocket.js`: modes `aimr` and `rocket`. Plain rockets (`rocket`) hit from yellow dots up close and miss about one long shot in ten when the funnel sways; the owner wants that. Guided ones (`grocket`) home in (`steer`), must turn visibly, and never miss, whichever way they are fired. The dots follow the same path (`path`).
 - `glider` in `KIND` of `47b_drone.js` never hovers: hands off, it circles the storm.
 - In a career a drone that is not on the rig when the show ends, or when the player quits, is gone (`settle`). A drone that crashed can be picked up at the D until then. One-way gear and the drone a single chase lends are not affected.
 - Test: `python3 tools/newgear_test.py [picture folder [393x852 ...]]`.
+
+## Team hype (Dec 28)
+- `Crew.cheer()` in `45_crew.js` runs at the end of a career show, before scores are saved: each person who came adds a part of the player's own hype to `G.hype` (`UP` is their weight; `upOf(id, level, mood)` in percent). A new team of five adds about 10%, the best one about 31%. `Crew.team` holds the last show for the end screen (`#endT`). It replaced a hidden fixed amount, so careers did not get shorter. No own hype, no team hype.
 
 ## Realism (Dec 26)
 - `setToday(day, place, risk, doy)` in `10_core.js`: the forecast's date (`doy`, day of the year) and the town's latitude set the sun (`sunAt`, steps of 4 degrees) and the fields (`Fields.season` in `16_land.js`: green, ripe or cut wheat, corn by height). Without a date everything is grown and the sun is that of late May. Never read `DAY[n].k` for what grows: use `Fields.now`.

@@ -103,6 +103,9 @@ function render(){
 let hudT=0,rT=0,qT=0,pT=0;
 const NAV={s:'M24 44V10M11 22 24 8l13 14',l:'M36 44V25q0-9-9-9H11M21 4 9 16l12 12',r:'M12 44V25q0-9 9-9h16M27 4l12 12-12 12',u:'M37 44V19q0-11-12-11T13 19v17M2 26l11 12 11-12'};
 const H0={}; // what the HUD shows now, so that the page is touched only when something changes
+// hype, streak and the clock share one line: use the longest words that leave the clock free, then a smaller number
+function fitHype(n){const l=$('hypL'),a=l.parentElement,b=$('hyp');b.style.fontSize='';if(!a.clientWidth)return;const c=$('clkW').getBoundingClientRect().left-5,fits=()=>Math.max(b.getBoundingClientRect().right,l.getBoundingClientRect().right)<=c;
+  for(const t of n?['hype, streak '+n,'streak '+n,'×'+n,'']:['hype',''])if(l.textContent=t,fits())return;for(const f of[.9,.8,.7,.6])if(b.style.fontSize=`calc(var(--hy)*${f})`,fits())return}
 const hset=(k,v,f)=>{if(H0[k]!==v){H0[k]=v;f(v)}};
 function hud(dt){
   hset('driveGear',driveRange(),gear=>{
@@ -111,7 +114,7 @@ function hud(dt){
   hset('mphU',spdU(),v=>$('spd').firstElementChild.textContent=v);hset('mph',spdN(Math.abs(P0.sp)),v=>{const n=$('spdN');n.textContent=v;n.classList.toggle('three',v>99)});
   hset('b',Math.round(cl(Math.abs(P0.sp)/crew().v)*48)/48,v=>$('bGo').style.setProperty('--b',v)); // the pedal's ring shows speed
   hudT-=dt;if(hudT<0){hudT=.12;
-    hset('hyp',G.hype.toLocaleString('en-US'),v=>$('hyp').textContent=v);hset('hypL',G.streak>1&&G.streakT>0?'hype, streak '+G.streak:'hype',v=>$('hypL').textContent=v);
+    hset('hyp',G.hype.toLocaleString('en-US'),v=>$('hyp').textContent=v);{const n=G.streak>1&&G.streakT>0?G.streak:0;hset('hypL',[n,G.hype,W,H,K.t|0].join(),()=>fitHype(n))}
     const g=DAYS[G.day].goal,bar=$('goal');hset('day',G.day,()=>[1,2].forEach(i=>bar.children[i].style.left=g[i-1]/g[2]*100+'%'));hset('goal',Math.round(cl(G.hype/g[2])*200)/2,v=>bar.children[0].style.width=`calc(${v}% - 2px)`);
     const l=Math.max(0,G.len-G.t);hset('clk',(l/60|0)+':'+String(l%60|0).padStart(2,'0'),v=>$('clk').textContent=v);hset('late',l<60,v=>$('clkW').classList.toggle('late',v));
     const hp=cl(P0.hp);hset('hp',Math.round(hp*24)/24,v=>$('rig').querySelector('u').style.height=v*100+'%');hset('hpc',hp<.35?'low':hp<.65?'mid':'',v=>$('rig').className='panel '+v);
@@ -184,6 +187,9 @@ function finish(){
   Mods.run('finish'); // before scores are saved: last chance to change G.hype
   G.mode='end';const g=DAYS[G.day].goal,n=g.filter(v=>G.hype>=v).length,rk=riskNow(),b=SAVE.best[rk],r0=rankOf(SAVE.hype);SAVE.hype+=G.hype;if(!b||G.hype>b.h)SAVE.best[rk]={h:G.hype,s:Math.max(n,b?b.s:0)};save();const r1=rankOf(SAVE.hype);if(Career.on)paycheck();
   $('hud').classList.remove('on');$('endH').textContent=r1!==r0&&!Career.on?'New rank: '+r1:['Tough day out there','Dot liked that','Dot loved that','Dot can’t stop talking about it'][n];$('endN').textContent=G.hype.toLocaleString('en-US');$('endS').innerHTML=stars(n,3);$('endF').innerHTML=DOT;
+  const T=Career.on&&Crew.team,eT=$('endT');eT.hidden=!T;$('end').classList.toggle('tm',!!T);if(T){eT.innerHTML=`<h3>Your team added ${T.sum.toLocaleString('en-US')} hype</h3>`+T.L.map(([f,h],i)=>`<span style="animation-delay:${.5+i*.35}s">${Crew.face(f.id)}<em>${f.pl?'Sisters':f.c}</em><b>+${h.toLocaleString('en-US')}</b></span>`).join('');eT.classList.add('in');
+    // the number starts with your own hype and climbs as each person adds theirs
+    if(!window.dryStop){const run=eT.run=(eT.run|0)+1;let v=T.own;$('endN').textContent=v.toLocaleString('en-US');T.L.forEach(([,h],i)=>setTimeout(()=>{if(eT.run!==run)return;v+=h;$('endN').textContent=v.toLocaleString('en-US');if(G.mode==='end')Snd.tick2()},650+i*350))}}
   $('endL').textContent=!G.shots.length?'No photos? Tap the yellow camera when it pulses, honey. That’s the job.':n===0?`${(g[0]-G.hype).toLocaleString('en-US')} more hype earns a star. Try zooming in for a tighter frame.`:n<3?`Great show. ${g[n].toLocaleString('en-US')} hype gets you the next star.`:'Best show we have ever done. I mean that.';
   const L=[...G.shots].sort((a,b)=>b.pts-a.pts).slice(0,10);$('reel').style.display=L.length?'':'none';$('rP').style.display=$('rN').style.display=L.length>1?'':'none';$('reel').replaceChildren(...L.map(s=>{const f=document.createElement('figure'),q=document.createElement('div'),p=document.createElement('span'),c=document.createElement('p');f.className='print';q.className='paper';p.className='gloss';c.className='cap';p.append(s.c);c.innerHTML=`<span>${s.t}</span><span>+${s.pts.toLocaleString('en-US')}</span>`;if(Number.isFinite(s.stamp)){
     const stamp=document.createElement('small');
